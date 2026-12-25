@@ -1,4 +1,4 @@
-// swift-tools-version:5.3
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -6,8 +6,8 @@ import PackageDescription
 let package = Package(
     name: "xLib6000",
     platforms: [
-        .iOS(.v13),
-        .macOS(.v10_14),
+        .iOS("26.0"),
+        .macOS("26.0"),
     ],
     products: [
         // Products define the executables and libraries produced by a package, and make them visible to other packages.
@@ -28,5 +28,6 @@ let package = Package(
         .testTarget(
             name: "xLib6000Tests",
             dependencies: ["xLib6000"]),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
