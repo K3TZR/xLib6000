@@ -258,6 +258,8 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let properties = msg.keyValuesArray()
+        // Every SmartLink reply needs both a category and a subcommand.
+        guard properties.count >= 2 else { return }
 
         // Check for unknown Message Types
         guard let token = Token(rawValue: properties[0].key)  else {

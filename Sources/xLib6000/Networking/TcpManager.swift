@@ -143,13 +143,17 @@ final class TcpManager {
     guard !host.isEmpty, let number = UInt16(exactly: port), number != 0,
           let endpointPort = NWEndpoint.Port(rawValue: number) else { return false }
     var local: NWEndpoint?
+    var remoteHost = NWEndpoint.Host(host)
     if let localIP {
-      guard let address = IPv4Address(localIP), address != .any else { return false }
+      // Name resolution can select a different source port. Hole punching needs a numeric peer.
+      guard let address = IPv4Address(localIP), address != .any,
+            let peer = IPv4Address(host), peer != .any else { return false }
+      remoteHost = .ipv4(peer)
       local = .hostPort(host: .ipv4(address), port: endpointPort)
     }
     return _tcpSendQ.sync {
       guard activeSession == nil else { return false }
-      let remote = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: endpointPort)
+      let remote = NWEndpoint.hostPort(host: remoteHost, port: endpointPort)
       let session = Session(remote: remote, tls: tls, local: local)
       activeSession = session
       interfaceAddress = "0.0.0.0"

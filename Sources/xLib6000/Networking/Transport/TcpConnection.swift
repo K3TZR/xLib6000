@@ -9,6 +9,7 @@ actor TcpConnection {
     }
 
     private let connection: NWConnection
+    private let requiredPort: NWEndpoint.Port?
     private var started = false
     private var closed = false
     private var opening: CheckedContinuation<Void, Error>?
@@ -22,10 +23,16 @@ actor TcpConnection {
         let ip = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options
         ip?.version = .v4
         parameters.requiredLocalEndpoint = local
+        if case let .hostPort(_, port) = local, port != .any {
+            requiredPort = port
+        } else {
+            requiredPort = nil
+        }
         connection = NWConnection(to: remote, using: parameters)
     }
 
     var localEndpoint: NWEndpoint? { connection.currentPath?.localEndpoint }
+    var remoteEndpoint: NWEndpoint? { connection.currentPath?.remoteEndpoint }
 
     deinit {
         connection.cancel()
@@ -58,6 +65,12 @@ actor TcpConnection {
         guard opening != nil else { return }
         switch state {
         case .ready:
+            if let requiredPort {
+                guard case let .hostPort(_, actualPort) = localEndpoint, actualPort == requiredPort else {
+                    close(with: POSIXError(.EADDRNOTAVAIL))
+                    return
+                }
+            }
             opening?.resume()
             opening = nil
         case .failed(let error):
