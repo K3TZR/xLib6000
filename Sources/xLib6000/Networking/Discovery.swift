@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import CocoaAsyncSocket
+import Synchronization
 
 public typealias GuiClientId = String
 
@@ -15,14 +15,13 @@ public typealias GuiClientId = String
 ///      listens for the udp broadcasts announcing the presence of a Flex-6000
 ///      Radio, reports changes to the list of available radios
 ///
-public final class Discovery                : NSObject, GCDAsyncUdpSocketDelegate {
+public final class Discovery: NSObject {
     
     // ----------------------------------------------------------------------------
     // MARK: - Static properties
     
     // GCD Queues
     static let udpQ                           = DispatchQueue(label: "Discovery" + ".udpQ")
-    static let timerQ                         = DispatchQueue(label: "Discovery" + ".timerQ")
     
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
@@ -36,8 +35,11 @@ public final class Discovery                : NSObject, GCDAsyncUdpSocketDelegat
     
     private let _api                          = Api.sharedInstance
     private let _log                          = LogProxy.sharedInstance.libMessage
-    private var _timeoutTimer                 : DispatchSourceTimer!
-    private var _udpSocket                    : GCDAsyncUdpSocket?
+    private let _timeoutTimer = DispatchSource.makeTimerSource(queue: Discovery.udpQ)
+    private var _udpSocket: UdpSocket?
+    private let paused = Mutex(false)
+
+    var localPort: UInt16? { _udpSocket?.localPort }
     
     // ----------------------------------------------------------------------------
     // MARK: - Singleton
@@ -53,119 +55,78 @@ public final class Discovery                : NSObject, GCDAsyncUdpSocketDelegat
     ///   - checkInterval:        how often to check
     ///   - notSeenInterval:      timeout interval
     ///
-    private init(discoveryPort: UInt16 = 4992, checkInterval: TimeInterval = 1.0, notSeenInterval: TimeInterval = 10.0) {
+    init(discoveryPort: UInt16 = 4992, checkInterval: TimeInterval = 1.0, notSeenInterval: TimeInterval = 10.0) {
         super.init()
         
-        // create a Udp socket
-        _udpSocket = GCDAsyncUdpSocket( delegate: self, delegateQueue: Discovery.udpQ )
-        
-        // if created
-        if let sock = _udpSocket {
-            // set socket options
-            sock.setPreferIPv4()
-            sock.setIPv6Enabled(false)
-            
-            // enable port reuse (allow multiple apps to use same port)
-            do {
-                try sock.enableReusePort(true)
-            } catch let error as NSError {
-                _log("Discovery, port reuse not enabled: \(error.localizedDescription)", .error, #function, #file, #line)
-                fatalError("Discovery, port reuse not enabled: \(error.localizedDescription)")
+        do {
+            _udpSocket = try UdpSocket(port: discoveryPort, reusePort: true, queue: Discovery.udpQ) { [weak self] result in
+                guard let self, !self.paused.withLock({ $0 }) else { return }
+                switch result {
+                case .success(let datagram):
+                    self.receive(datagram.data)
+                case .failure(let error):
+                    self._log("Discovery, receive error: \(error.localizedDescription)", .error, #function, #file, #line)
+                }
             }
-            
-            // bind the socket to the Flex Discovery Port
-            do {
-                try sock.bind(toPort: discoveryPort)
-            }
-            catch let error as NSError {
-                _log("Discovery, Bind to port error: \(error.localizedDescription)", .error, #function, #file, #line)
-                fatalError("Discovery, Bind to port error: \(error.localizedDescription)")
-            }
-            
-            do {
-                
-                // attempt to start receiving
-                try sock.beginReceiving()
-                
-                // create the timer's dispatch source
-                _timeoutTimer = DispatchSource.makeTimerSource(queue: Discovery.timerQ)
-                
-                // Set timer
-                _timeoutTimer.schedule(deadline: DispatchTime.now(), repeating: checkInterval, leeway: .milliseconds(250))
-                
-                // set the event handler
-                _timeoutTimer.setEventHandler { [ unowned self] in
-                    var deleteList = [Int]()
-                    
-                    // check the timestamps of the Discovered radios
-                    for i in 0..<self.discoveryPackets.count {
-                        if !self.discoveryPackets[i].isWan {
-                            let interval = abs(self.discoveryPackets[i].lastSeen.timeIntervalSinceNow)
-                            
-                            // is it past expiration?
-                            if interval > notSeenInterval {
-                                // YES, add to the delete list
-                                deleteList.append(i)
-                                _log("Discovery, radio will be removed: Interval \(String(format: "%0.1f", interval)) > NotSeenInterval \(String(format: "%0.1f", notSeenInterval))", .info, #function, #file, #line)
-                            }
-                        }
-                    }
-                    // are there any deletions?
-                    if deleteList.count > 0 {
-                        // YES, remove the Radio(s)
-                        for i in deleteList.reversed() {
-                            let nickname = self.discoveryPackets[i].nickname
-                            let firmwareVersion = self.discoveryPackets[i].firmwareVersion
-                            let connectionString = self.discoveryPackets[i].connectionString
-                            
-                            // remove a Radio
-                            self.discoveryPackets.remove(at: i)
-                            
-                            self._log("Discovery, radio removed: \(nickname) v\(firmwareVersion) \(connectionString)", .info, #function, #file, #line)
-                        }
-                        // send the current list of radios to all observers
-                        NC.post(.discoveredRadios, object: self.discoveryPackets as Any?)
+        } catch {
+            _log("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)", .error, #function, #file, #line)
+            fatalError("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)")
+        }
+
+        // Serialize expiration with incoming announcements so local updates cannot shift removal indices.
+        _timeoutTimer.schedule(deadline: .now(), repeating: checkInterval, leeway: .milliseconds(250))
+        _timeoutTimer.setEventHandler { [weak self] in
+            guard let self, !self.paused.withLock({ $0 }) else { return }
+            var deleteList = [Int]()
+
+            // check the timestamps of the Discovered radios
+            for i in 0..<self.discoveryPackets.count {
+                if !self.discoveryPackets[i].isWan {
+                    let interval = abs(self.discoveryPackets[i].lastSeen.timeIntervalSinceNow)
+
+                    // is it past expiration?
+                    if interval > notSeenInterval {
+                        // YES, add to the delete list
+                        deleteList.append(i)
+                        self._log("Discovery, radio will be removed: Interval \(String(format: "%0.1f", interval)) > NotSeenInterval \(String(format: "%0.1f", notSeenInterval))", .info, #function, #file, #line)
                     }
                 }
-                
-            } catch let error as NSError {
-                _log("Discovery, receiving error: \(error.localizedDescription)", .error, #function, #file, #line)
-                fatalError("Discovery, receiving error: \(error.localizedDescription)")
             }
-            // start the timer
-            _timeoutTimer.resume()
+            // are there any deletions?
+            if deleteList.count > 0 {
+                // YES, remove the Radio(s)
+                for i in deleteList.reversed() {
+                    let nickname = self.discoveryPackets[i].nickname
+                    let firmwareVersion = self.discoveryPackets[i].firmwareVersion
+                    let connectionString = self.discoveryPackets[i].connectionString
+
+                    // remove a Radio
+                    self.discoveryPackets.remove(at: i)
+
+                    self._log("Discovery, radio removed: \(nickname) v\(firmwareVersion) \(connectionString)", .info, #function, #file, #line)
+                }
+                // send the current list of radios to all observers
+                NC.post(.discoveredRadios, object: self.discoveryPackets as Any?)
+            }
         }
+        _timeoutTimer.activate()
     }
     
     deinit {
-        _timeoutTimer?.cancel()
+        _timeoutTimer.cancel()
         _udpSocket?.close()
     }
     
     // ----------------------------------------------------------------------------
     // MARK: - Public methods
     
-    /// Pause the collection of UDP broadcasts
-    ///
+    /// Keep the shared port bound, discarding announcements and skipping expiration while paused.
     public func pause() {
-        if let sock = _udpSocket {
-            // pause receiving UDP broadcasts
-            sock.pauseReceiving()
-            
-            // pause the timer
-            _timeoutTimer.suspend()
-        }
+        paused.withLock { $0 = true }
     }
-    /// Resume the collection of UDP broadcasts
-    ///
+
     public func resume() {
-        if let sock = _udpSocket {
-            // restart receiving UDP broadcasts
-            try! sock.beginReceiving()
-            
-            // restart the timer
-            _timeoutTimer.resume()
-        }
+        paused.withLock { $0 = false }
     }
     
     public func defaultFound(_ defaultString: String?) -> DiscoveryPacket? {
@@ -290,20 +251,9 @@ public final class Discovery                : NSObject, GCDAsyncUdpSocketDelegat
     }
     
     // ----------------------------------------------------------------------------
-    // MARK: - GCDAsyncUdp delegate method
-    
-    
-    /// The Socket received data
-    ///
-    ///   GCDAsyncUdpSocket delegate method, executes on the udpReceiveQ
-    ///
-    /// - Parameters:
-    ///   - sock:           the GCDAsyncUdpSocket
-    ///   - data:           the Data received
-    ///   - address:        the Address of the sender
-    ///   - filterContext:  the FilterContext
-    ///
-    @objc public func udpSocket(_ sock: GCDAsyncUdpSocket, didReceive data: Data, fromAddress address: Data, withFilterContext filterContext: Any?) {
+    // MARK: - UDP reception
+
+    private func receive(_ data: Data) {
         // VITA encoded Discovery packet?
         guard let vita = Vita.decodeFrom(data: data) else { return }
         
