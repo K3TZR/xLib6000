@@ -7,7 +7,7 @@
 //
 
 import Foundation
-import CocoaAsyncSocket
+import Synchronization
 
 public typealias IdToken = String
 
@@ -16,15 +16,15 @@ public typealias IdToken = String
 // --------------------------------------------------------------------------------
 
 public protocol WanServerDelegate : AnyObject {
-    
+
     /// Received user settings from server
     ///
     func wanSettings(name: String, call: String)
-    
+
     /// Radio is ready to connect
     ///
     func wanConnectReady(handle: String, serial: String)
-    
+
     /// Received Wan test results
     ///
     func wanTestResults(_ results: WanTestConnectionResults)
@@ -34,14 +34,14 @@ public protocol WanServerDelegate : AnyObject {
 // MARK: - WanServer structures
 
 public struct WanTestConnectionResults {
-    
+
     public var upnpTcpPortWorking         = false
     public var upnpUdpPortWorking         = false
     public var forwardTcpPortWorking      = false
     public var forwardUdpPortWorking      = false
     public var natSupportsHolePunch       = false
     public var radioSerial                = ""
-    
+
     public func string() -> String {
         return """
     UPnP Ports:
@@ -60,57 +60,47 @@ public struct WanTestConnectionResults {
 ///      creates a WanServer instance to communicate with the SmartLink server
 ///      to obtain access to a remote Flexradio
 ///
-public final class WanServer : NSObject, GCDAsyncSocketDelegate {
-    
+public final class WanServer : NSObject, TcpManagerDelegate {
+
     // ----------------------------------------------------------------------------
     // MARK: - Static properties
-    
-    static let pingQ    = DispatchQueue(label: Api.kName + ".WanServer.pingQ")
+
     static let socketQ  = DispatchQueue(label: Api.kName + ".WanServer.socketQ")
-    
+
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
     public weak         var delegate            : WanServerDelegate?
     public private(set) var smartLinkUserName   : String?
     public private(set) var smartLinkUserCall   : String?
-    
+
     @objc dynamic public var isConnected        : Bool    { _isConnected }
     @objc dynamic public var sslClientPublicIp  : String  { _sslClientPublicIp }
-    
+
     // ----------------------------------------------------------------------------
     // MARK: - Internal properties
-    
+
     var _isConnected : Bool {
         get { Api.objectQ.sync { __isConnected } }
         set { if newValue != _isConnected { willChangeValue(for: \.isConnected) ; Api.objectQ.sync(flags: .barrier) { __isConnected = newValue } ; didChangeValue(for: \.isConnected)}}}
     var _sslClientPublicIp : String {
         get { Api.objectQ.sync { __sslClientPublicIp } }
         set { if newValue != _sslClientPublicIp { willChangeValue(for: \.sslClientPublicIp) ; Api.objectQ.sync(flags: .barrier) { __sslClientPublicIp = newValue } ; didChangeValue(for: \.sslClientPublicIp)}}}
-    
+
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
-    
+
     private let _log                  = LogProxy.sharedInstance.libMessage
-    
+
     private let _api                  = Api.sharedInstance
-    private var _appName              = ""
-    private var _currentHost          = ""
-    private var _currentPort          : UInt16 = 0
-    private var _platform             = ""
-    private var _ping                 = false
-    private var _pingTimer            : DispatchSourceTimer?
-    private var _timeout              = 0.0                // seconds
-    private var _tlsSocket            : GCDAsyncSocket!
-    private var _idToken              : IdToken? = nil
-    
+    private var tcp: TcpManager!
+    private var pingTimer: DispatchSourceTimer?
+    // A non-nil value reserves the session until its disconnect callback runs.
+    private let pingPreference = Mutex<Bool?>(nil)
+
     private let kHostName             = "smartlink.flexradio.com"
     private let kHostPort             = 443
-    private let kRegisterTag          = 1
-    private let kAppConnectTag        = 2
-    private let kAppDisconnectTag     = 3
-    private let kTestTag              = 4
-    
+
     private enum Token: String {
         case application
         case radio
@@ -154,25 +144,26 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         case upnpTcpPortWorking         = "upnp_tcp_port_working"
         case upnpUdpPortWorking         = "upnp_udp_port_working"
     }
-    
+
     // ------------------------------------------------------------------------------
     // MARK: - Initialization
-    
+
     public init(delegate: WanServerDelegate, timeout: Double = 5.0) {
-        _timeout = timeout
         self.delegate = delegate
-        
+
         super.init()
-        
-        // get a WAN server socket & set it's parameters
-        _tlsSocket = GCDAsyncSocket(delegate: self, delegateQueue: WanServer.socketQ)
-        _tlsSocket.isIPv4PreferredOverIPv6 = true
-        _tlsSocket.isIPv6Enabled = false
+        tcp = TcpManager(tcpReceiveQ: Self.socketQ,
+                         tcpSendQ: DispatchQueue(label: Api.kName + ".WanServer.sendQ"),
+                         delegate: self, timeout: timeout)
     }
-    
+
+    deinit {
+        pingTimer?.cancel()
+    }
+
     // ----------------------------------------------------------------------------
     // MARK: - Public methods
-    
+
     /// Initiate a connection to the SmartLink server
     /// - Parameters:
     ///   - appName:        application name
@@ -182,31 +173,21 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
     /// - Returns:          success / failure
     ///
     public func connect(appName: String, platform: String, idToken: IdToken, ping: Bool = true) -> Bool {
-        _appName = appName
-        _platform = platform
-        _idToken = idToken
-        _ping = ping
-        
-        // try to connect
-        do {
-            try _tlsSocket.connect(toHost: kHostName, onPort: UInt16(kHostPort), withTimeout: _timeout)
-            _log("WanServer, connection successful", .debug, #function, #file, #line)
-            NC.post(.smartLinkLogon, object: nil)
+        let registration = "application register name=\(appName) platform=\(platform) token=\(idToken)"
+        return pingPreference.withLock { preference in
+            guard preference == nil,
+                  tcp.connectSmartLink(host: kHostName, port: kHostPort, registration: registration) else {
+                return false
+            }
+            preference = ping
             return true
-            
-        } catch _ {
-            _log("WanServer, connection FAILED", .error, #function, #file, #line)
-            return false
         }
     }
-    
-    /// Disconnect from the SmartLink server
-    ///
+
     public func disconnect() {
-        stopPinging()
-        _tlsSocket.disconnect()
+        tcp.disconnect()
     }
-    
+
     /// Initiate a connection to a radio
     /// - Parameters:
     ///   - serialNumber:       the serial number of the Radio
@@ -219,9 +200,9 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             return
         }
         // send a command to SmartLink to request a connection to the specified Radio
-        sendTlsCommand("application connect serial=\(serialNumber) hole_punch_port=\(holePunchPort))", timeout: _timeout, tag: kAppConnectTag)
+        tcp.sendSmartLink("application connect serial=\(serialNumber) hole_punch_port=\(holePunchPort)")
     }
-    
+
     /// Disconnect a Radio
     /// - Parameter serialNumber:         the serial number of the Radio
     ///
@@ -232,7 +213,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             return
         }
         // send a command to SmartLink to request disconnection from the specified Radio
-        sendTlsCommand("application disconnect_users serial=\(serialNumber)" , timeout: _timeout, tag: kAppDisconnectTag)
+        tcp.sendSmartLink("application disconnect_users serial=\(serialNumber)")
     }
 
     /// Disconnect a single Client
@@ -247,7 +228,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             return
         }
         // send a command to SmartLink to request disconnection from the specified Radio
-        sendTlsCommand("application disconnect_users serial=\(serialNumber) handle=\(handle.hex)" , timeout: _timeout, tag: kAppDisconnectTag)
+        tcp.sendSmartLink("application disconnect_users serial=\(serialNumber) handle=\(handle.hex)")
     }
 
     /// Test connection
@@ -260,24 +241,24 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             return
         }
         _log("WanServer, smartLink test initiated to serial number: \(serialNumber)", .debug, #function, #file, #line)
-        
+
         // send a command to SmartLink to test the connection for the specified Radio
-        sendTlsCommand("application test_connection serial=\(serialNumber)", timeout: _timeout , tag: kTestTag)
+        tcp.sendSmartLink("application test_connection serial=\(serialNumber)")
     }
-    
+
     // ------------------------------------------------------------------------------
     // MARK: - Private methods
-    
+
     /// Parse a received WanServer message
-    ///   called by socket(:didReadData:withTag:), executes on the socketQ
+    ///   Called on the SmartLink receive queue after a complete line arrives.
     ///
     /// - Parameter text:         the entire message
     ///
     private func parseMsg(_ text: String) {
         let msg = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         let properties = msg.keyValuesArray()
-        
+
         // Check for unknown Message Types
         guard let token = Token(rawValue: properties[0].key)  else {
             // log it and ignore the message
@@ -286,13 +267,13 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         }
         // which primary message type?
         switch token {
-        
+
         case .application:        parseApplication(properties)
         case .radio:              parseRadio(properties, msg: msg)
         case .Received:           break   // ignore message on Test connection
         }
     }
-    
+
     /// Parse a received "application" message
     /// - Parameter properties:        message KeyValue pairs
     ///
@@ -304,13 +285,13 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             return
         }
         switch token {
-        
+
         case .info:                     parseApplicationInfo(properties)
         case .registrationInvalid:      parseRegistrationInvalid(properties)
         case .userSettings:             parseUserSettings(properties)
         }
     }
-    
+
     /// Parse a received "radio" message
     /// - Parameter msg:        the message (after the primary type)
     ///
@@ -323,13 +304,13 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         }
         // which secondary message type?
         switch token {
-        
+
         case .connectReady:       parseRadioConnectReady(properties)
         case .list:               parseRadioList(msg.dropFirst(11))
         case .testConnection:     parseTestConnectionResults(properties)
         }
     }
-    
+
     /// Parse Application properties
     /// - Parameter properties:         a KeyValuesArray
     ///
@@ -344,14 +325,14 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .application:    break       // ignored at this level
             case .info:           break       // ignored at this level
             case .publicIp:       _sslClientPublicIp = property.value
             }
         }
     }
-    
+
     /// Respond to an Invalid registration
     ///
     /// - Parameter msg:                the message text
@@ -359,7 +340,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
     private func parseRegistrationInvalid(_ properties: KeyValuesArray) {
         _log("WanServer, invalid registration: \(properties.count == 3 ? properties[2].key : "")", .warning, #function, #file, #line)
     }
-    
+
     /// Parse User properties
     /// - Parameter properties:         a KeyValuesArray
     ///
@@ -367,7 +348,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         var callsign = ""
         var firstName = ""
         var lastName = ""
-        
+
         // process each key/value pair, <key=value>
         for property in properties {
             // Check for Unknown Keys
@@ -378,7 +359,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .application:    break       // ignored at this level
             case .userSettings:   break       // ignored at this level
             case .callsign:       callsign = property.value
@@ -388,14 +369,14 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         }
         delegate?.wanSettings(name: firstName + " " + lastName, call: callsign)
     }
-    
+
     /// Parse Radio properties
     /// - Parameter properties:         a KeyValuesArray
     ///
     private func parseRadioConnectReady(_ properties: KeyValuesArray) {
         var handle = ""
         var serial = ""
-        
+
         // process each key/value pair, <key=value>
         for property in properties {
             // Check for Unknown Keys
@@ -406,19 +387,19 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .radio:          break       // ignored at this level
             case .connectReady:   break       // ignored at this level
             case .handle:         handle = property.value
             case .serial:         serial = property.value
             }
         }
-        
+
         if handle != "" && serial != "" {
             delegate?.wanConnectReady(handle: handle, serial: serial)
         }
     }
-    
+
     /// Parse a list of Radios
     /// - Parameter msg:        the list
     ///
@@ -426,13 +407,13 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         // several radios are possible
         // separate list into its components
         let radioMessages = msg.components(separatedBy: "|")
-        
+
         var currentPacketList = [DiscoveryPacket]()
-        
+
         for message in radioMessages where message != "" {
             // create a minimal DiscoveryPacket with now as "lastSeen"
             var packet = DiscoveryPacket()
-            
+
             var publicTlsPortToUse = -1
             var publicUdpPortToUse = -1
             var isPortForwardOn = false
@@ -440,9 +421,9 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             var publicUdpPort = -1
             var publicUpnpTlsPort = -1
             var publicUpnpUdpPort = -1
-            
+
             let properties = message.keyValuesArray()
-            
+
             // process each key/value pair, <key=value>
             for property in properties {
                 // Check for Unknown Keys
@@ -451,10 +432,10 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
                     _log("WanServer, unknown radio list token: \(property.key)", .warning, #function, #file, #line)
                     continue
                 }
-                
+
                 // Known tokens, in alphabetical order
                 switch token {
-                
+
                 case .callsign:                   packet.callsign = property.value
                 case .guiClientHandles:           packet.guiClientHandles = property.value
                 case .guiClientHosts:             packet.guiClientHosts = property.value
@@ -467,7 +448,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
                     let dateFormatter = DateFormatter()
                     // date format is like: 2/6/2018_5:20:16_AM
                     dateFormatter.dateFormat = "M/d/yyy_H:mm:ss_a"
-                    
+
                     guard let date = dateFormatter.date(from: property.value.lowercased()) else {
                         _log("WanServer, LastSeen date mismatched format: \(property.value)", .error, #function, #file, #line)
                         break
@@ -488,7 +469,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
                 case .status:                     packet.status = property.value
                 case .upnpSupported:              packet.upnpSupported = property.value.bValue
                 case .firmwareVersion:            packet.firmwareVersion = property.value
-                    
+
                 // present to suppress log warning, should never occur
                 case .discoveryVersion, .fpcMac, .publicIpLOCAL:          break
                 case .inUseHostLOCAL,.inUseIpLOCAL, .nicknameLOCAL:       break
@@ -508,7 +489,7 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
                 publicUdpPortToUse = publicUpnpUdpPort
                 isPortForwardOn = false
             }
-            
+
             if ( !packet.upnpSupported && !isPortForwardOn ) {
                 /* This will require extra negotiation that chooses
                  * a port for both sides to try
@@ -520,13 +501,11 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             packet.publicTlsPort = publicTlsPortToUse
             packet.publicUdpPort = publicUdpPortToUse
             packet.isPortForwardOn = isPortForwardOn
-            if let localAddr = _tlsSocket.localHost {
-                packet.localInterfaceIP = localAddr
-            }
+            packet.localInterfaceIP = tcp.interfaceIpAddress
             currentPacketList.append(packet)
         }
         _log("WanServer, Radio List received", .debug, #function, #file, #line)
-        
+
         for (i, _) in currentPacketList.enumerated() {
             currentPacketList[i].isWan = true
             // populate it's guiClients
@@ -535,13 +514,13 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
             Discovery.sharedInstance.processPacket(currentPacketList[i])
         }
     }
-    
+
     /// Parse a Test Connection result
     /// - Parameter properties:         a KeyValuesArray
     ///
     private func parseTestConnectionResults(_ properties: KeyValuesArray) {
         var results = WanTestConnectionResults()
-        
+
         // process each key/value pair, <key=value>
         for property in properties {
             // Check for Unknown Keys
@@ -550,10 +529,10 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
                 _log("WanServer, unknown testConnection token: \(property.key)", .warning, #function, #file, #line)
                 continue
             }
-            
+
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .radio:                      break   // ignored at this level
             case .testConnection:             break   // ignored at this level
             case .forwardTcpPortWorking:      results.forwardTcpPortWorking = property.value.tValue
@@ -567,159 +546,37 @@ public final class WanServer : NSObject, GCDAsyncSocketDelegate {
         _log("WanServer, smartlink test results received", .debug, #function, #file, #line)
         delegate?.wanTestResults(results)
     }
-    
-    /// Read the next data block (with an indefinite timeout)
-    ///
-    private func readNext() {
-        _tlsSocket.readData(to: GCDAsyncSocket.lfData(), withTimeout: -1, tag: 0)
-    }
-    
-    /// Begin pinging the SmartLink server
-    ///
-    private func startPinging() {
-        // create the timer's dispatch source
-        _pingTimer = DispatchSource.makeTimerSource(flags: [.strict], queue: WanServer.pingQ)
-        
-        // Set timer to start in 5 seconds and repeat every 10 seconds with 100 millisecond leeway
-        _pingTimer?.schedule(deadline: DispatchTime.now() + DispatchTimeInterval.seconds(5), repeating: .seconds(10), leeway: .milliseconds(100))
-        
-        // set the event handler
-        _pingTimer?.setEventHandler { [ unowned self] in
-            
-            // send another Ping
-            self.sendTlsCommand("ping from client", timeout: -1)
-        }
-        // start the timer
-        _pingTimer?.resume()
-        
-        _log("WanServer, started pinging: \(_currentHost):\(_currentPort)", .debug, #function, #file, #line)
-    }
-    
-    /// Stop pinging the server
-    ///
-    private func stopPinging() {
-        // stop the Timer (if any)
-        _pingTimer?.cancel()
-        _pingTimer = nil
-        
-        _log("WanServer, stopped pinging: \(_currentHost):\(_currentPort) ", .debug, #function, #file, #line)
-    }
-    
-    /// Send a command to the server
-    /// - Parameter cmd:                command text
-    ///
-    private func sendTlsCommand(_ cmd: String, timeout: TimeInterval, tag: Int = 0) {
-        // send the specified command to the SmartLink server using TLS
-        let command = cmd + "\n"
-        _tlsSocket.write(command.data(using: String.Encoding.utf8, allowLossyConversion: false)!, withTimeout: timeout, tag: 0)
-    }
-    
-    // ----------------------------------------------------------------------------
-    // MARK: - GCDAsyncSocket Delegate methods
-    //      Note: all are called on the _socketQ
-    //
-    //      1. A TCP connection is opened to the SmartLink server
-    //      2. A TLS connection is then initiated over the TCP connection
-    //      3. The TLS connection "secures" and is now ready for use
-    //
-    //      If a TLS negotiation fails (invalid certificate, etc) then the socket will immediately close,
-    //      and the socketDidDisconnect:withError: delegate method will be called with an error code.
-    //
-    
-    /// Called after the TCP/IP connection has been established
-    /// - Parameters:
-    ///   - sock:               the socket
-    ///   - host:               the host
-    ///   - port:               the port
-    ///
-    @objc public func socket(_ sock: GCDAsyncSocket, didConnectToHost host: String, port: UInt16) {
-        // Connected to the SmartLink server, save the ip & port
-        _currentHost = sock.connectedHost ?? ""
-        _currentPort = sock.connectedPort
-        
-        _log("WanServer, connected: \(_currentHost):\(_currentPort) ", .debug, #function, #file, #line)
-        
-        // initiate a secure (TLS) connection to the SmartLink server
-        var tlsSettings = [String : NSObject]()
-        tlsSettings[kCFStreamSSLPeerName as String] = kHostName as NSObject
-        _tlsSocket.startTLS(tlsSettings)
-        
-        _log("WanServer, TLS connection requested", .debug, #function, #file, #line)
-        
-        _isConnected = true
-    }
-    
-    /// Called after the socket has successfully completed SSL/TLS negotiation
-    ///   This method is not called unless you use the provided startTLS method.
-    ///
-    /// - Parameter sock:           the socket
-    ///
-    @objc public func socketDidSecure(_ sock: GCDAsyncSocket) {
-        _log("WanServer, TLS connection secured", .debug, #function, #file, #line)
-        
-        // start pinging SmartLink server (if needed)
-        if _ping { startPinging() }
-        
-        // register the Application / token pair with the SmartLink server
-        sendTlsCommand("application register name=\(_appName) platform=\(_platform) token=\(_idToken!)", timeout: _timeout, tag: kRegisterTag)
 
-        // start reading
-        readNext()
+    // MARK: - TcpManagerDelegate
+
+    func didConnect(host: String, port: UInt16) {
+        // The transport has completed TLS and queued registration before this callback.
+        if pingPreference.withLock({ $0 == true }) {
+            let timer = DispatchSource.makeTimerSource(queue: Self.socketQ)
+            timer.schedule(deadline: .now() + .seconds(5), repeating: .seconds(10), leeway: .milliseconds(100))
+            timer.setEventHandler { [weak self] in self?.tcp.sendSmartLink("ping from client") }
+            pingTimer = timer
+            timer.activate()
+        }
+        _isConnected = true
+        NC.post(.smartLinkLogon, object: nil)
+        tcp.readNext()
     }
-    
-    /// Called when data has been read from the TCP/IP connection
-    /// - Parameters:
-    ///   - sock:                 the socket data was received on
-    ///   - data:                 the Data
-    ///   - tag:                  the Tag associated with this receipt
-    ///
-    @objc public func socket(_ sock: GCDAsyncSocket, didRead data: Data, withTag tag: Int) {
-        // get the bytes that were read
-        let msg = String(data: data, encoding: .ascii)!
-        
-        // trigger the next read
-        readNext()
-        
-        // process the message
-        parseMsg(msg)
+
+    func didReceive(_ text: String) {
+        parseMsg(text)
     }
-    
-    /// Called when the TCP/IP connection has been disconnected
-    /// - Parameters:
-    ///   - sock:             the disconnected socket
-    ///   - err:              the error
-    ///
-    @objc public func socketDidDisconnect(_ sock: GCDAsyncSocket, withError err: Error?) {
-        // Disconnected from the SmartLink server
-        let error = (err == nil ? "" : " with error: " + err!.localizedDescription)
-        _log("WanServer, disconnected\(error): \(_currentHost):\(_currentPort)", .debug, #function, #file, #line)
-        
+
+    func didSend(_ text: String) {}
+
+    func didDisconnect(reason: String) {
+        pingTimer?.cancel()
+        pingTimer = nil
+        pingPreference.withLock { $0 = nil }
         _isConnected = false
-        _currentHost = ""
-        _currentPort = 0
+        _log("WanServer, disconnected: \(reason)", .debug, #function, #file, #line)
     }
-    
-    /// Called when a socket write times out
-    /// - Parameters:
-    ///   - sock:         the socket
-    ///   - tag:          the tag (if any)
-    ///   - elapsed:      the time since the write started
-    ///   - length:       number of bytes written
-    /// - Returns:        additional time to allocate
-    ///
-    @objc public func socket(_ sock: GCDAsyncSocket, shouldTimeoutWriteWithTag tag: Int, elapsed: TimeInterval, bytesDone length: UInt) -> TimeInterval {
-        _log("WanServer, write timeout: \(_currentHost):\(_currentPort)", .warning, #function, #file, #line)
-        return 0
-    }
-    
-    @objc public func socket(_ sock: GCDAsyncSocket, shouldTimeoutReadWithTag tag: Int, elapsed: TimeInterval, bytesDone length: UInt) -> TimeInterval {
-        _log("WanServer, read timeout: \(_currentHost):\(_currentPort)", .warning, #function, #file, #line)
-        return 30.0
-    }
-    
-    // ----------------------------------------------------------------------------
-    // *** Backing properties (Do NOT use) ***
-    
+
     private var __isConnected         = false
     private var __sslClientPublicIp   = ""
 }

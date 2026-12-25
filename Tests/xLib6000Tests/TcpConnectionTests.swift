@@ -94,7 +94,7 @@ struct TcpConnectionTests {
         defer { watchdog.cancel() }
         try await client.connect()
         #expect(await client.localEndpoint != nil)
-        try await client.send(request)
+        try await client.send(request, timeout: .seconds(2))
         #expect(try await client.receiveLine() == Data("first\n".utf8))
         #expect(try await client.receiveLine() == Data("second\r\n".utf8))
         #expect(try await client.receiveLine() == nil)
@@ -170,5 +170,63 @@ extension TcpConnectionTests {
             }
             #expect(!manager.isConnected)
         }
+    }
+}
+
+extension TcpConnectionTests {
+    @Test func smartLinkRequiresTLS() async throws {
+        try await verifyTLS(smartLink: true)
+    }
+
+    @Test func remoteRadioRequiresTLS() async throws {
+        try await verifyTLS(smartLink: false)
+    }
+
+    private func verifyTLS(smartLink: Bool) async throws {
+        let queue = DispatchQueue(label: "WanTests.peer")
+        let (records, continuation) = AsyncStream<Data>.makeStream()
+        let (listener, port) = try await startListener(on: queue) { peer in
+            peer.start(queue: queue)
+            peer.receive(minimumIncompleteLength: 5, maximumLength: 4096) { data, _, _, _ in
+                if let data { continuation.yield(data) }
+                peer.cancel()
+            }
+        }
+        defer { listener.cancel() }
+        let delegate = Delegate()
+        let manager = TcpManager(tcpReceiveQ: DispatchQueue(label: "WanTests.receive"),
+                                 tcpSendQ: DispatchQueue(label: "WanTests.send"),
+                                 delegate: delegate, timeout: 2)
+        defer { manager.disconnect() }
+        queue.asyncAfter(deadline: .now() + 5) {
+            continuation.finish()
+            delegate.events.continuation.finish()
+        }
+        if smartLink {
+            try #require(manager.connectSmartLink(host: "127.0.0.1", port: Int(port.rawValue),
+                                                  registration: "application register token=test"))
+        } else {
+            var packet = DiscoveryPacket()
+            packet.isWan = true
+            packet.publicIp = "127.0.0.1"
+            packet.publicTlsPort = Int(port.rawValue)
+            packet.requiresHolePunch = true
+            packet.negotiatedHolePunchPort = Int(port.rawValue)
+            packet.localInterfaceIP = "0.0.0.0"
+            #expect(!manager.connect(packet))
+            packet.localInterfaceIP = "127.0.0.1"
+            packet.negotiatedHolePunchPort = -1
+            #expect(!manager.connect(packet))
+            packet.requiresHolePunch = false
+            try #require(manager.connect(packet))
+        }
+        var incoming = records.makeAsyncIterator()
+        let record = await incoming.next()
+        // First record must be a TLS handshake, before any application data.
+        #expect(record?.prefix(2) == Data([0x16, 0x03]))
+        var events = delegate.events.stream.makeAsyncIterator()
+        let event = await events.next()
+        #expect(event?.hasPrefix("disconnected ") == true)
+        #expect(!manager.isConnected)
     }
 }

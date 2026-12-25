@@ -69,6 +69,19 @@ actor TcpConnection {
         }
     }
 
+    /// Cancelling a stalled write closes the session so later commands cannot overtake it.
+    func send(_ data: Data, timeout: Duration) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { try await self.send(data) }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw Failure.timedOut
+            }
+            defer { group.cancelAll() }
+            try await group.next()
+        }
+    }
+
     /// Send exactly the supplied bytes, including any protocol-specific terminator.
     func send(_ data: Data) async throws {
         guard started, opening == nil, !closed else { throw Failure.invalidState }
