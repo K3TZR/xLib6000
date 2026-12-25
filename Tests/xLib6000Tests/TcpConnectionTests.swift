@@ -103,3 +103,72 @@ struct TcpConnectionTests {
         await #expect(throws: TcpConnection.Failure.invalidState) { try await client.send(request) }
     }
 }
+
+extension TcpConnectionTests {
+    private final class Delegate: TcpManagerDelegate {
+        let events = AsyncStream<String>.makeStream()
+
+        func didConnect(host: String, port: UInt16) {
+            events.continuation.yield("connected \(host):\(port)")
+        }
+
+        func didDisconnect(reason: String) {
+            events.continuation.yield("disconnected " + reason)
+        }
+
+        func didReceive(_ text: String) { events.continuation.yield(text) }
+        func didSend(_ text: String) { events.continuation.yield("sent " + text) }
+    }
+
+    @Test func localManagerSessions() async throws {
+        let queue = DispatchQueue(label: "TcpManagerTests.peer")
+        let expected = Data("C0|info\nCD1|version\n".utf8)
+        let (listener, port) = try await startListener(on: queue) { peer in
+            peer.start(queue: queue)
+            peer.receive(minimumIncompleteLength: expected.count, maximumLength: expected.count) { data, _, _, _ in
+                guard data == expected else {
+                    peer.cancel()
+                    return
+                }
+                peer.send(content: Data("R0|0|ok\nR1|0|version\n".utf8), completion: .contentProcessed { _ in
+                    peer.receive(minimumIncompleteLength: 1, maximumLength: 64) { _, _, _, _ in peer.cancel() }
+                })
+            }
+        }
+        defer { listener.cancel() }
+        let delegate = Delegate()
+        let manager = TcpManager(tcpReceiveQ: DispatchQueue(label: "TcpManagerTests.receive"),
+                                 tcpSendQ: DispatchQueue(label: "TcpManagerTests.send"),
+                                 delegate: delegate, timeout: 2)
+        defer { manager.disconnect() }
+        var packet = DiscoveryPacket()
+        packet.publicIp = "127.0.0.1"
+        packet.port = Int(port.rawValue)
+        queue.asyncAfter(deadline: .now() + 5) { delegate.events.continuation.finish() }
+        var events = delegate.events.stream.makeAsyncIterator()
+        for attempt in 0..<2 {
+            try #require(manager.connect(packet))
+            #expect(!manager.connect(packet))
+            try #require(await events.next() == "connected 127.0.0.1:\(port.rawValue)")
+            #expect(manager.isConnected)
+            #expect(manager.interfaceIpAddress == "127.0.0.1")
+            #expect(manager.send("info") == 0)
+            #expect(manager.send("version", diagnostic: true) == 1)
+            manager.readNext()
+            manager.readNext()
+            #expect(await events.next() == "sent C0|info\n")
+            #expect(await events.next() == "sent CD1|version\n")
+            #expect(await events.next() == "R0|0|ok\n")
+            #expect(await events.next() == "R1|0|version\n")
+            if attempt == 0 {
+                manager.disconnect()
+                #expect(await events.next() == "disconnected User Initiated")
+            } else {
+                #expect(manager.send("quit") == 2)
+                #expect(await events.next() == "sent C2|quit\n")
+                #expect(await events.next() == "disconnected Remote host closed the connection")
+            }
+            #expect(!manager.isConnected)
+        }
+    }
+}

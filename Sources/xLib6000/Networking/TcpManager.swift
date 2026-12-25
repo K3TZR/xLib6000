@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Network
 import CocoaAsyncSocket
 
 public typealias SequenceNumber = UInt
@@ -54,12 +55,38 @@ protocol TcpManagerDelegate: AnyObject {
 ///
 final class TcpManager : NSObject, GCDAsyncSocketDelegate {
 
-  public private(set) var interfaceIpAddress = "0.0.0.0"
+  private var interfaceAddress = "0.0.0.0"
+  var interfaceIpAddress: String { _tcpSendQ.sync { interfaceAddress } }
 
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
-  internal var isConnected      : Bool { _tcpSocket.isConnected }
+  var isConnected: Bool {
+    _tcpSendQ.sync { localSession?.connected ?? _tcpSocket.isConnected }
+  }
+
+  // The send queue owns session state and orders commands with their sequence numbers.
+  private final class LocalSession {
+    let connection: TcpConnection
+    let commands = AsyncStream<Data>.makeStream()
+    var connected = false
+    var reading = false
+
+    init(host: String, port: NWEndpoint.Port) {
+      connection = TcpConnection(to: .hostPort(host: NWEndpoint.Host(host), port: port))
+    }
+
+    func stop() {
+      commands.continuation.finish()
+      Task { [connection] in await connection.disconnect() }
+    }
+  }
+
+  private var localSession: LocalSession?
+
+  deinit {
+    localSession?.stop()
+  }
   
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
@@ -113,46 +140,88 @@ final class TcpManager : NSObject, GCDAsyncSocketDelegate {
   /// - Returns:                  success / failure
   ///
   func connect(_ packet: DiscoveryPacket) -> Bool {
-    var portToUse = 0
-    var localInterface: String?
-    var success = true
-    
-    // identify the port
-    switch (packet.isWan, packet.requiresHolePunch) {
-      
-    case (true, true):  portToUse = packet.negotiatedHolePunchPort   // isWan w/hole punch
-    case (true, false): portToUse = packet.publicTlsPort             // isWan
-    default:            portToUse = packet.port                      // local
-    }
-    // attempt a connection
-    do {
-      if packet.isWan && packet.requiresHolePunch {
-        // insure that the localInterfaceIp has been specified
-        guard packet.localInterfaceIP != "0.0.0.0" else { return false }
-        // create the localInterfaceIp value
-        localInterface = packet.localInterfaceIP + ":" + String(portToUse)
-        
-        // connect via the localInterface
-        try _tcpSocket.connect(toHost: packet.publicIp, onPort: UInt16(portToUse), viaInterface: localInterface, withTimeout: _timeout)
-        
-      } else {
-        // connect on the default interface
-        try _tcpSocket.connect(toHost: packet.publicIp, onPort: UInt16(portToUse), withTimeout: _timeout)
+    _tcpSendQ.sync {
+      guard localSession == nil, _tcpSocket.isDisconnected else { return false }
+      if !packet.isWan {
+        guard !packet.publicIp.isEmpty, let port = UInt16(exactly: packet.port),
+              port != 0, let endpointPort = NWEndpoint.Port(rawValue: port) else { return false }
+        let session = LocalSession(host: packet.publicIp, port: endpointPort)
+        localSession = session
+        interfaceAddress = "0.0.0.0"
+        _isWan = false
+        _seqNum = 0
+        startLocal(session, host: packet.publicIp, port: port)
+        return true
       }
 
-    } catch _ {
-      // connection attemp failed
-      success = false
+      let target = packet.requiresHolePunch ? packet.negotiatedHolePunchPort : packet.publicTlsPort
+      guard let port = UInt16(exactly: target), port != 0 else { return false }
+      _isWan = true
+      do {
+        if packet.requiresHolePunch {
+          guard packet.localInterfaceIP != "0.0.0.0" else { return false }
+          let local = packet.localInterfaceIP + ":" + String(port)
+          try _tcpSocket.connect(toHost: packet.publicIp, onPort: port, viaInterface: local, withTimeout: _timeout)
+        } else {
+          try _tcpSocket.connect(toHost: packet.publicIp, onPort: port, withTimeout: _timeout)
+        }
+        _seqNum = 0
+        return true
+      } catch {
+        return false
+      }
     }
-    
-    if success { _isWan = packet.isWan ; _seqNum = 0 }
-    
-    return success
+  }
+
+  private func startLocal(_ session: LocalSession, host: String, port: UInt16) {
+    let timeout = _timeout
+    Task { [weak self] in
+      do {
+        try await session.connection.connect(timeout: .seconds(timeout))
+        guard case let .hostPort(address, _) = await session.connection.localEndpoint else {
+          throw POSIXError(.EADDRNOTAVAIL)
+        }
+        let ip = String(describing: address).split(separator: "%").first.map(String.init) ?? ""
+        self?._tcpReceiveQ.async { [weak self] in
+          guard let self else { return }
+          let active = self._tcpSendQ.sync {
+            guard self.localSession === session else { return false }
+            self.interfaceAddress = ip
+            session.connected = true
+            return true
+          }
+          if active { self._delegate?.didConnect(host: host, port: port) }
+        }
+
+        // One writer preserves FIFO ordering even when callers send concurrently.
+        for await command in session.commands.stream {
+          try await session.connection.send(command)
+        }
+      } catch {
+        self?.finishLocal(session, reason: error.localizedDescription)
+      }
+    }
+  }
+
+  private func finishLocal(_ session: LocalSession, reason: String) {
+    _tcpSendQ.sync {
+      // Only the first of EOF, write failure, or explicit shutdown owns teardown.
+      guard localSession === session else { return }
+      localSession = nil
+      session.stop()
+      _tcpReceiveQ.async { [weak self] in
+        self?._delegate?.didDisconnect(reason: reason)
+      }
+    }
   }
   /// Disconnect from the Radio (hardware)
   ///
   func disconnect() {
-    _tcpSocket.disconnect()
+    if let session = _tcpSendQ.sync(execute: { localSession }) {
+      finishLocal(session, reason: "User Initiated")
+    } else {
+      _tcpSocket.disconnect()
+    }
   }
   /// Send a Command to the Radio (hardware)
   ///
@@ -170,7 +239,12 @@ final class TcpManager : NSObject, GCDAsyncSocketDelegate {
       command =  "C" + "\(diagnostic ? "D" : "")" + "\(self._seqNum)|" + cmd + "\n"
       
       // send it, no timeout, tag = segNum
-      self._tcpSocket.write(command.data(using: String.Encoding.utf8, allowLossyConversion: false)!, withTimeout: -1, tag: Int(self._seqNum))
+      let data = Data(command.utf8)
+      if let session = localSession {
+        session.commands.continuation.yield(data)
+      } else if _isWan {
+        _tcpSocket.write(data, withTimeout: -1, tag: Int(_seqNum))
+      }
       
       lastSeqNum = _seqNum
       
@@ -185,7 +259,29 @@ final class TcpManager : NSObject, GCDAsyncSocketDelegate {
   /// Read the next data block (with an indefinite timeout)
   ///
   func readNext() {
-    _tcpSocket.readData(to: GCDAsyncSocket.lfData(), withTimeout: -1, tag: 0)
+    _tcpSendQ.sync {
+      guard let session = localSession else {
+        if _isWan { _tcpSocket.readData(to: GCDAsyncSocket.lfData(), withTimeout: -1, tag: 0) }
+        return
+      }
+      guard session.connected, !session.reading else { return }
+      session.reading = true
+      Task { [weak self] in
+        do {
+          while let line = try await session.connection.receiveLine() {
+            guard let self else { return }
+            guard let text = String(data: line, encoding: .ascii) else { continue }
+            self._tcpReceiveQ.sync {
+              guard self._tcpSendQ.sync(execute: { self.localSession === session }) else { return }
+              self._delegate?.didReceive(text)
+            }
+          }
+          self?.finishLocal(session, reason: "Remote host closed the connection")
+        } catch {
+          self?.finishLocal(session, reason: error.localizedDescription)
+        }
+      }
+    }
   }
   func secureTheConnection() {
     
@@ -212,20 +308,8 @@ final class TcpManager : NSObject, GCDAsyncSocketDelegate {
   ///   - port:       the port
   ///
   @objc func socket(_ sock: GCDAsyncSocket, didConnectToHost host: String, port: UInt16) {
-    // Connected
-    interfaceIpAddress = sock.localHost!
-    
-    // is this a Wan connection?
-    if _isWan {
-      // TODO: Is this needed? Could we call with no param and skip the didReceiveTrust?
-      
-      // YES, secure the connection using TLS
-      sock.startTLS( [GCDAsyncSocketManuallyEvaluateTrust : 1 as NSObject] )
-
-    } else {
-      // NO, we're connected
-      _delegate?.didConnect(host: sock.connectedHost ?? "", port: sock.connectedPort)
-    }
+    _tcpSendQ.sync { interfaceAddress = sock.localHost ?? "0.0.0.0" }
+    sock.startTLS([GCDAsyncSocketManuallyEvaluateTrust: 1 as NSObject])
   }
   /// Called when data has been read from the TCP/IP connection
   ///
