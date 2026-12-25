@@ -28,62 +28,76 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     public let id : WaterfallStreamId
 
     public var isStreaming : Bool {
-        get { Api.objectQ.sync { _isStreaming } }
-        set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+        get { storage[\.isStreaming] }
+        set { storage.modify { $0.isStreaming = newValue } }
+    }
     public var delegate : StreamHandler? {
-        get { Api.objectQ.sync { _delegate } }
-        set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+        get { storage.withWriter { _delegate } }
+        set { storage.withWriter { _delegate = newValue } }
+    }
     @objc dynamic public var autoBlackEnabled: Bool {
         get { _autoBlackEnabled }
-        set { if _autoBlackEnabled != newValue { _autoBlackEnabled = newValue ; waterfallCmd( .autoBlackEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.autoBlackEnabled, \.autoBlackEnabled, newValue) { waterfallCmd( .autoBlackEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var autoBlackLevel: UInt32 {
         return _autoBlackLevel }
     @objc dynamic public var blackLevel: Int {
         get { _blackLevel }
-        set { if _blackLevel != newValue { _blackLevel = newValue ; waterfallCmd( .blackLevel, newValue) }}}
+        set { storage.update(self, \.blackLevel, \.blackLevel, newValue) { waterfallCmd( .blackLevel, newValue) } }
+    }
     @objc dynamic public var clientHandle: Handle { _clientHandle }
     @objc dynamic public var colorGain: Int {
         get { _colorGain }
-        set { if _colorGain != newValue { _colorGain = newValue ; waterfallCmd( .colorGain, newValue) }}}
+        set { storage.update(self, \.colorGain, \.colorGain, newValue) { waterfallCmd( .colorGain, newValue) } }
+    }
     @objc dynamic public var gradientIndex: Int {
         get { _gradientIndex }
-        set { if _gradientIndex != newValue { _gradientIndex = newValue ; waterfallCmd( .gradientIndex, newValue) }}}
+        set { storage.update(self, \.gradientIndex, \.gradientIndex, newValue) { waterfallCmd( .gradientIndex, newValue) } }
+    }
     @objc dynamic public var lineDuration: Int {
         get { _lineDuration }
-        set { if _lineDuration != newValue { _lineDuration = newValue ; waterfallCmd( .lineDuration, newValue) }}}
+        set { storage.update(self, \.lineDuration, \.lineDuration, newValue) { waterfallCmd( .lineDuration, newValue) } }
+    }
     @objc dynamic public var panadapterId: PanadapterStreamId { _panadapterId }
 
 
-    @Atomic(-1, q: Api.objectQ) var packetFrame: Int
-//    @Atomic(0, q: Api.objectQ) var droppedPackets: Int
+    private var packetFrame = -1
 
     // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
     var _autoBlackEnabled: Bool {
-        get { Api.objectQ.sync { __autoBlackEnabled } }
-        set { if newValue != _autoBlackEnabled { willChangeValue(for: \.autoBlackEnabled) ; Api.objectQ.sync(flags: .barrier) { __autoBlackEnabled = newValue } ; didChangeValue(for: \.autoBlackEnabled)}}}
+        get { storage[\.autoBlackEnabled] }
+        set { storage.update(self, \.autoBlackEnabled, \.autoBlackEnabled, newValue) }
+    }
     var _autoBlackLevel: UInt32 {
-        get { Api.objectQ.sync { __autoBlackLevel } }
-        set { if newValue != _autoBlackLevel { willChangeValue(for: \.autoBlackLevel) ; Api.objectQ.sync(flags: .barrier) { __autoBlackLevel = newValue } ; didChangeValue(for: \.autoBlackLevel)}}}
+        get { storage[\.autoBlackLevel] }
+        set { storage.update(self, \.autoBlackLevel, \.autoBlackLevel, newValue) }
+    }
     var _blackLevel: Int {
-        get { Api.objectQ.sync { __blackLevel } }
-        set { if newValue != _blackLevel { willChangeValue(for: \.blackLevel) ; Api.objectQ.sync(flags: .barrier) { __blackLevel = newValue } ; didChangeValue(for: \.blackLevel)}}}
+        get { storage[\.blackLevel] }
+        set { storage.update(self, \.blackLevel, \.blackLevel, newValue) }
+    }
     var _clientHandle: Handle {          // (V3 only)
-        get { Api.objectQ.sync { __clientHandle } }
-        set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+        get { storage[\.clientHandle] }
+        set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+    }
     var _colorGain: Int {
-        get { Api.objectQ.sync { __colorGain } }
-        set { if newValue != _colorGain { willChangeValue(for: \.colorGain) ; Api.objectQ.sync(flags: .barrier) { __colorGain = newValue } ; didChangeValue(for: \.colorGain)}}}
+        get { storage[\.colorGain] }
+        set { storage.update(self, \.colorGain, \.colorGain, newValue) }
+    }
     var _gradientIndex: Int {
-        get { Api.objectQ.sync { __gradientIndex } }
-        set { if newValue != _gradientIndex { willChangeValue(for: \.gradientIndex) ; Api.objectQ.sync(flags: .barrier) { __gradientIndex = newValue } ; didChangeValue(for: \.gradientIndex)}}}
+        get { storage[\.gradientIndex] }
+        set { storage.update(self, \.gradientIndex, \.gradientIndex, newValue) }
+    }
     var _lineDuration: Int {
-        get { Api.objectQ.sync { __lineDuration } }
-        set { if newValue != _lineDuration { willChangeValue(for: \.lineDuration) ; Api.objectQ.sync(flags: .barrier) { __lineDuration = newValue } ; didChangeValue(for: \.lineDuration)}}}
+        get { storage[\.lineDuration] }
+        set { storage.update(self, \.lineDuration, \.lineDuration, newValue) }
+    }
     var _panadapterId: PanadapterStreamId {
-        get { Api.objectQ.sync { __panadapterId } }
-        set { if newValue != _panadapterId { willChangeValue(for: \.panadapterId) ; Api.objectQ.sync(flags: .barrier) { __panadapterId = newValue } ; didChangeValue(for: \.panadapterId)}}}
+        get { storage[\.panadapterId] }
+        set { storage.update(self, \.panadapterId, \.panadapterId, newValue) }
+    }
     
     enum Token : String {
         case clientHandle         = "client_handle"   // New Api only
@@ -130,9 +144,35 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
 
+    private struct Storage {
+        var initialized = false
+        var isStreaming = false
+        var autoBlackEnabled = false
+        var autoBlackLevel: UInt32 = 0
+        var blackLevel = 0
+        var clientHandle: Handle = 0
+        var colorGain = 0
+        var daxIqChannel = 0
+        var gradientIndex = 0
+        var lineDuration = 0
+        var panadapterId: PanadapterStreamId = 0
+    }
+
+    private let storage = ModelStorage(Storage())
+    // Access non-Sendable references only through storage.withWriter.
+    private var _delegate: StreamHandler?
+    private let receiveLock = NSRecursiveLock()
+
+    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+        switch key {
+        case "autoBlackEnabled", "autoBlackLevel", "blackLevel", "clientHandle", "colorGain": return false
+        case "gradientIndex", "lineDuration", "panadapterId": return false
+        default: return super.automaticallyNotifiesObservers(forKey: key)
+        }
+    }
+
     private var _frames = [WaterfallFrame]()
-    @Atomic(0, q: Api.objectQ) var index: Int
-    private var _initialized = false
+    private var index = 0
     private let _log = LogProxy.sharedInstance.libMessage
     private let _numberOfFrames = 10
     private let _radio: Radio
@@ -251,9 +291,7 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
             }
         }
         // is the waterfall initialized?
-        if !_initialized && panadapterId != 0 {
-            // YES, the Radio (hardware) has acknowledged this Waterfall
-            _initialized = true
+        if storage.markInitialized(\.initialized, when: { $0.panadapterId != 0 }) {
 
             // notify all observers
             _log("Waterfall, added: id = \(id.hex), handle = \(_clientHandle.hex)", .debug, #function, #file, #line)
@@ -273,6 +311,14 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     /// - Parameters:
     ///   - vita:       a Vita struct
     func vitaProcessor(_ vita: Vita) {
+        if let frame = assembleFrame(vita) {
+            delegate?.streamHandler(frame)
+        }
+    }
+
+    private func assembleFrame(_ vita: Vita) -> WaterfallFrame? {
+        receiveLock.lock()
+        defer { receiveLock.unlock() }
         // Bins are just beyond the payload
         let byteOffsetToBins = MemoryLayout<PayloadHeader>.size
 
@@ -294,8 +340,8 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         }
 
         // validate the packet (could be incomplete at startup)
-        if _frames[index].totalBins == 0 { return }
-        if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return }
+        if _frames[index].totalBins == 0 { return nil }
+        if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return nil }
 
         // initial frame?
         if packetFrame == -1 { packetFrame = _frames[index].receivedFrame }
@@ -305,7 +351,7 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         case (let expected, let received) where received < expected:
             // from a previous group, ignore it
             _log("Waterfall delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
-            return
+            return nil
 
         case (let expected, let received) where received > expected:
             // from a later group, jump forward
@@ -323,17 +369,11 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
             }
             _frames[index].binsInThisFrame += _frames[index].startingBin
         }
-        // increment the frame count if the entire frame has been accumulated
-        if _frames[index].binsInThisFrame == _frames[index].totalBins { $packetFrame.mutate { $0 += 1 } }
-
-        // is it a complete Frame?
-        if _frames[index].binsInThisFrame == _frames[index].totalBins {
-            // YES, pass it to the delegate
-            delegate?.streamHandler(_frames[index])
-
-            // use the next dataframe
-            $index.mutate { $0 += 1 ; $0 = $0 % _numberOfFrames }
-        }
+        guard _frames[index].binsInThisFrame == _frames[index].totalBins else { return nil }
+        packetFrame += 1
+        let frame = _frames[index]
+        index = (index + 1) % _numberOfFrames
+        return frame
     }
 
     // ----------------------------------------------------------------------------
@@ -349,21 +389,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         _radio.sendCommand("display panafall set " + "\(id.hex) " + token.rawValue + "=\(value)")
     }
 
-    // ----------------------------------------------------------------------------
-    // *** Backing properties (Do NOT use) ***
-
-    private var _delegate           : StreamHandler? = nil
-    private var _isStreaming        = false
-
-    private var __autoBlackEnabled  = false
-    private var __autoBlackLevel    : UInt32 = 0
-    private var __blackLevel        = 0
-    private var __clientHandle      : Handle = 0
-    private var __colorGain         = 0
-    private var __daxIqChannel      = 0
-    private var __gradientIndex     = 0
-    private var __lineDuration      = 0
-    private var __panadapterId      : PanadapterStreamId = 0
 }
 
 /// Class containing Waterfall Stream data

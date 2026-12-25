@@ -41,33 +41,41 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
   public      let id               : RemoteRxStreamId
   
   public var isStreaming : Bool {
-    get { Api.objectQ.sync { _isStreaming } }
-    set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+    get { storage[\.isStreaming] }
+    set { storage.modify { $0.isStreaming = newValue } }
+  }
   public var delegate : StreamHandler? {
-    get { Api.objectQ.sync { _delegate } }
-    set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+    get { storage.withWriter { _delegate } }
+    set { storage.withWriter { _delegate = newValue } }
+  }
   @objc dynamic public var clientHandle: Handle {
     get { _clientHandle  }
-    set { if _clientHandle != newValue { _clientHandle = newValue}}}
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   @objc dynamic public var compression: String {
     get { _compression  }
-    set { if _compression != newValue { _compression = newValue}}}
+    set { storage.update(self, \.compression, \.compression, newValue) }
+  }
   @objc dynamic public var ip: String {
     get { _ip  }
-    set { if _ip != newValue { _ip = newValue}}}  
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _clientHandle : Handle {
-    get { Api.objectQ.sync { __clientHandle } }
-    set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   var _compression : String {
-    get { Api.objectQ.sync { __compression } }
-    set { if newValue != _compression { willChangeValue(for: \.compression) ; Api.objectQ.sync(flags: .barrier) { __compression = newValue } ; didChangeValue(for: \.compression)}}}
+    get { storage[\.compression] }
+    set { storage.update(self, \.compression, \.compression, newValue) }
+  }
   var _ip : String {
-    get { Api.objectQ.sync { __ip } }
-    set { if newValue != _ip { willChangeValue(for: \.ip) ; Api.objectQ.sync(flags: .barrier) { __ip = newValue } ; didChangeValue(for: \.ip)}}}
+    get { storage[\.ip] }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
 
   enum Token : String {
     case clientHandle         = "client_handle"
@@ -77,15 +85,31 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
+
+  private struct Storage {
+    var initialized = false
+    var isStreaming = false
+    var clientHandle: Handle = 0
+    var compression: String = RemoteRxAudioStream.Compression.none.rawValue
+    var ip = ""
+  }
+
+  private let storage = ModelStorage(Storage())
+  // Access non-Sendable references only through storage.withWriter.
+  private var _delegate: StreamHandler?
+  private let receiveSequence = ReceiveSequence()
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "clientHandle", "compression", "ip": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
   
-  private var _initialized                  = false
   private let _log                          = LogProxy.sharedInstance.libMessage
   private let _radio                        : Radio
   private var _vita                         : Vita?
-  private var _rxPacketCount                = 0
-  private var _rxLostPacketCount            = 0
   private var _txSampleCount                = 0
-  private var _rxSequenceNumber             = -1
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
@@ -175,9 +199,7 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
      }
     }
     // the Radio (hardware) has acknowledged this RxRemoteAudioStream
-    if _initialized == false && _clientHandle != 0 {
-      // YES, the Radio (hardware) has acknowledged this RxRemoteAudioStream
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.clientHandle != 0 }) {
 
       // notify all observers
       _log("RemoteRxAudioStream, added: id = \(id.hex), handle = \(clientHandle.hex)", .debug, #function, #file, #line)
@@ -213,58 +235,27 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
     // FIXME: This assumes Opus encoded audio
 
     if compression == "opus" {
-      // is this the first packet?
-      if _rxSequenceNumber == -1 {
-        _rxSequenceNumber = vita.sequence
-        _rxPacketCount = 1
-        _rxLostPacketCount = 0
-      } else {
-        _rxPacketCount += 1
-      }
-      
-      switch (_rxSequenceNumber, vita.sequence) {
-      
-      case (let expected, let received) where received < expected:
-        // from a previous group, ignore it
+      let received = vita.sequence
+      switch receiveSequence.record(received) {
+      case .delayed(let expected):
         _log("RemoteRxAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
         return
-        
-      case (let expected, let received) where received > expected:
-        _rxLostPacketCount += 1
-        
-        // from a later group, jump forward
-        let lossPercent = String(format: "%04.2f", (Float(_rxLostPacketCount)/Float(_rxPacketCount)) * 100.0 )
+      case .gap(let expected, let percent):
+        let lossPercent = String(format: "%04.2f", percent)
         _log("RemoteRxAudioStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
-        
-        // Pass an error frame (count == 0) to the Opus delegate
         delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: 0) )
-        
-        _rxSequenceNumber = received
-        fallthrough
-        
-      default:
-        // received == expected
-        // calculate the next Sequence Number
-        _rxSequenceNumber = (_rxSequenceNumber + 1) % 16
-        
-        // Pass the data frame to the Opus delegate
-        delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: vita.payloadSize) )
+      case .accepted:
+        break
       }
+
+      // Pass the data frame to the Opus delegate
+      delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: vita.payloadSize) )
       
     } else {
       _log("RemoteRxAudioStream, compression != opus: frame ignored", .warning, #function, #file, #line)
     }
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _delegate      : StreamHandler? = nil
-  private var _isStreaming   = false
 
-  private var __clientHandle : Handle = 0
-  private var __compression  : String = RemoteRxAudioStream.Compression.none.rawValue
-  private var __ip           = ""
 }
 
 /// Struct containing RemoteRxAudio (Opus) Stream data

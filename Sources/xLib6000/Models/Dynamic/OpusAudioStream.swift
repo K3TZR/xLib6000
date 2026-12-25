@@ -47,42 +47,65 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
   public let id : OpusStreamId
   
   public var isStreaming : Bool {
-    get { Api.objectQ.sync { _isStreaming } }
-    set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+    get { storage[\.isStreaming] }
+    set { storage.modify { $0.isStreaming = newValue } }
+  }
   public var delegate : StreamHandler? {
-    get { Api.objectQ.sync { _delegate } }
-    set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+    get { storage.withWriter { _delegate } }
+    set { storage.withWriter { _delegate = newValue } }
+  }
   @objc dynamic public var clientHandle: UInt32 {
     get { _clientHandle }
-    set { if _clientHandle != newValue { _clientHandle = newValue }}}
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   @objc dynamic public var ip: String {
     get { _ip }
-    set { if _ip != newValue { _ip = newValue } } }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   @objc dynamic public var port: Int {
     get { _port }
-    set { if _port != newValue { _port = newValue } } }
+    set { storage.update(self, \.port, \.port, newValue) }
+  }
   @objc dynamic public var rxStopped: Bool {
     get { _rxStopped }
-    set { if _rxStopped != newValue { _rxStopped = newValue }}}
+    set { storage.update(self, \.rxStopped, \.rxStopped, newValue) }
+  }
   @objc dynamic public var rxEnabled: Bool {
     get { _rxEnabled }
-    set { if _rxEnabled != newValue { _rxEnabled = newValue ; opusCmd( .rxEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.rxEnabled, \.rxEnabled, newValue) { opusCmd( .rxEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var txEnabled: Bool {
     get { _txEnabled }
-    set { if _txEnabled != newValue { _txEnabled = newValue ; opusCmd( .txEnabled, newValue.as1or0) } } }
+    set { storage.update(self, \.txEnabled, \.txEnabled, newValue) { opusCmd( .txEnabled, newValue.as1or0) } }
+  }
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
 
+  private var _clientHandle: UInt32 {
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
+  private var _ip: String {
+    get { storage[\.ip] }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
+  private var _port: Int {
+    get { storage[\.port] }
+    set { storage.update(self, \.port, \.port, newValue) }
+  }
   var _rxEnabled : Bool {
-    get { Api.objectQ.sync { __rxEnabled } }
-    set { if newValue != _rxEnabled { willChangeValue(for: \.rxEnabled) ; Api.objectQ.sync(flags: .barrier) { __rxEnabled = newValue } ; didChangeValue(for: \.rxEnabled)}}}
+    get { storage[\.rxEnabled] }
+    set { storage.update(self, \.rxEnabled, \.rxEnabled, newValue) }
+  }
   var _rxStopped : Bool {
-    get { Api.objectQ.sync { __rxStopped } }
-    set { if newValue != _rxStopped { willChangeValue(for: \.rxStopped) ; Api.objectQ.sync(flags: .barrier) { __rxStopped = newValue } ; didChangeValue(for: \.rxStopped)}}}
+    get { storage[\.rxStopped] }
+    set { storage.update(self, \.rxStopped, \.rxStopped, newValue) }
+  }
   var _txEnabled : Bool {
-    get { Api.objectQ.sync { __txEnabled } }
-    set { if newValue != _txEnabled { willChangeValue(for: \.txEnabled) ; Api.objectQ.sync(flags: .barrier) { __txEnabled = newValue } ; didChangeValue(for: \.txEnabled)}}}
+    get { storage[\.txEnabled] }
+    set { storage.update(self, \.txEnabled, \.txEnabled, newValue) }
+  }
 
   enum Token : String {
     case clientHandle         = "client_handle"
@@ -95,21 +118,39 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
 
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
+
+  private struct Storage {
+    var initialized = false
+    var clientHandle: UInt32 = 0
+    var ip = ""
+    var port = 0
+    var isStreaming = false
+    var rxEnabled = false
+    var rxStopped = false
+    var txEnabled = false
+  }
+
+  private let storage = ModelStorage(Storage())
+  // Access non-Sendable references only through storage.withWriter.
+  private var _delegate: StreamHandler?
+  private let receiveSequence = ReceiveSequence()
+  private let transmitLock = NSRecursiveLock()
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "rxEnabled", "rxStopped", "txEnabled", "clientHandle", "ip": return false
+    case "port": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
   
-  private var _initialized         = false
   private let _log                 = LogProxy.sharedInstance.libMessage
   private var _radio               : Radio
 
-  private var _clientHandle       : UInt32 = 0
-  private var _ip                 = ""
-  private var _port               = 0
   private var _vita               : Vita?
   private var _txSequenceNumber   = 0
   private var _txSampleCount      = 0
 
-  private var _rxLostPacketCount  = 0
-  private var _rxPacketCount      = 0
-  private var _rxSequenceNumber   = -1
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
@@ -185,6 +226,8 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
   /// - Returns:              success / failure
   ///
   public func sendTxAudio(buffer: [UInt8], samples: Int) {
+    transmitLock.lock()
+    defer { transmitLock.unlock() }
     if _radio.interlock.state == "TRANSMITTING" {
     
       // get an OpusTx Vita
@@ -240,9 +283,7 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
      }
     }
     // the Radio (hardware) has acknowledged this Opus
-    if !_initialized && _ip != "" {
-      // YES, the Radio (hardware) has acknowledged this Opus
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.ip != "" }) {
 
       // notify all observers
       _log("OpusAudioStream, added: id = \(id.hex), handle = \(_clientHandle.hex)", .debug, #function, #file, #line)
@@ -276,43 +317,21 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
   ///   - vita:               an Opus Vita struct
   ///
   func vitaProcessor(_ vita: Vita) {
-    // is this the first packet?
-    if _rxSequenceNumber == -1 {
-      _rxSequenceNumber = vita.sequence
-      _rxPacketCount = 1
-      _rxLostPacketCount = 0
-    } else {
-      _rxPacketCount += 1
-    }
-
-    switch (_rxSequenceNumber, vita.sequence) {
-
-    case (let expected, let received) where received < expected:
-      // from a previous group, ignore it
+    let received = vita.sequence
+    switch receiveSequence.record(received) {
+    case .delayed(let expected):
       _log("OpusAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
       return
-      
-    case (let expected, let received) where received > expected:
-      _rxLostPacketCount += 1
-      
-      // from a later group, jump forward
-      let lossPercent = String(format: "%04.2f", (Float(_rxLostPacketCount)/Float(_rxPacketCount)) * 100.0 )
+    case .gap(let expected, let percent):
+      let lossPercent = String(format: "%04.2f", percent)
       _log("OpusAudioStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
-
-      // Pass an error frame (count == 0) to the Opus delegate
       delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: 0) )
-
-      _rxSequenceNumber = received
-      fallthrough
-
-    default:
-      // received == expected
-      // calculate the next Sequence Number
-      _rxSequenceNumber = (_rxSequenceNumber + 1) % 16
-
-      // Pass the data frame to the Opus delegate
-      delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: vita.payloadSize) )
+    case .accepted:
+      break
     }
+
+    // Pass the data frame to the Opus delegate
+    delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: vita.payloadSize) )
   }
   
   // ----------------------------------------------------------------------------
@@ -327,14 +346,5 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
   private func opusCmd(_ token: Token, _ value: Any) {    
     Api.sharedInstance.send(OpusAudioStream.kCmd + token.rawValue + " \(value)")
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _delegate           : StreamHandler? = nil
-  private var _isStreaming        = false
 
-  private var __rxEnabled         = false
-  private var __rxStopped         = false
-  private var __txEnabled         = false
 }

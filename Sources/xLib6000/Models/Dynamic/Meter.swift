@@ -33,35 +33,45 @@ public final class Meter : NSObject, DynamicModel {
   public let id : MeterId
 
   @objc dynamic public var desc : String {
-    get { Api.objectQ.sync { _desc }}
-    set { Api.objectQ.sync(flags: .barrier) { _desc = newValue }}}
+    get { storage[\.desc] }
+    set { storage.update(self, \.desc, \.desc, newValue) }
+  }
   @objc dynamic public var fps : Int {
-    get { Api.objectQ.sync { _fps }}
-    set { Api.objectQ.sync(flags: .barrier) { _fps = newValue }}}
+    get { storage[\.fps] }
+    set { storage.update(self, \.fps, \.fps, newValue) }
+  }
   @objc dynamic public var high : Float {
-    get { Api.objectQ.sync { _high }}
-    set { Api.objectQ.sync(flags: .barrier) { _high = newValue }}}
+    get { storage[\.high] }
+    set { storage.update(self, \.high, \.high, newValue) }
+  }
   @objc dynamic public var low : Float {
-    get { Api.objectQ.sync { _low }}
-    set { Api.objectQ.sync(flags: .barrier) { _low = newValue }}}
+    get { storage[\.low] }
+    set { storage.update(self, \.low, \.low, newValue) }
+  }
   @objc dynamic public var group : String {
-    get { Api.objectQ.sync { _group }}
-    set { Api.objectQ.sync(flags: .barrier) { _group = newValue }}}
+    get { storage[\.group] }
+    set { storage.update(self, \.group, \.group, newValue) }
+  }
   @objc dynamic public var name : String {
-    get { Api.objectQ.sync { _name }}
-    set { Api.objectQ.sync(flags: .barrier) { _name = newValue }}}
+    get { storage[\.name] }
+    set { storage.update(self, \.name, \.name, newValue) }
+  }
   @objc dynamic public var peak : Float {
-    get { Api.objectQ.sync { _peak }}
-    set { Api.objectQ.sync(flags: .barrier) { _peak = newValue }}}
+    get { storage[\.peak] }
+    set { storage.update(self, \.peak, \.peak, newValue) }
+  }
   @objc dynamic public var source : String {
-    get { Api.objectQ.sync { _source }}
-    set { Api.objectQ.sync(flags: .barrier) { _source = newValue }}}
+    get { storage[\.source] }
+    set { storage.update(self, \.source, \.source, newValue) }
+  }
   @objc dynamic public var units : String {
-    get { Api.objectQ.sync { _units }}
-    set { Api.objectQ.sync(flags: .barrier) { _units = newValue }}}
+    get { storage[\.units] }
+    set { storage.update(self, \.units, \.units, newValue) }
+  }
   @objc dynamic public var value : Float {
-    get { Api.objectQ.sync { _value }}
-    set { Api.objectQ.sync(flags: .barrier) { _value = newValue }}}
+    get { storage[\.value] }
+    set { storage.update(self, \.value, \.value, newValue) }
+  }
 
   public enum Source: String {
     case codec      = "cod"
@@ -128,7 +138,31 @@ public final class Meter : NSObject, DynamicModel {
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
-  private var _initialized                  = false
+  private struct Storage {
+    var initialized = false
+    var desc = ""
+    var fps = 0
+    var high: Float = 0
+    var low: Float = 0
+    var group = ""
+    var name = ""
+    var peak: Float = 0
+    var source = ""
+    var units = ""
+    var value: Float = 0
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "desc", "fps", "high", "low", "group", "name", "peak", "source", "units", "value":
+      return false
+    default:
+      return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
+
   private let _log                          = LogProxy.sharedInstance.libMessage
   private let _radio                        : Radio
   private var _voltsAmpsDenom               : Float = 256.0  // denominator for voltage/amperage depends on API version
@@ -175,7 +209,6 @@ public final class Meter : NSObject, DynamicModel {
           if let meter = radio.meters[id] {
             //          meter.streamHandler( value)
             let newValue = Int16(bitPattern: value)
-            let previousValue = meter.value
             
             // check for unknown Units
             guard let token = Units(rawValue: meter.units) else {
@@ -200,7 +233,8 @@ public final class Meter : NSObject, DynamicModel {
             case .rpm, .watts, .percent, .none: adjNewValue = Float(exactly: newValue)!
             }
             // did it change?
-            if adjNewValue != previousValue {
+            meter.storage.withWriter {
+              guard meter.value != adjNewValue else { return }
               meter.value = adjNewValue
               // notify appropriate observers
               switch meter.name {
@@ -330,9 +364,7 @@ public final class Meter : NSObject, DynamicModel {
       case .units:    units   = property.value.lowercased()
       }
     }
-    if !_initialized && group != "" && units != "" {
-      // the Radio (hardware) has acknowledged this Meter
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { !$0.group.isEmpty && !$0.units.isEmpty }) {
       
       // notify appropriate observers
       _log("Meter, added: id = \(id), \(name), source = \(source), group = \(group)", .debug, #function, #file, #line)
@@ -349,18 +381,4 @@ public final class Meter : NSObject, DynamicModel {
       }
     }
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _desc     = ""
-  private var _fps      = 0
-  private var _high     : Float = 0.0
-  private var _low      : Float = 0.0
-  private var _group    = ""
-  private var _name     = ""
-  private var _peak     : Float = 0.0
-  private var _source   = ""
-  private var _units    = ""
-  private var _value    : Float = 0.0
 }

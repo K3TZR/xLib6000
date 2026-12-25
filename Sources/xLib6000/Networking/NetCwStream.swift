@@ -19,23 +19,46 @@ public final class NetCwStream : NSObject {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
-  @objc dynamic public private(set) var id: NetCwId = 0
+  @objc dynamic public private(set) var id: NetCwId {
+    get { storage[\.id] }
+    set { storage.update(self, \.id, \.id, newValue) }
+  }
 
-  @objc dynamic public private(set) var isActive : Bool {
-    get { Api.objectQ.sync { _isActive } }
-    set { Api.objectQ.sync(flags: .barrier) { _isActive = newValue }}}
+  @objc dynamic public private(set) var isActive: Bool {
+    get { storage[\.isActive] }
+    set { storage.update(self, \.isActive, \.isActive, newValue) }
+  }
+
   @objc dynamic public var txCount: Int {
-    get { Api.objectQ.sync { _txCount } }
-    set { Api.objectQ.sync(flags: .barrier) { _txCount = newValue }}}
+    get { storage[\.txCount] }
+    set { storage.update(self, \.txCount, \.txCount, newValue) }
+  }
 
-  // ----------------------------------------------------------------------------
-  // MARK: - Private properties
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "id", "isActive", "txCount": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
 
+  private struct Storage {
+    var id: NetCwId = 0
+    var isActive = false
+    var txCount = 0
+    var txIndex = -1
+    var sequence = 0
+  }
+
+  private let storage = ModelStorage(Storage())
   private let _log              = LogProxy.sharedInstance.libMessage
-  private let _objectQ          = DispatchQueue(label: Api.kName + ".NetCw.objectQ", attributes: [.concurrent])
+  private let retryQueue          = DispatchQueue(label: Api.kName + ".NetCw.retry", attributes: [.concurrent])
   private let _radio            : Radio
-  private var _txIndex          = -1
-  private var _txSequenceNumber = 0
+  private func nextIndex() -> Int {
+    storage.modify {
+      $0.txIndex += 1
+      return $0.txIndex
+    }
+  }
   
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
@@ -69,9 +92,12 @@ public final class NetCwStream : NSObject {
     _log("NetCwStream, removed: id = \(id.hex)", .debug, #function, #file, #line)
 
     // change its status
-    let previousId = id
-    isActive = false
-    id = 0
+    let previousId = storage.withWriter {
+      let previousId = id
+      isActive = false
+      id = 0
+      return previousId
+    }
 
     NC.post(.netCwStreamHasBeenRemoved, object: previousId as Any?)
   }
@@ -82,13 +108,11 @@ public final class NetCwStream : NSObject {
   ///   - guiClientHandle:  clientHandle
   ///
   func cwKey(state: Bool, timestamp: String, guiClientHandle: Handle) -> Void {
-    _txIndex = _txIndex + 1
-    
-    let cmd = "cw key " + state.as1or0 + " time=0x" + timestamp + " index=\(_txIndex) client_handle=" + guiClientHandle.hex
+    let cmd = "cw key " + state.as1or0 + " time=0x" + timestamp + " index=\(nextIndex()) client_handle=" + guiClientHandle.hex
     
     sendVitaCommand(cmd)
     
-    _objectQ.async {
+    retryQueue.async {
       // brute force (as in FlexLib): send UDP VITA command again 3 times every 5 ms
       usleep(5_000)
       self.sendVitaCommand(cmd)
@@ -107,13 +131,11 @@ public final class NetCwStream : NSObject {
   ///   - guiClientHandle:  clientHandle
   ///
   func cwPTT(state: Bool, timestamp: String, guiClientHandle: Handle) -> Void {
-    _txIndex = _txIndex + 1
-    
-    let cmd = "cw ptt " + state.as1or0 + " time=" + timestamp + " index=\(_txIndex) client_handle=" + guiClientHandle.hex
+    let cmd = "cw ptt " + state.as1or0 + " time=" + timestamp + " index=\(nextIndex()) client_handle=" + guiClientHandle.hex
       
     sendVitaCommand(cmd)
     
-    _objectQ.async {
+    retryQueue.async {
       // brute force (as in FlexLib): send UDP VITA command again 3 times every 5 ms
       usleep(5_000)
       self.sendVitaCommand(cmd)
@@ -139,8 +161,10 @@ public final class NetCwStream : NSObject {
       return
     }
     if let streamId = reply.streamId {
-      id = streamId
-      isActive = true
+      storage.withWriter {
+        id = streamId
+        isActive = true
+      }
       
       _log("NetCwStream, added: id = \(id.hex)", .debug, #function, #file, #line)
 
@@ -156,44 +180,26 @@ public final class NetCwStream : NSObject {
   // ------------------------------------------------------------------------------
   // MARK: - Private methods
   
-  private var _vita: Vita?
   
   /// Send a command as a VITA packet
   /// - Parameters:
   ///   - cmd:          the command to send as string
   ///
   private func sendVitaCommand(_ cmd: String) -> Void {
-    // convert to Data containing ASCII bytes
-    let txData = cmd.data(using: String.Encoding.utf8, allowLossyConversion: false)!
-    
-    let bytesToSend = txData.count
-    txCount += bytesToSend
-    
-    if _vita == nil { _vita = Vita(type: .netCW, streamId: id) }
-    
-    // create new array for payload from the tx data
-    //let payloadData = [UInt8](repeating: 0, count: bytesToSend)
-    let payloadData = [UInt8](txData)
-    
-    _vita!.payloadData = payloadData
-    
-    // set the length of the packet
-    _vita!.payloadSize = bytesToSend
-    _vita!.packetSize = _vita!.payloadSize + MemoryLayout<VitaHeader>.size
-    
-    // set the sequence number
-    _vita!.sequence = _txSequenceNumber
-    
-    // encode the Vita class as data and send to radio
-    if let data = Vita.encodeAsData(_vita!) { _radio.sendVita(data) }
-    
-    // increment the sequence number (mod 16)
-    _txSequenceNumber = (_txSequenceNumber + 1) % 16
+    let payload = Array(cmd.utf8)
+    // Retries can overlap fresh commands. Assign sequence numbers in send order.
+    storage.withWriter {
+      let vita = Vita(type: .netCW, streamId: id)
+      vita.payloadData = payload
+      vita.payloadSize = payload.count
+      vita.packetSize = payload.count + MemoryLayout<VitaHeader>.size
+      vita.sequence = storage.modify {
+        let sequence = $0.sequence
+        $0.sequence = (sequence + 1) % 16
+        return sequence
+      }
+      if let data = Vita.encodeAsData(vita) { _radio.sendVita(data) }
+      txCount += payload.count
+    }
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _isActive  = false
-  private var _txCount   = 0
 }

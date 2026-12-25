@@ -34,86 +34,118 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     public let id  : PanadapterStreamId
 
     public var isStreaming : Bool {
-        get { Api.objectQ.sync { _isStreaming } }
-        set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+        get { storage[\.isStreaming] }
+        set { storage.modify { $0.isStreaming = newValue } }
+    }
     public var delegate : StreamHandler? {
-        get { Api.objectQ.sync { _delegate } }
-        set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+        get { storage.withWriter { _delegate } }
+        set { storage.withWriter { _delegate = newValue } }
+    }
     @objc dynamic public var average: Int {
         get { _average }
-        set {if _average != newValue { _average = newValue ; panadapterSet( .average, newValue) }}}
+        set { storage.update(self, \.average, \.average, newValue) { panadapterSet( .average, newValue) } }
+    }
     @objc dynamic public var band: String {
         get { _band }
-        set { if _band != newValue { _band = newValue ; panadapterSet( .band, newValue) }}}
+        set { storage.update(self, \.band, \.band, newValue) { panadapterSet( .band, newValue) } }
+    }
 
     // FIXME: Where does autoCenter come from?
 
     @objc dynamic public var bandwidth: Hz {
         get { _bandwidth }
-        set { if _bandwidth != newValue { _bandwidth = newValue ; panadapterSet( .bandwidth, newValue.hzToMhz + " autocenter=1") }}}
+        set { storage.update(self, \.bandwidth, \.bandwidth, newValue) { panadapterSet( .bandwidth, newValue.hzToMhz + " autocenter=1") } }
+    }
     @objc dynamic public var bandZoomEnabled: Bool {
         get { _bandZoomEnabled }
-        set { if _bandZoomEnabled != newValue { _bandZoomEnabled = newValue ; panadapterSet( .bandZoomEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.bandZoomEnabled, \.bandZoomEnabled, newValue) { panadapterSet( .bandZoomEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var center: Hz {
         get { _center }
-        set { if _center != newValue { _center = newValue ; panadapterSet( .center, newValue.hzToMhz) }}}
+        set { storage.update(self, \.center, \.center, newValue) { panadapterSet( .center, newValue.hzToMhz) } }
+    }
     @objc dynamic public var daxIqChannel: Int {
         get { _daxIqChannel }
-        set { if _daxIqChannel != newValue { _daxIqChannel = newValue ; panadapterSet( .daxIqChannel, newValue) }}}
+        set { storage.update(self, \.daxIqChannel, \.daxIqChannel, newValue) { panadapterSet( .daxIqChannel, newValue) } }
+    }
     @objc dynamic public var fillLevel: Int {
         get { _fillLevel }
-        set { if _fillLevel != newValue { _fillLevel = newValue }}}
+        set { storage.update(self, \.fillLevel, \.fillLevel, newValue) }
+    }
     @objc dynamic public var fps: Int {
         get { _fps }
-        set { if _fps != newValue { _fps = newValue ; panadapterSet( .fps, newValue) }}}
+        set { storage.update(self, \.fps, \.fps, newValue) { panadapterSet( .fps, newValue) } }
+    }
     @objc dynamic public var loggerDisplayEnabled: Bool {
         get { _loggerDisplayEnabled }
-        set { if _loggerDisplayEnabled != newValue { _loggerDisplayEnabled = newValue ; panadapterSet( .n1mmSpectrumEnable, newValue.as1or0) }}}
+        set { storage.update(self, \.loggerDisplayEnabled, \.loggerDisplayEnabled, newValue) { panadapterSet( .n1mmSpectrumEnable, newValue.as1or0) } }
+    }
     @objc dynamic public var loggerDisplayIpAddress: String {
         get { _loggerDisplayIpAddress }
-        set { if _loggerDisplayIpAddress != newValue { _loggerDisplayIpAddress = newValue ; panadapterSet( .n1mmAddress, newValue) }}}
+        set { storage.update(self, \.loggerDisplayIpAddress, \.loggerDisplayIpAddress, newValue) { panadapterSet( .n1mmAddress, newValue) } }
+    }
     @objc dynamic public var loggerDisplayPort: Int {
         get { _loggerDisplayPort }
-        set { if _loggerDisplayPort != newValue { _loggerDisplayPort = newValue ; panadapterSet( .n1mmPort, newValue) }}}
+        set { storage.update(self, \.loggerDisplayPort, \.loggerDisplayPort, newValue) { panadapterSet( .n1mmPort, newValue) } }
+    }
     @objc dynamic public var loggerDisplayRadioNumber: Int {
         get { _loggerDisplayRadioNumber }
-        set { if _loggerDisplayRadioNumber != newValue { _loggerDisplayRadioNumber = newValue ; panadapterSet( .n1mmRadio, newValue) }}}
+        set { storage.update(self, \.loggerDisplayRadioNumber, \.loggerDisplayRadioNumber, newValue) { panadapterSet( .n1mmRadio, newValue) } }
+    }
     @objc dynamic public var loopAEnabled: Bool {
         get { _loopAEnabled }
-        set { if _loopAEnabled != newValue { _loopAEnabled = newValue ; panadapterSet( .loopAEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) { panadapterSet( .loopAEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var loopBEnabled: Bool {
         get { _loopBEnabled }
-        set { if _loopBEnabled != newValue { _loopBEnabled = newValue ; panadapterSet( .loopBEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) { panadapterSet( .loopBEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var maxDbm: CGFloat {
         get { _maxDbm }
-        set { let value = newValue > 20.0 ? 20.0 : newValue ; if _maxDbm != value { _maxDbm = value ; panadapterSet( .maxDbm, value) }}}
+        set {
+            let value = min(20.0, newValue)
+            storage.update(self, \.maxDbm, \.maxDbm, value) { panadapterSet(.maxDbm, value) }
+        }
+    }
     @objc dynamic public var minDbm: CGFloat {
         get { _minDbm }
-        set { let value  = newValue < -180.0 ? -180.0 : newValue ; if _minDbm != value { _minDbm = value ; panadapterSet( .minDbm, value) }}}
+        set {
+            let value = max(-180.0, newValue)
+            storage.update(self, \.minDbm, \.minDbm, value) { panadapterSet(.minDbm, value) }
+        }
+    }
     @objc dynamic public var rfGain: Int {
         get { _rfGain }
-        set { if _rfGain != newValue { _rfGain = newValue ; panadapterSet( .rfGain, newValue) }}}
+        set { storage.update(self, \.rfGain, \.rfGain, newValue) { panadapterSet( .rfGain, newValue) } }
+    }
     @objc dynamic public var rxAnt: String {
         get { _rxAnt }
-        set { if _rxAnt != newValue { _rxAnt = newValue ; panadapterSet( .rxAnt, newValue) }}}
+        set { storage.update(self, \.rxAnt, \.rxAnt, newValue) { panadapterSet( .rxAnt, newValue) } }
+    }
     @objc dynamic public var segmentZoomEnabled: Bool {
         get { _segmentZoomEnabled }
-        set { if _segmentZoomEnabled != newValue { _segmentZoomEnabled = newValue ; panadapterSet( .segmentZoomEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.segmentZoomEnabled, \.segmentZoomEnabled, newValue) { panadapterSet( .segmentZoomEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var weightedAverageEnabled: Bool {
         get { _weightedAverageEnabled }
-        set { if _weightedAverageEnabled != newValue { _weightedAverageEnabled = newValue ; panadapterSet( .weightedAverageEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.weightedAverageEnabled, \.weightedAverageEnabled, newValue) { panadapterSet( .weightedAverageEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var wnbEnabled: Bool {
         get { _wnbEnabled }
-        set { if _wnbEnabled != newValue { _wnbEnabled = newValue ; panadapterSet( .wnbEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) { panadapterSet( .wnbEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var wnbLevel: Int {
         get { _wnbLevel }
-        set { if _wnbLevel != newValue { _wnbLevel = newValue ; panadapterSet( .wnbLevel, newValue) }}}
+        set { storage.update(self, \.wnbLevel, \.wnbLevel, newValue) { panadapterSet( .wnbLevel, newValue) } }
+    }
     @objc dynamic public var xPixels: CGFloat {
         get { _xPixels }
-        set { if _xPixels != newValue { _xPixels = newValue ; panadapterSet( "xpixels", newValue) }}}
+        set { storage.update(self, \.xPixels, \.xPixels, newValue) { panadapterSet( "xpixels", newValue) } }
+    }
     @objc dynamic public var yPixels: CGFloat {
         get { _yPixels }
-        set { if _yPixels != newValue { _yPixels = newValue ; panadapterSet( "ypixels", newValue) }}}
+        set { storage.update(self, \.yPixels, \.yPixels, newValue) { panadapterSet( "ypixels", newValue) } }
+    }
     @objc dynamic public var antList: [String] {
         return _antList }
     @objc dynamic public var clientHandle: Handle {       // (V3 only)
@@ -131,8 +163,7 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     @objc dynamic public var wnbUpdating  : Bool      { _wnbUpdating }
     @objc dynamic public var xvtrLabel    : String    { _xvtrLabel }
     
-    @Atomic(-1, q: Api.objectQ) var packetFrame: Int
-//    @Atomic(0, q: Api.objectQ) var droppedPackets: Int
+    private var packetFrame = -1
 
     @objc dynamic public  let daxIqChoices      = Api.kDaxIqChannels
 
@@ -140,116 +171,153 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     // MARK: - Internal properties
 
     var _antList: [String] {
-        get { Api.objectQ.sync { __antList } }
-        set { if newValue != _antList { willChangeValue(for: \.antList) ; Api.objectQ.sync(flags: .barrier) { __antList = newValue } ; didChangeValue(for: \.antList)}}}
+        get { storage[\.antList] }
+        set { storage.update(self, \.antList, \.antList, newValue) }
+    }
     var _average: Int {
-        get { Api.objectQ.sync { __average } }
-        set { if newValue != _average { willChangeValue(for: \.average) ; Api.objectQ.sync(flags: .barrier) { __average = newValue } ; didChangeValue(for: \.average)}}}
+        get { storage[\.average] }
+        set { storage.update(self, \.average, \.average, newValue) }
+    }
     var _band: String {
-        get { Api.objectQ.sync { __band } }
-        set { if newValue != _band { willChangeValue(for: \.band) ; Api.objectQ.sync(flags: .barrier) { __band = newValue } ; didChangeValue(for: \.band)}}}
+        get { storage[\.band] }
+        set { storage.update(self, \.band, \.band, newValue) }
+    }
     var _bandwidth: Hz {
-        get { Api.objectQ.sync { __bandwidth } }
-        set { if newValue != _bandwidth { willChangeValue(for: \.bandwidth) ; Api.objectQ.sync(flags: .barrier) { __bandwidth = newValue } ; didChangeValue(for: \.bandwidth)}}}
+        get { storage[\.bandwidth] }
+        set { storage.update(self, \.bandwidth, \.bandwidth, newValue) }
+    }
     var _bandZoomEnabled: Bool {
-        get { Api.objectQ.sync { __bandZoomEnabled } }
-        set { if newValue != _bandZoomEnabled { willChangeValue(for: \.bandZoomEnabled) ; Api.objectQ.sync(flags: .barrier) { __bandZoomEnabled = newValue } ; didChangeValue(for: \.bandZoomEnabled)}}}
+        get { storage[\.bandZoomEnabled] }
+        set { storage.update(self, \.bandZoomEnabled, \.bandZoomEnabled, newValue) }
+    }
     var _center: Hz {
-        get { Api.objectQ.sync { __center } }
-        set { if newValue != _center { willChangeValue(for: \.center) ; Api.objectQ.sync(flags: .barrier) { __center = newValue } ; didChangeValue(for: \.center)}}}
+        get { storage[\.center] }
+        set { storage.update(self, \.center, \.center, newValue) }
+    }
     var _clientHandle: Handle {          // (V3 only)
-        get { Api.objectQ.sync { __clientHandle } }
-        set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+        get { storage[\.clientHandle] }
+        set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+    }
     var _daxIqChannel: Int {
-        get { Api.objectQ.sync { __daxIqChannel } }
-        set { if newValue != _daxIqChannel { willChangeValue(for: \.daxIqChannel) ; Api.objectQ.sync(flags: .barrier) { __daxIqChannel = newValue } ; didChangeValue(for: \.daxIqChannel)}}}
+        get { storage[\.daxIqChannel] }
+        set { storage.update(self, \.daxIqChannel, \.daxIqChannel, newValue) }
+    }
     var _fillLevel: Int {
-        get { Api.objectQ.sync { __fillLevel } }
-        set { if newValue != _fillLevel { willChangeValue(for: \.fillLevel) ; Api.objectQ.sync(flags: .barrier) { __fillLevel = newValue } ; didChangeValue(for: \.fillLevel)}}}
+        get { storage[\.fillLevel] }
+        set { storage.update(self, \.fillLevel, \.fillLevel, newValue) }
+    }
     var _fps: Int {
-        get { Api.objectQ.sync { __fps } }
-        set { if newValue != _fps { willChangeValue(for: \.fps) ; Api.objectQ.sync(flags: .barrier) { __fps = newValue } ; didChangeValue(for: \.fps)}}}
+        get { storage[\.fps] }
+        set { storage.update(self, \.fps, \.fps, newValue) }
+    }
     var _loggerDisplayEnabled: Bool {
-        get { Api.objectQ.sync { __loggerDisplayEnabled } }
-        set { if newValue != _loggerDisplayEnabled { willChangeValue(for: \.loggerDisplayEnabled) ; Api.objectQ.sync(flags: .barrier) { __loggerDisplayEnabled = newValue } ; didChangeValue(for: \.loggerDisplayEnabled)}}}
+        get { storage[\.loggerDisplayEnabled] }
+        set { storage.update(self, \.loggerDisplayEnabled, \.loggerDisplayEnabled, newValue) }
+    }
     var _loggerDisplayIpAddress: String {
-        get { Api.objectQ.sync { __loggerDisplayIpAddress } }
-        set { if newValue != _loggerDisplayIpAddress { willChangeValue(for: \.loggerDisplayIpAddress) ; Api.objectQ.sync(flags: .barrier) { __loggerDisplayIpAddress = newValue } ; didChangeValue(for: \.loggerDisplayIpAddress)}}}
+        get { storage[\.loggerDisplayIpAddress] }
+        set { storage.update(self, \.loggerDisplayIpAddress, \.loggerDisplayIpAddress, newValue) }
+    }
     var _loggerDisplayPort: Int {
-        get { Api.objectQ.sync { __loggerDisplayPort } }
-        set { if newValue != _loggerDisplayPort { willChangeValue(for: \.loggerDisplayPort) ; Api.objectQ.sync(flags: .barrier) { __loggerDisplayPort = newValue } ; didChangeValue(for: \.loggerDisplayPort)}}}
+        get { storage[\.loggerDisplayPort] }
+        set { storage.update(self, \.loggerDisplayPort, \.loggerDisplayPort, newValue) }
+    }
     var _loggerDisplayRadioNumber: Int {
-        get { Api.objectQ.sync { __loggerDisplayRadioNumber } }
-        set { if newValue != _loggerDisplayRadioNumber { willChangeValue(for: \.loggerDisplayRadioNumber) ; Api.objectQ.sync(flags: .barrier) { __loggerDisplayRadioNumber = newValue } ; didChangeValue(for: \.loggerDisplayRadioNumber)}}}
+        get { storage[\.loggerDisplayRadioNumber] }
+        set { storage.update(self, \.loggerDisplayRadioNumber, \.loggerDisplayRadioNumber, newValue) }
+    }
     var _loopAEnabled: Bool {
-        get { Api.objectQ.sync { __loopAEnabled } }
-        set { if newValue != _loopAEnabled { willChangeValue(for: \.loopAEnabled) ; Api.objectQ.sync(flags: .barrier) { __loopAEnabled = newValue } ; didChangeValue(for: \.loopAEnabled)}}}
+        get { storage[\.loopAEnabled] }
+        set { storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) }
+    }
     var _loopBEnabled: Bool {
-        get { Api.objectQ.sync { __loopBEnabled } }
-        set { if newValue != _loopBEnabled { willChangeValue(for: \.loopBEnabled) ; Api.objectQ.sync(flags: .barrier) { __loopBEnabled = newValue } ; didChangeValue(for: \.loopBEnabled)}}}
+        get { storage[\.loopBEnabled] }
+        set { storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) }
+    }
     var _maxBw: Int {
-        get { Api.objectQ.sync { __maxBw } }
-        set { if newValue != _maxBw { willChangeValue(for: \.maxBw) ; Api.objectQ.sync(flags: .barrier) { __maxBw = newValue } ; didChangeValue(for: \.maxBw)}}}
+        get { storage[\.maxBw] }
+        set { storage.update(self, \.maxBw, \.maxBw, newValue) }
+    }
     var _maxDbm: CGFloat {
-        get { Api.objectQ.sync { __maxDbm } }
-        set { if newValue != _maxDbm { willChangeValue(for: \.maxDbm) ; Api.objectQ.sync(flags: .barrier) { __maxDbm = newValue } ; didChangeValue(for: \.maxDbm)}}}
+        get { storage[\.maxDbm] }
+        set { storage.update(self, \.maxDbm, \.maxDbm, newValue) }
+    }
     var _minBw: Int {
-        get { Api.objectQ.sync { __minBw } }
-        set { if newValue != _minBw { willChangeValue(for: \.minBw) ; Api.objectQ.sync(flags: .barrier) { __minBw = newValue } ; didChangeValue(for: \.minBw)}}}
+        get { storage[\.minBw] }
+        set { storage.update(self, \.minBw, \.minBw, newValue) }
+    }
     var _minDbm: CGFloat {
-        get { Api.objectQ.sync { __minDbm } }
-        set { if newValue != _minDbm { willChangeValue(for: \.minDbm) ; Api.objectQ.sync(flags: .barrier) { __minDbm = newValue } ; didChangeValue(for: \.minDbm)}}}
+        get { storage[\.minDbm] }
+        set { storage.update(self, \.minDbm, \.minDbm, newValue) }
+    }
     var _preamp: String {
-        get { Api.objectQ.sync { __preamp } }
-        set { if newValue != _preamp { willChangeValue(for: \.preamp) ; Api.objectQ.sync(flags: .barrier) { __preamp = newValue } ; didChangeValue(for: \.preamp)}}}
+        get { storage[\.preamp] }
+        set { storage.update(self, \.preamp, \.preamp, newValue) }
+    }
     var _rfGain: Int {
-        get { Api.objectQ.sync { __rfGain } }
-        set { if newValue != _rfGain { willChangeValue(for: \.rfGain) ; Api.objectQ.sync(flags: .barrier) { __rfGain = newValue } ; didChangeValue(for: \.rfGain)}}}
+        get { storage[\.rfGain] }
+        set { storage.update(self, \.rfGain, \.rfGain, newValue) }
+    }
     var _rfGainHigh: Int {
-        get { Api.objectQ.sync { __rfGainHigh } }
-        set { if newValue != _rfGainHigh { willChangeValue(for: \.rfGainHigh) ; Api.objectQ.sync(flags: .barrier) { __rfGainHigh = newValue } ; didChangeValue(for: \.rfGainHigh)}}}
+        get { storage[\.rfGainHigh] }
+        set { storage.update(self, \.rfGainHigh, \.rfGainHigh, newValue) }
+    }
     var _rfGainLow: Int {
-        get { Api.objectQ.sync { __rfGainLow } }
-        set { if newValue != _rfGainLow { willChangeValue(for: \.rfGainLow) ; Api.objectQ.sync(flags: .barrier) { __rfGainLow = newValue } ; didChangeValue(for: \.rfGainLow)}}}
+        get { storage[\.rfGainLow] }
+        set { storage.update(self, \.rfGainLow, \.rfGainLow, newValue) }
+    }
     var _rfGainStep: Int {
-        get { Api.objectQ.sync { __rfGainStep } }
-        set { if newValue != _rfGainStep { willChangeValue(for: \.rfGainStep) ; Api.objectQ.sync(flags: .barrier) { __rfGainStep = newValue } ; didChangeValue(for: \.rfGainStep)}}}
+        get { storage[\.rfGainStep] }
+        set { storage.update(self, \.rfGainStep, \.rfGainStep, newValue) }
+    }
     var _rfGainValues: String {
-        get { Api.objectQ.sync { __rfGainValues } }
-        set { if newValue != _rfGainValues { willChangeValue(for: \.rfGainValues) ; Api.objectQ.sync(flags: .barrier) { __rfGainValues = newValue } ; didChangeValue(for: \.rfGainValues)}}}
+        get { storage[\.rfGainValues] }
+        set { storage.update(self, \.rfGainValues, \.rfGainValues, newValue) }
+    }
     var _rxAnt: String {
-        get { Api.objectQ.sync { __rxAnt } }
-        set { if newValue != _rxAnt { willChangeValue(for: \.rxAnt) ; Api.objectQ.sync(flags: .barrier) { __rxAnt = newValue } ; didChangeValue(for: \.rxAnt)}}}
+        get { storage[\.rxAnt] }
+        set { storage.update(self, \.rxAnt, \.rxAnt, newValue) }
+    }
     var _segmentZoomEnabled: Bool {
-        get { Api.objectQ.sync { __segmentZoomEnabled } }
-        set { if newValue != _segmentZoomEnabled { willChangeValue(for: \.segmentZoomEnabled) ; Api.objectQ.sync(flags: .barrier) { __segmentZoomEnabled = newValue } ; didChangeValue(for: \.segmentZoomEnabled)}}}
+        get { storage[\.segmentZoomEnabled] }
+        set { storage.update(self, \.segmentZoomEnabled, \.segmentZoomEnabled, newValue) }
+    }
     var _waterfallId: WaterfallStreamId {
-        get { Api.objectQ.sync { __waterfallId } }
-        set { if newValue != waterfallId { willChangeValue(for: \.waterfallId) ; Api.objectQ.sync(flags: .barrier) { __waterfallId = newValue } ; didChangeValue(for: \.waterfallId)}}}
+        get { storage[\.waterfallId] }
+        set { storage.update(self, \.waterfallId, \.waterfallId, newValue) }
+    }
     var _weightedAverageEnabled: Bool {
-        get { Api.objectQ.sync { __weightedAverageEnabled } }
-        set { if newValue != _weightedAverageEnabled { willChangeValue(for: \.weightedAverageEnabled) ; Api.objectQ.sync(flags: .barrier) { __weightedAverageEnabled = newValue } ; didChangeValue(for: \.weightedAverageEnabled)}}}
+        get { storage[\.weightedAverageEnabled] }
+        set { storage.update(self, \.weightedAverageEnabled, \.weightedAverageEnabled, newValue) }
+    }
     var _wide: Bool {
-        get { Api.objectQ.sync { __wide } }
-        set { if newValue != _wide { willChangeValue(for: \.wide) ; Api.objectQ.sync(flags: .barrier) { __wide = newValue } ; didChangeValue(for: \.wide)}}}
+        get { storage[\.wide] }
+        set { storage.update(self, \.wide, \.wide, newValue) }
+    }
     var _wnbEnabled: Bool {
-        get { Api.objectQ.sync { __wnbEnabled } }
-        set { if newValue != _wnbEnabled { willChangeValue(for: \.wnbEnabled) ; Api.objectQ.sync(flags: .barrier) { __wnbEnabled = newValue } ; didChangeValue(for: \.wnbEnabled)}}}
+        get { storage[\.wnbEnabled] }
+        set { storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) }
+    }
     var _wnbLevel: Int {
-        get { Api.objectQ.sync { __wnbLevel } }
-        set { if newValue != _wnbLevel { willChangeValue(for: \.wnbLevel) ; Api.objectQ.sync(flags: .barrier) { __wnbLevel = newValue } ; didChangeValue(for: \.wnbLevel)}}}
+        get { storage[\.wnbLevel] }
+        set { storage.update(self, \.wnbLevel, \.wnbLevel, newValue) }
+    }
     var _wnbUpdating: Bool {
-        get { Api.objectQ.sync { __wnbUpdating } }
-        set { if newValue != _wnbUpdating { willChangeValue(for: \.wnbUpdating) ; Api.objectQ.sync(flags: .barrier) { __wnbUpdating = newValue } ; didChangeValue(for: \.wnbUpdating)}}}
+        get { storage[\.wnbUpdating] }
+        set { storage.update(self, \.wnbUpdating, \.wnbUpdating, newValue) }
+    }
     var _xPixels: CGFloat {
-        get { Api.objectQ.sync { __xPixels } }
-        set { if newValue != _xPixels { willChangeValue(for: \.xPixels) ; Api.objectQ.sync(flags: .barrier) { __xPixels = newValue } ; didChangeValue(for: \.xPixels)}}}
+        get { storage[\.xPixels] }
+        set { storage.update(self, \.xPixels, \.xPixels, newValue) }
+    }
     var _xvtrLabel: String {
-        get { Api.objectQ.sync { __xvtrLabel } }
-        set { if newValue != _xvtrLabel { willChangeValue(for: \.xvtrLabel) ; Api.objectQ.sync(flags: .barrier) { __xvtrLabel = newValue } ; didChangeValue(for: \.xvtrLabel)}}}
+        get { storage[\.xvtrLabel] }
+        set { storage.update(self, \.xvtrLabel, \.xvtrLabel, newValue) }
+    }
     var _yPixels: CGFloat {
-        get { Api.objectQ.sync { __yPixels } }
-        set { if newValue != _yPixels { willChangeValue(for: \.yPixels) ; Api.objectQ.sync(flags: .barrier) { __yPixels = newValue } ; didChangeValue(for: \.yPixels)}}}
+        get { storage[\.yPixels] }
+        set { storage.update(self, \.yPixels, \.yPixels, newValue) }
+    }
 
     enum Token : String {
         // on Panadapter
@@ -303,9 +371,70 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
 
+    private struct Storage {
+        var initialized = false
+        var isStreaming = false
+        var clientHandle: Handle = 0      // New Api only
+        var antList = [String]()
+        var autoCenterEnabled = false
+        var average = 0
+        var band = ""
+        var bandwidth: Hz = 0
+        var bandZoomEnabled = false
+        var center: Hz = 0
+        var daxIqChannel = 0
+        var fillLevel = 1
+        var fps = 0
+        var loopAEnabled = false
+        var loopBEnabled = false
+        var loggerDisplayEnabled = false
+        var loggerDisplayIpAddress = ""
+        var loggerDisplayPort = 0
+        var loggerDisplayRadioNumber = 0
+        var maxBw = 0
+        var minBw = 0
+        var maxDbm: CGFloat = 0.0
+        var minDbm: CGFloat = 0.0
+        var preamp = ""
+        var rfGain = 0
+        var rfGainHigh = 0
+        var rfGainLow = 0
+        var rfGainStep = 0
+        var rfGainValues = ""
+        var rxAnt = ""
+        var segmentZoomEnabled = false
+        var waterfallId: WaterfallStreamId = 0
+        var weightedAverageEnabled = false
+        var wide = false
+        var wnbEnabled = false
+        var wnbLevel = 0
+        var wnbUpdating = false
+        var xPixels: CGFloat = 0
+        var yPixels: CGFloat = 0
+        var xvtrLabel = ""
+    }
+
+    private let storage = ModelStorage(Storage())
+    // Access non-Sendable references only through storage.withWriter.
+    private var _delegate: StreamHandler?
+    private let receiveLock = NSRecursiveLock()
+
+    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+        switch key {
+        case "antList", "average", "band", "bandwidth", "bandZoomEnabled": return false
+        case "center", "clientHandle", "daxIqChannel", "fillLevel", "fps": return false
+        case "loggerDisplayEnabled", "loggerDisplayIpAddress", "loggerDisplayPort", "loggerDisplayRadioNumber", "loopAEnabled": return false
+        case "loopBEnabled", "maxBw", "maxDbm", "minBw", "minDbm": return false
+        case "preamp", "rfGain", "rfGainHigh", "rfGainLow", "rfGainStep": return false
+        case "rfGainValues", "rxAnt", "segmentZoomEnabled", "waterfallId", "weightedAverageEnabled": return false
+        case "wide", "wnbEnabled", "wnbLevel", "wnbUpdating", "xPixels": return false
+        case "xvtrLabel", "yPixels": return false
+        default: return super.automaticallyNotifiesObservers(forKey: key)
+        }
+    }
+
     private var _frames = [PanadapterFrame]()
-    @Atomic(0, q: Api.objectQ) var index: Int
-    private var _initialized = false
+    private var index = 0
     private let _log = LogProxy.sharedInstance.libMessage
     private let _numberOfFrames = 6
     private let _radio: Radio
@@ -457,9 +586,7 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
             }
         }
         // is the Panadapter initialized?
-        if !_initialized && center != 0 && bandwidth != 0 && (minDbm != 0.0 || maxDbm != 0.0) {
-            // YES, the Radio (hardware) has acknowledged this Panadapter
-            _initialized = true
+        if storage.markInitialized(\.initialized, when: { $0.center != 0 && $0.bandwidth != 0 && ($0.minDbm != 0.0 || $0.maxDbm != 0.0) }) {
 
             // notify all observers
             _log("Panadapter, added: id = \(id.hex) center = \(center.hzToMhz), bandwidth = \(bandwidth.hzToMhz)", .debug, #function, #file, #line)
@@ -533,6 +660,14 @@ private var _previous: [Previous] = [
     /// - Parameters:
     ///   - vita:        a Vita struct
     func vitaProcessor(_ vita: Vita) {
+        if let frame = assembleFrame(vita) {
+            delegate?.streamHandler(frame)
+        }
+    }
+
+    private func assembleFrame(_ vita: Vita) -> PanadapterFrame? {
+        receiveLock.lock()
+        defer { receiveLock.unlock() }
         var _byteOffsetToBins = 0
 
         if isStreaming == false {
@@ -573,8 +708,8 @@ private var _previous: [Previous] = [
       
       
       // validate the packet (could be incomplete at startup)
-        if _frames[index].totalBins == 0 { return }
-        if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return }
+        if _frames[index].totalBins == 0 { return nil }
+        if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return nil }
 
         // initial frame?
         if packetFrame == -1 { packetFrame = _frames[index].receivedFrame }
@@ -584,7 +719,7 @@ private var _previous: [Previous] = [
         case (let expected, let received) where received < expected:
             // from a previous group, ignore it
             _log("Panadapter, delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
-            return
+            return nil
         case (let expected, let received) where received > expected:
             // from a later group, jump forward
             _log("Panadapter, missing frame(s) skipped: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
@@ -600,17 +735,11 @@ private var _previous: [Previous] = [
             }
             _frames[index].binsInThisFrame += _frames[index].startingBin
         }
-        // increment the frame count if the entire frame has been accumulated
-        if _frames[index].binsInThisFrame == _frames[index].totalBins { $packetFrame.mutate { $0 += 1 } }
-
-        // is it a complete Frame?
-        if _frames[index].binsInThisFrame == _frames[index].totalBins {
-            // YES, pass it to the delegate
-            delegate?.streamHandler(_frames[index])
-
-            // use the next dataframe
-            $index.mutate { $0 += 1 ; $0 = $0 % _numberOfFrames }
-        }
+        guard _frames[index].binsInThisFrame == _frames[index].totalBins else { return nil }
+        packetFrame += 1
+        let frame = _frames[index]
+        index = (index + 1) % _numberOfFrames
+        return frame
     }
 
     /// Request Click Tune
@@ -653,51 +782,6 @@ private var _previous: [Previous] = [
         _radio.sendCommand("display panafall set " + "\(id.hex) " + token + "=\(value)")
     }
 
-    // ----------------------------------------------------------------------------
-    // *** Backing properties (Do NOT use) ***
-
-    private var _delegate                     : StreamHandler? = nil
-    private var _isStreaming                  = false
-
-    private var __clientHandle                : Handle = 0      // New Api only
-
-    private var __antList                     = [String]()
-    private var __autoCenterEnabled           = false
-    private var __average                     = 0
-    private var __band                        = ""
-    private var __bandwidth                   : Hz = 0
-    private var __bandZoomEnabled             = false
-    private var __center                      : Hz = 0
-    private var __daxIqChannel                = 0
-    private var __fillLevel                   = 1
-    private var __fps                         = 0
-    private var __loopAEnabled                = false
-    private var __loopBEnabled                = false
-    private var __loggerDisplayEnabled        = false
-    private var __loggerDisplayIpAddress      = ""
-    private var __loggerDisplayPort           = 0
-    private var __loggerDisplayRadioNumber    = 0
-    private var __maxBw                       = 0
-    private var __minBw                       = 0
-    private var __maxDbm                      : CGFloat = 0.0
-    private var __minDbm                      : CGFloat = 0.0
-    private var __preamp                      = ""
-    private var __rfGain                      = 0
-    private var __rfGainHigh                  = 0
-    private var __rfGainLow                   = 0
-    private var __rfGainStep                  = 0
-    private var __rfGainValues                = ""
-    private var __rxAnt                       = ""
-    private var __segmentZoomEnabled          = false
-    private var __waterfallId                 : WaterfallStreamId = 0
-    private var __weightedAverageEnabled      = false
-    private var __wide                        = false
-    private var __wnbEnabled                  = false
-    private var __wnbLevel                    = 0
-    private var __wnbUpdating                 = false
-    private var __xPixels                     : CGFloat = 0
-    private var __yPixels                     : CGFloat = 0
-    private var __xvtrLabel                   = ""
 }
 
 /// Class containing Panadapter Stream data

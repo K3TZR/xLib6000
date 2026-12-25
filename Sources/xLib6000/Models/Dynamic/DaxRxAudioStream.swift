@@ -26,57 +26,76 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
   public let id           : DaxRxStreamId
 
   public var isStreaming  : Bool {
-    get { Api.objectQ.sync { _isStreaming } }
-    set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+    get { storage[\.isStreaming] }
+    set { storage.modify { $0.isStreaming = newValue } }
+  }
   public var delegate : StreamHandler? {
-    get { Api.objectQ.sync { _delegate } }
-    set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+    get { storage.withWriter { _delegate } }
+    set { storage.withWriter { _delegate = newValue } }
+  }
   @objc dynamic public var rxGain       : Int {
     get { _rxGain  }
-    set { if _rxGain != newValue {
-      _rxGain = newValue
-      if _slice != nil && !Api.sharedInstance.testerModeEnabled { audioStreamCmd( "gain", _rxGain) }
+    set {
+      storage.update(self, \.rxGain, \.rxGain, newValue) {
+        if !Api.sharedInstance.testerModeEnabled { audioStreamCmd("gain", newValue) }
       }
     }
   }
   @objc dynamic public var clientHandle : Handle {
     get { _clientHandle  }
-    set { if _clientHandle != newValue { _clientHandle = newValue }}}
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   @objc dynamic public var daxChannel   : Int {
     get { _daxChannel }
     set {
-      if _daxChannel != newValue {
-        _daxChannel = newValue
-        slice = _radio.findSlice(using: _daxChannel)
+      storage.update(self, \.daxChannel, \.daxChannel, newValue) {
+        slice = _radio.findSlice(using: newValue)
       }
     }
   }
   @objc dynamic public var ip : String {
     get { _ip  }
-    set { if _ip != newValue { _ip = newValue }}}
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   @objc dynamic public var slice : xLib6000.Slice? {
     get { _slice }
-    set { if _slice != newValue { _slice = newValue }}}
-  public private(set) var rxLostPacketCount = 0
+    set { _slice = newValue }
+  }
+  public private(set) var rxLostPacketCount: Int {
+    get { receiveSequence.lost }
+    set { receiveSequence.lost = newValue }
+  }
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _clientHandle : Handle {
-    get { Api.objectQ.sync { __clientHandle } }
-    set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   var _daxChannel : Int {
-    get { Api.objectQ.sync { __daxChannel } }
-    set { if newValue != _daxChannel { willChangeValue(for: \.daxChannel) ; Api.objectQ.sync(flags: .barrier) { __daxChannel = newValue } ; didChangeValue(for: \.daxChannel)}}}
+    get { storage[\.daxChannel] }
+    set { storage.update(self, \.daxChannel, \.daxChannel, newValue) }
+  }
   var _ip : String {
-    get { Api.objectQ.sync { __ip } }
-    set { if newValue != _ip { willChangeValue(for: \.ip) ; Api.objectQ.sync(flags: .barrier) { __ip = newValue } ; didChangeValue(for: \.ip)}}}
+    get { storage[\.ip] }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   var _rxGain : Int {
-    get { Api.objectQ.sync { __rxGain } }
-    set { if newValue != _rxGain { willChangeValue(for: \.rxGain) ; Api.objectQ.sync(flags: .barrier) { __rxGain = newValue } ; didChangeValue(for: \.rxGain)}}}
+    get { storage[\.rxGain] }
+    set { storage.update(self, \.rxGain, \.rxGain, newValue) }
+  }
   var _slice : xLib6000.Slice? {
-    get { Api.objectQ.sync { __slice } }
-    set { if newValue != _slice { willChangeValue(for: \.slice) ; Api.objectQ.sync(flags: .barrier) { __slice = newValue } ; didChangeValue(for: \.slice)}}}
+    get { storage.withWriter { associatedSlice } }
+    set {
+      storage.withWriter {
+          guard associatedSlice != newValue else { return }
+          willChangeValue(for: \.slice)
+          associatedSlice = newValue
+          didChangeValue(for: \.slice)
+      }
+    }
+  }
   
   enum Token: String {
     case clientHandle         = "client_handle"
@@ -89,12 +108,30 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
 
-  private var _initialized        = false
+  private struct Storage {
+    var initialized = false
+    var isStreaming = false
+    var clientHandle: Handle = 0
+    var daxChannel = 0
+    var ip = ""
+    var rxGain = 50
+  }
+
+  private let storage = ModelStorage(Storage())
+  // Access non-Sendable references only through storage.withWriter.
+  private var _delegate: StreamHandler?
+  private var associatedSlice: xLib6000.Slice?
+  private let receiveSequence = ReceiveSequence()
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "clientHandle", "daxChannel", "ip", "rxGain", "slice": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
+
   private let _log                = LogProxy.sharedInstance.libMessage
   private let _radio              : Radio
-  private var _rxPacketCount      = 0
-  private var _rxLostPacketCount  = 0
-  private var _rxSequenceNumber   = -1
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
@@ -197,9 +234,7 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
       }
     }    
     // if this is not yet initialized and inUse becomes true
-    if _initialized == false && _clientHandle != 0 {
-      // YES, the Radio (hardware) has acknowledged this Audio Stream
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.clientHandle != 0 }) {
 
       // notify all observers
       _log("DaxRxAudioStream, added: id = \(id.hex), handle = \(clientHandle.hex)", .debug, #function, #file, #line)
@@ -231,43 +266,23 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
   ///   - vita:       a Vita struct
   ///
   func vitaProcessor(_ vita: Vita) {
-    // is this the first packet?
-    if _rxSequenceNumber == -1 {
-      _rxSequenceNumber = vita.sequence
-      _rxPacketCount = 1
-      _rxLostPacketCount = 0
-    } else {
-      _rxPacketCount += 1
-    }
-
-    switch (_rxSequenceNumber, vita.sequence) {
-
-    case (let expected, let received) where received < expected:
-      // from a previous group, ignore it
+    let received = vita.sequence
+    switch receiveSequence.record(received) {
+    case .delayed(let expected):
       _log("DaxRxAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
       return
-      
-    case (let expected, let received) where received > expected:
-      _rxLostPacketCount += 1
-      
-      // from a later group, jump forward
-      let lossPercent = String(format: "%04.2f", (Float(_rxLostPacketCount)/Float(_rxPacketCount)) * 100.0 )
+    case .gap(let expected, let percent):
+      let lossPercent = String(format: "%04.2f", percent)
       _log("DaxRxAudioStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
+    case .accepted:
+      break
+    }
 
-      _rxSequenceNumber = received
-      fallthrough
+    if vita.classCode == .daxReducedBw {
+      delegate?.streamHandler( DaxRxReducedAudioFrame(payload: vita.payloadData, numberOfSamples: vita.payloadSize / 2, daxChannel: daxChannel) )
 
-    default:
-      // received == expected
-      // calculate the next Sequence Number
-      _rxSequenceNumber = (_rxSequenceNumber + 1) % 16
-
-      if vita.classCode == .daxReducedBw {
-        delegate?.streamHandler( DaxRxReducedAudioFrame(payload: vita.payloadData, numberOfSamples: vita.payloadSize / 2, daxChannel: daxChannel) )
-      
-      } else {
-        delegate?.streamHandler( DaxRxAudioFrame(payload: vita.payloadData, numberOfSamples: vita.payloadSize / (4 * 2), daxChannel: daxChannel) )
-      }
+    } else {
+      delegate?.streamHandler( DaxRxAudioFrame(payload: vita.payloadData, numberOfSamples: vita.payloadSize / (4 * 2), daxChannel: daxChannel) )
     }
   }
   
@@ -281,20 +296,10 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
   ///   - value:      the new value
   ///
   private func audioStreamCmd(_ token: String, _ value: Any) {
-    _radio.sendCommand("audio stream \(id.hex) slice \(_slice!.id) " + token + " \(value)")
+    guard let slice = _slice else { return }
+    _radio.sendCommand("audio stream \(id.hex) slice \(slice.id) " + token + " \(value)")
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _delegate       : StreamHandler? = nil
-  private var _isStreaming    = false
 
-  private var __clientHandle  : Handle = 0
-  private var __daxChannel    = 0
-  private var __ip            = ""
-  private var __rxGain        = 50
-  private var __slice         : xLib6000.Slice? = nil
 }
 
 /// Struct containing DaxRxAudioStream data

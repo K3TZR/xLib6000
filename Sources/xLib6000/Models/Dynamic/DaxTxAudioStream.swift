@@ -26,52 +26,49 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
   public let id           : DaxTxStreamId
   
   public var isStreaming  : Bool {
-    get { Api.objectQ.sync { _isStreaming } }
-    set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+    get { storage[\.isStreaming] }
+    set { storage.modify { $0.isStreaming = newValue } }
+  }
   @objc dynamic public var ip : String {
     get { _ip  }
-    set { if _ip != newValue { _ip = newValue }}}
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   @objc dynamic public var isTransmitChannel  : Bool {
     get { _isTransmitChannel  }
-    set { if _isTransmitChannel != newValue { _isTransmitChannel = newValue } } }
+    set { storage.update(self, \.isTransmitChannel, \.isTransmitChannel, newValue) }
+  }
   @objc dynamic public var txGain: Int {
-    get { _txGain  }
-    set {
-      if _txGain != newValue {
-        _txGain = newValue
-        if _txGain == 0 {
-          _txGainScalar = 0.0
-          return
-        }
-        let db_min:Float = -10.0;
-        let db_max:Float = +10.0;
-        let db:Float = db_min + (Float(_txGain) / 100.0) * (db_max - db_min);
-        _txGainScalar = pow(10.0, db / 20.0);
-      }
-    }
+    get { _txGain }
+    set { _txGain = newValue }
   }
   @objc dynamic public var clientHandle     : Handle {
     get { _clientHandle  }
-    set { if _clientHandle != newValue { _clientHandle = newValue}}}
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _clientHandle : Handle {
-    get { Api.objectQ.sync { __clientHandle } }
-    set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   var _ip : String {
-    get { Api.objectQ.sync { __ip } }
-    set { if newValue != _ip { willChangeValue(for: \.ip) ; Api.objectQ.sync(flags: .barrier) { __ip = newValue } ; didChangeValue(for: \.ip)}}}
+    get { storage[\.ip] }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   var _isTransmitChannel : Bool {
-    get { Api.objectQ.sync { __isTransmitChannel } }
-    set { if newValue != _isTransmitChannel { willChangeValue(for: \.isTransmitChannel) ; Api.objectQ.sync(flags: .barrier) { __isTransmitChannel = newValue } ; didChangeValue(for: \.isTransmitChannel)}}}
+    get { storage[\.isTransmitChannel] }
+    set { storage.update(self, \.isTransmitChannel, \.isTransmitChannel, newValue) }
+  }
   var _txGain : Int {
-    get { Api.objectQ.sync { __txGain } }
-    set { if newValue != _txGain { willChangeValue(for: \.txGain) ; Api.objectQ.sync(flags: .barrier) { __txGain = newValue } ; didChangeValue(for: \.txGain)}}}
+    get { storage[\.txGain] }
+    set { storage.update(self, \.txGain, \.txGain, newValue) }
+  }
   var _txGainScalar : Float {
-    get { Api.objectQ.sync { __txGainScalar } }
-    set { if newValue != _txGainScalar { Api.objectQ.sync(flags: .barrier) { __txGainScalar = newValue }}}}
+    get { storage[\.txGainScalar] }
+    set { storage.modify { $0.txGainScalar = newValue } }
+  }
   
   enum Token: String {
     case clientHandle             = "client_handle"
@@ -82,8 +79,32 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
   
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
+
+  private struct Storage {
+    var initialized = false
+    var isStreaming = false
+    var clientHandle: Handle = 0
+    var ip = ""
+    var isTransmitChannel = false
+    var txGain = 50 {
+      didSet {
+        let decibels = -10 + (Float(txGain) / 100) * 20
+        txGainScalar = txGain == 0 ? 0 : pow(10, decibels / 20)
+      }
+    }
+    var txGainScalar: Float = 1.0
+  }
+
+  private let storage = ModelStorage(Storage())
+  private let transmitLock = NSRecursiveLock()
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "clientHandle", "ip", "isTransmitChannel", "txGain": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
   
-  private var _initialized        = false
   private let _log                = LogProxy.sharedInstance.libMessage
   private let _radio              : Radio
   private var _txSequenceNumber   = 0
@@ -177,9 +198,7 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
       }
     }
     // is the AudioStream acknowledged by the radio?
-    if _initialized == false && _clientHandle != 0 {
-      // YES, the Radio (hardware) has acknowledged this Audio Stream
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.clientHandle != 0 }) {
       
       // notify all observers
       _log("DaxTxAudioStream, added: id = \(id.hex), handle = \(clientHandle.hex)", .debug, #function, #file, #line)
@@ -211,6 +230,9 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
   /// - Returns:                  success
   ///
   public func sendTXAudio(left: [Float], right: [Float], samples: Int, sendReducedBW: Bool = false) -> Bool {
+    transmitLock.lock()
+    defer { transmitLock.unlock() }
+    let gainScalar = _txGainScalar
     var samplesSent = 0
     var samplesToSend = 0
     
@@ -234,7 +256,7 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
         
         // interleave the payload & scale with tx gain
         for i in 0..<samplesToSend {
-          var floatSample = left[i + samplesSent] * _txGainScalar
+          var floatSample = left[i + samplesSent] * gainScalar
           
           if floatSample > 1.0 {
             floatSample = 1.0
@@ -275,8 +297,8 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
         
         // interleave the payload & scale with tx gain
         for i in 0..<samplesToSend {                                         // TODO: use Accelerate
-          floatArray[2 * i] = left[i + samplesSent] * _txGainScalar
-          floatArray[(2 * i) + 1] = left[i + samplesSent] * _txGainScalar
+          floatArray[2 * i] = left[i + samplesSent] * gainScalar
+          floatArray[(2 * i) + 1] = left[i + samplesSent] * gainScalar
         }
         floatArray.withUnsafeMutableBytes{ bytePtr in
           let uint32Ptr = bytePtr.bindMemory(to: UInt32.self)
@@ -307,16 +329,6 @@ public final class DaxTxAudioStream : NSObject, DynamicModel {
     }
     return true
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _isStreaming          = false
 
-  private var __clientHandle        : Handle = 0
-  private var __ip            = ""
-  private var __isTransmitChannel   = false
-  private var __txGain              = 50
-  private var __txGainScalar        : Float = 1.0
 }
 

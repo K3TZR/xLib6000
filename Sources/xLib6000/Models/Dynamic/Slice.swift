@@ -34,167 +34,211 @@ public final class Slice  : NSObject, DynamicModel {
 
   @objc dynamic public var active: Bool {
     get { _active }
-    set { if _active != newValue { _active = newValue ; sliceCmd( .active, newValue.as1or0) }}}
+    set { storage.update(self, \.active, \.active, newValue) { sliceCmd( .active, newValue.as1or0) } }
+  }
   @objc dynamic public var agcMode: String {
     get { _agcMode }
-    set { if _agcMode != newValue { _agcMode = newValue ; sliceCmd( .agcMode, newValue) }}}
+    set { storage.update(self, \.agcMode, \.agcMode, newValue) { sliceCmd( .agcMode, newValue) } }
+  }
   @objc dynamic public var agcOffLevel: Int {
     get { _agcOffLevel }
-    set { if _agcOffLevel != newValue {  _agcOffLevel = newValue ; sliceCmd( .agcOffLevel, newValue) }}}
+    set { storage.update(self, \.agcOffLevel, \.agcOffLevel, newValue) { sliceCmd( .agcOffLevel, newValue) } }
+  }
   @objc dynamic public var agcThreshold: Int {
     get { _agcThreshold }
-    set { if _agcThreshold != newValue { _agcThreshold = newValue ; sliceCmd( .agcThreshold, newValue) }}}
+    set { storage.update(self, \.agcThreshold, \.agcThreshold, newValue) { sliceCmd( .agcThreshold, newValue) } }
+  }
   @objc dynamic public var anfEnabled: Bool {
     get { _anfEnabled }
-    set { if _anfEnabled != newValue { _anfEnabled = newValue ; sliceCmd( .anfEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.anfEnabled, \.anfEnabled, newValue) { sliceCmd( .anfEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var anfLevel: Int {
     get { _anfLevel }
-    set { if _anfLevel != newValue { _anfLevel = newValue ; sliceCmd( .anfLevel, newValue) }}}
+    set { storage.update(self, \.anfLevel, \.anfLevel, newValue) { sliceCmd( .anfLevel, newValue) } }
+  }
   @objc dynamic public var apfEnabled: Bool {
     get { _apfEnabled }
-    set { if _apfEnabled != newValue { _apfEnabled = newValue ; sliceCmd( .apfEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.apfEnabled, \.apfEnabled, newValue) { sliceCmd( .apfEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var apfLevel: Int {
     get { _apfLevel }
-    set { if _apfLevel != newValue { _apfLevel = newValue ; sliceCmd( .apfLevel, newValue) }}}
+    set { storage.update(self, \.apfLevel, \.apfLevel, newValue) { sliceCmd( .apfLevel, newValue) } }
+  }
   @objc dynamic public var audioGain: Int {
     get { _audioGain }
-    set { if _audioGain != newValue { _audioGain = newValue ; audioGainCmd(newValue) }}}
-//  @objc dynamic public var audioLevel: Int {
-//    get { _audioLevel }
-//    set { if _audioLevel != newValue { _audioLevel = newValue ; audioCmd("audio_level", value: newValue) }}}
+    set { storage.update(self, \.audioGain, \.audioGain, newValue) { audioGainCmd(newValue) } }
+  }
   @objc dynamic public var audioMute: Bool {
     get { _audioMute }
-    set { if _audioMute != newValue { _audioMute = newValue ; audioMuteCmd(newValue) }}}
+    set { storage.update(self, \.audioMute, \.audioMute, newValue) { audioMuteCmd(newValue) } }
+  }
   @objc dynamic public var audioPan: Int {
     get { _audioPan }
-    set { if _audioPan != newValue { _audioPan = newValue ; audioPanCmd(newValue) }}}
+    set { storage.update(self, \.audioPan, \.audioPan, newValue) { audioPanCmd(newValue) } }
+  }
   @objc dynamic public var daxChannel: Int {
     get { _daxChannel }
-    set { if _daxChannel != newValue { _daxChannel = newValue ; sliceCmd(.daxChannel, newValue) }}}
+    set { storage.update(self, \.daxChannel, \.daxChannel, newValue) { sliceCmd(.daxChannel, newValue) } }
+  }
   @objc dynamic public var dfmPreDeEmphasisEnabled: Bool {
     get { _dfmPreDeEmphasisEnabled }
-    set { if _dfmPreDeEmphasisEnabled != newValue { _dfmPreDeEmphasisEnabled = newValue ; sliceCmd(.dfmPreDeEmphasisEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.dfmPreDeEmphasisEnabled, \.dfmPreDeEmphasisEnabled, newValue) { sliceCmd(.dfmPreDeEmphasisEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var digitalLowerOffset: Int {
     get { _digitalLowerOffset }
-    set { if _digitalLowerOffset != newValue { _digitalLowerOffset = newValue ; sliceCmd(.digitalLowerOffset, newValue) }}}
+    set { storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) { sliceCmd(.digitalLowerOffset, newValue) } }
+  }
   @objc dynamic public var digitalUpperOffset: Int {
     get { _digitalUpperOffset }
-    set { if _digitalUpperOffset != newValue { _digitalUpperOffset = newValue ; sliceCmd(.digitalUpperOffset, newValue) }}}
+    set { storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) { sliceCmd(.digitalUpperOffset, newValue) } }
+  }
   @objc dynamic public var diversityEnabled: Bool {
     get { _diversityEnabled }
-    set { if _diversityEnabled != newValue { _diversityEnabled = newValue ; sliceCmd(.diversityEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.diversityEnabled, \.diversityEnabled, newValue) { sliceCmd(.diversityEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var filterHigh: Int {
     get { _filterHigh }
-    set { if _filterHigh != newValue { let value = filterHighLimits(newValue) ; _filterHigh = value ; filterCmd( low: _filterLow, high: value) }}}
+    set {
+      storage.withWriter {
+        let value = filterHighLimits(newValue)
+        storage.update(self, \.filterHigh, \.filterHigh, value) { filterCmd(low: _filterLow, high: value) }
+      }
+    }
+  }
   @objc dynamic public var filterLow: Int {
     get { _filterLow }
-    set { if _filterLow != newValue { let value = filterLowLimits(newValue) ; _filterLow = value ; filterCmd( low: value, high: _filterHigh) }}}
+    set {
+      storage.withWriter {
+        let value = filterLowLimits(newValue)
+        storage.update(self, \.filterLow, \.filterLow, value) { filterCmd(low: value, high: _filterHigh) }
+      }
+    }
+  }
   @objc dynamic public var fmDeviation: Int {
     get { _fmDeviation }
-    set { if _fmDeviation != newValue { _fmDeviation = newValue ; sliceCmd(.fmDeviation, newValue) }}}
+    set { storage.update(self, \.fmDeviation, \.fmDeviation, newValue) { sliceCmd(.fmDeviation, newValue) } }
+  }
   @objc dynamic public var fmRepeaterOffset: Float {
     get { _fmRepeaterOffset }
-    set { if _fmRepeaterOffset != newValue { _fmRepeaterOffset = newValue ; sliceCmd( .fmRepeaterOffset, newValue) }}}
+    set { storage.update(self, \.fmRepeaterOffset, \.fmRepeaterOffset, newValue) { sliceCmd( .fmRepeaterOffset, newValue) } }
+  }
   @objc dynamic public var fmToneBurstEnabled: Bool {
     get { _fmToneBurstEnabled }
-    set { if _fmToneBurstEnabled != newValue { _fmToneBurstEnabled = newValue ; sliceCmd( .fmToneBurstEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.fmToneBurstEnabled, \.fmToneBurstEnabled, newValue) { sliceCmd( .fmToneBurstEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var fmToneFreq: Float {
     get { _fmToneFreq }
-    set { if _fmToneFreq != newValue { _fmToneFreq = newValue ; sliceCmd( .fmToneFreq, newValue) }}}
+    set { storage.update(self, \.fmToneFreq, \.fmToneFreq, newValue) { sliceCmd( .fmToneFreq, newValue) } }
+  }
   @objc dynamic public var fmToneMode: String {
     get { _fmToneMode }
-    set { if _fmToneMode != newValue { _fmToneMode = newValue ; sliceCmd( .fmToneMode, newValue) }}}
+    set { storage.update(self, \.fmToneMode, \.fmToneMode, newValue) { sliceCmd( .fmToneMode, newValue) } }
+  }
   @objc dynamic public var frequency: Hz {
     get { _frequency }
-    set { if !_locked { if _frequency != newValue { _frequency = newValue ; sliceTuneCmd( newValue.hzToMhz) } } } }
+    set {
+      storage.withWriter {
+        guard !_locked else { return }
+        storage.update(self, \.frequency, \.frequency, newValue) { sliceTuneCmd(newValue.hzToMhz) }
+      }
+    }
+  }
   @objc dynamic public var locked: Bool {
     get { _locked }
-    set { if _locked != newValue { _locked = newValue ; sliceLock( newValue == true ? "lock" : "unlock") }}}
+    set { storage.update(self, \.locked, \.locked, newValue) { sliceLock( newValue == true ? "lock" : "unlock") } }
+  }
   @objc dynamic public var loopAEnabled: Bool {
     get { _loopAEnabled }
-    set { if _loopAEnabled != newValue { _loopAEnabled = newValue ; sliceCmd( .loopAEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) { sliceCmd( .loopAEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var loopBEnabled: Bool {
     get { _loopBEnabled }
-    set { if _loopBEnabled != newValue { _loopBEnabled = newValue ; sliceCmd( .loopBEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) { sliceCmd( .loopBEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var mode: String {
     get { _mode }
-    set { if _mode != newValue { _mode = newValue ; sliceCmd( .mode, newValue) }}}
+    set { storage.update(self, \.mode, \.mode, newValue) { sliceCmd( .mode, newValue) } }
+  }
   @objc dynamic public var nbEnabled: Bool {
     get { _nbEnabled }
-    set { if _nbEnabled != newValue { _nbEnabled = newValue ; sliceCmd( .nbEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.nbEnabled, \.nbEnabled, newValue) { sliceCmd( .nbEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var nbLevel: Int {
     get { _nbLevel }
-    set { if _nbLevel != newValue {  _nbLevel = newValue ; sliceCmd( .nbLevel, newValue) }}}
+    set { storage.update(self, \.nbLevel, \.nbLevel, newValue) { sliceCmd( .nbLevel, newValue) } }
+  }
   @objc dynamic public var nrEnabled: Bool {
     get { _nrEnabled }
-    set { if _nrEnabled != newValue { _nrEnabled = newValue ; sliceCmd( .nrEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.nrEnabled, \.nrEnabled, newValue) { sliceCmd( .nrEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var nrLevel: Int {
     get { _nrLevel }
-    set { if _nrLevel != newValue {  _nrLevel = newValue ; sliceCmd( .nrLevel, newValue) }}}
+    set { storage.update(self, \.nrLevel, \.nrLevel, newValue) { sliceCmd( .nrLevel, newValue) } }
+  }
   @objc dynamic public var playbackEnabled: Bool {
     get { _playbackEnabled }
-    set { if _playbackEnabled != newValue { _playbackEnabled = newValue ; sliceCmd( .playbackEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.playbackEnabled, \.playbackEnabled, newValue) { sliceCmd( .playbackEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var recordEnabled: Bool {
     get { _recordEnabled }
-    set { if recordEnabled != newValue { _recordEnabled = newValue ; sliceCmd( .recordEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.recordEnabled, \.recordEnabled, newValue) { sliceCmd(.recordEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var repeaterOffsetDirection: String {
     get { _repeaterOffsetDirection }
-    set { if _repeaterOffsetDirection != newValue { _repeaterOffsetDirection = newValue ; sliceCmd( .repeaterOffsetDirection, newValue) }}}
+    set { storage.update(self, \.repeaterOffsetDirection, \.repeaterOffsetDirection, newValue) { sliceCmd( .repeaterOffsetDirection, newValue) } }
+  }
   @objc dynamic public var rfGain: Int {
     get { _rfGain }
-    set { if _rfGain != newValue { _rfGain = newValue ; sliceCmd( .rfGain, newValue) }}}
+    set { storage.update(self, \.rfGain, \.rfGain, newValue) { sliceCmd( .rfGain, newValue) } }
+  }
   @objc dynamic public var ritEnabled: Bool {
     get { _ritEnabled }
-    set { if _ritEnabled != newValue { _ritEnabled = newValue ; sliceCmd( .ritEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.ritEnabled, \.ritEnabled, newValue) { sliceCmd( .ritEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var ritOffset: Int {
     get { _ritOffset }
-    set { if _ritOffset != newValue {  _ritOffset = newValue ; sliceCmd( .ritOffset, newValue) } } }
+    set { storage.update(self, \.ritOffset, \.ritOffset, newValue) { sliceCmd( .ritOffset, newValue) } }
+  }
   @objc dynamic public var rttyMark: Int {
     get { _rttyMark }
-    set { if _rttyMark != newValue { _rttyMark = newValue ; sliceCmd( .rttyMark, newValue) }}}
+    set { storage.update(self, \.rttyMark, \.rttyMark, newValue) { sliceCmd( .rttyMark, newValue) } }
+  }
   @objc dynamic public var rttyShift: Int {
     get { _rttyShift }
-    set { if _rttyShift != newValue { _rttyShift = newValue ; sliceCmd( .rttyShift, newValue) }}}
+    set { storage.update(self, \.rttyShift, \.rttyShift, newValue) { sliceCmd( .rttyShift, newValue) } }
+  }
   @objc dynamic public var rxAnt: Radio.AntennaPort {
     get { _rxAnt }
-    set { if _rxAnt != newValue { _rxAnt = newValue ; sliceCmd( .rxAnt, newValue) }}}
+    set { storage.update(self, \.rxAnt, \.rxAnt, newValue) { sliceCmd( .rxAnt, newValue) } }
+  }
   @objc dynamic public var sampleRate: Int {
     get { _sampleRate }
-    set { if _sampleRate != newValue { _sampleRate = newValue ; sliceCmd( .sampleRate, newValue) }}}
+    set { storage.update(self, \.sampleRate, \.sampleRate, newValue) { sliceCmd( .sampleRate, newValue) } }
+  }
   @objc dynamic public var step: Int {
     get { _step }
-    set { if _step != newValue { _step = newValue ; sliceCmd( .step, newValue) }}}
+    set { storage.update(self, \.step, \.step, newValue) { sliceCmd( .step, newValue) } }
+  }
   @objc dynamic public var stepList: String {
     get { _stepList }
-    set { if _stepList != newValue { _stepList = newValue ; sliceCmd( .stepList, newValue) }}}
+    set { storage.update(self, \.stepList, \.stepList, newValue) { sliceCmd( .stepList, newValue) } }
+  }
   @objc dynamic public var squelchEnabled: Bool {
     get { _squelchEnabled }
-    set { if _squelchEnabled != newValue { _squelchEnabled = newValue ; sliceCmd( .squelchEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.squelchEnabled, \.squelchEnabled, newValue) { sliceCmd( .squelchEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var squelchLevel: Int {
     get { _squelchLevel }
-    set { if _squelchLevel != newValue {  _squelchLevel = newValue ; sliceCmd( .squelchLevel, newValue) }}}
+    set { storage.update(self, \.squelchLevel, \.squelchLevel, newValue) { sliceCmd( .squelchLevel, newValue) } }
+  }
   @objc dynamic public var txAnt: String {
     get { _txAnt }
-    set { if _txAnt != newValue { _txAnt = newValue ; sliceCmd( .txAnt, newValue) }}}
+    set { storage.update(self, \.txAnt, \.txAnt, newValue) { sliceCmd( .txAnt, newValue) } }
+  }
   @objc dynamic public var txEnabled: Bool {
     get { _txEnabled }
     set {
-      if _txEnabled != newValue {
-        
-//        if newValue {
-//          // look for the actual tx slice and disable tx there
-//          if let slice = _radio.getTransmitSliceForClientId(_radio.boundClientId ?? "") {
-//            // found one, disable tx
-//            // due to barrier queue issue the command directly
-//            // the property will be set correctly later with the status message from the radio
-//            // Log.sharedInstance.logMessage
-//            _log("Removed TX from Slice \(slice.sliceLetter ?? ""): id = \(slice.id)", .debug, #function, #file, #line)
-//            _radio.sendCommand("slice set " + "\(slice.id) tx=0")
-//          }
-//        }
-        
-        _txEnabled = newValue
-        
+      storage.update(self, \.txEnabled, \.txEnabled, newValue) {
         _log("Slice, \(sliceLetter ?? "") TX enabled: id = \(id)", .debug, #function, #file, #line)
         sliceCmd( .txEnabled, newValue.as1or0)
       }
@@ -202,33 +246,42 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public var txOffsetFreq: Float {
     get { _txOffsetFreq }
-    set { if _txOffsetFreq != newValue { _txOffsetFreq = newValue ;sliceCmd( .txOffsetFreq, newValue) }}}
+    set { storage.update(self, \.txOffsetFreq, \.txOffsetFreq, newValue) { sliceCmd( .txOffsetFreq, newValue) } }
+  }
   @objc dynamic public var wnbEnabled: Bool {
     get { _wnbEnabled }
-    set { if _wnbEnabled != newValue { _wnbEnabled = newValue ; sliceCmd( .wnbEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) { sliceCmd( .wnbEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var wnbLevel: Int {
     get { _wnbLevel }
-    set { if wnbLevel != newValue {  _wnbLevel = newValue ; sliceCmd( .wnbLevel, newValue) }}}
+    set { storage.update(self, \.wnbLevel, \.wnbLevel, newValue) { sliceCmd(.wnbLevel, newValue) } }
+  }
   @objc dynamic public var xitEnabled: Bool {
     get { _xitEnabled }
-    set { if _xitEnabled != newValue { _xitEnabled = newValue ; sliceCmd( .xitEnabled, newValue.as1or0) }}}
+    set { storage.update(self, \.xitEnabled, \.xitEnabled, newValue) { sliceCmd( .xitEnabled, newValue.as1or0) } }
+  }
   @objc dynamic public var xitOffset: Int {
     get { _xitOffset }
-    set { if _xitOffset != newValue { _xitOffset = newValue ; sliceCmd( .xitOffset, newValue) } } }
+    set { storage.update(self, \.xitOffset, \.xitOffset, newValue) { sliceCmd( .xitOffset, newValue) } }
+  }
 
   
   @objc dynamic public var autoPan: Bool {
     get { _autoPan }
-    set { if _autoPan != newValue { _autoPan = newValue }}}
+    set { storage.update(self, \.autoPan, \.autoPan, newValue) }
+  }
   @objc dynamic public var daxClients: Int {
     get { _daxClients }
-    set { if _daxClients != newValue {  _daxClients = newValue }}}
+    set { storage.update(self, \.daxClients, \.daxClients, newValue) }
+  }
   @objc dynamic public var daxTxEnabled: Bool {
     get { _daxTxEnabled }
-    set { if _daxTxEnabled != newValue { _daxTxEnabled = newValue }}}
+    set { storage.update(self, \.daxTxEnabled, \.daxTxEnabled, newValue) }
+  }
   @objc dynamic public var detached: Bool {
     get { _detached }
-    set { if _detached != newValue { _detached = newValue }}}
+    set { storage.update(self, \.detached, \.detached, newValue) }
+  }
   @objc dynamic public var diversityChild: Bool {
     get { _diversityChild }
     set { if _diversityChild != newValue { if _diversityIsAllowed { _diversityChild = newValue } }}}
@@ -243,31 +296,40 @@ public final class Slice  : NSObject, DynamicModel {
   
   @objc dynamic public var modeList: [String] {
     get { _modeList }
-    set { if _modeList != newValue { _modeList = newValue }}}
+    set { storage.update(self, \.modeList, \.modeList, newValue) }
+  }
   @objc dynamic public var nr2: Int {
     get { _nr2 }
-    set { if _nr2 != newValue { _nr2 = newValue }}}
+    set { storage.update(self, \.nr2, \.nr2, newValue) }
+  }
   @objc dynamic public var owner: Int {
     get { _owner }
-    set { if _owner != newValue { _owner = newValue }}}
+    set { storage.update(self, \.owner, \.owner, newValue) }
+  }
   @objc dynamic public var panadapterId: PanadapterStreamId {
     get { _panadapterId }
-    set {if _panadapterId != newValue {  _panadapterId = newValue }}}
+    set { storage.update(self, \.panadapterId, \.panadapterId, newValue) }
+  }
   @objc dynamic public var postDemodBypassEnabled: Bool {
     get { _postDemodBypassEnabled }
-    set { if _postDemodBypassEnabled != newValue { _postDemodBypassEnabled = newValue }}}
+    set { storage.update(self, \.postDemodBypassEnabled, \.postDemodBypassEnabled, newValue) }
+  }
   @objc dynamic public var postDemodHigh: Int {
     get { _postDemodHigh }
-    set { if _postDemodHigh != newValue { _postDemodHigh = newValue }}}
+    set { storage.update(self, \.postDemodHigh, \.postDemodHigh, newValue) }
+  }
   @objc dynamic public var postDemodLow: Int {
     get { _postDemodLow }
-    set { if _postDemodLow != newValue { _postDemodLow = newValue }}}
+    set { storage.update(self, \.postDemodLow, \.postDemodLow, newValue) }
+  }
   @objc dynamic public var qskEnabled: Bool {
     get { _qskEnabled }
-    set { if _qskEnabled != newValue { _qskEnabled = newValue }}}
+    set { storage.update(self, \.qskEnabled, \.qskEnabled, newValue) }
+  }
   @objc dynamic public var recordLength: Float {
     get { _recordLength }
-    set { if _recordLength != newValue { _recordLength = newValue }}}
+    set { storage.update(self, \.recordLength, \.recordLength, newValue) }
+  }
   @objc dynamic public var rxAntList: [Radio.AntennaPort] {
     get { _rxAntList }
     set { _rxAntList = newValue } }
@@ -286,7 +348,10 @@ public final class Slice  : NSObject, DynamicModel {
     get { _wide }
     set { _wide = newValue } }
 
-  @objc dynamic public  var agcNames        = AgcMode.names()
+  @objc dynamic public var agcNames: [String] {
+    get { storage[\.agcNames] }
+    set { storage.update(self, \.agcNames, \.agcNames, newValue) }
+  }
   @objc dynamic public  let daxChoices      = Api.kDaxChannels
 
   public enum Offset : String {
@@ -309,233 +374,305 @@ public final class Slice  : NSObject, DynamicModel {
   // MARK: - Internal properties
   
   var _active : Bool {
-    get { Api.objectQ.sync { __active } }
-    set { if newValue != _active { willChangeValue(for: \.active) ; Api.objectQ.sync(flags: .barrier) { __active = newValue } ; didChangeValue(for: \.active)}}}
+    get { storage[\.active] }
+    set { storage.update(self, \.active, \.active, newValue) }
+  }
   var _agcMode : String {
-    get { Api.objectQ.sync { __agcMode } }
-    set { if newValue != _agcMode { willChangeValue(for: \.agcMode) ; Api.objectQ.sync(flags: .barrier) { __agcMode = newValue } ; didChangeValue(for: \.agcMode )}}}
+    get { storage[\.agcMode] }
+    set { storage.update(self, \.agcMode, \.agcMode, newValue) }
+  }
   var _agcOffLevel : Int {
-    get { Api.objectQ.sync { __agcOffLevel } }
-    set { if newValue != _agcOffLevel { willChangeValue(for: \.agcOffLevel) ; Api.objectQ.sync(flags: .barrier) { __agcOffLevel = newValue } ; didChangeValue(for: \.agcOffLevel)}}}
+    get { storage[\.agcOffLevel] }
+    set { storage.update(self, \.agcOffLevel, \.agcOffLevel, newValue) }
+  }
   var _agcThreshold : Int {
-    get { Api.objectQ.sync { __agcThreshold } }
-    set { if newValue != _agcThreshold { willChangeValue(for: \.agcThreshold) ; Api.objectQ.sync(flags: .barrier) { __agcThreshold = newValue } ; didChangeValue(for: \.agcThreshold)}}}
+    get { storage[\.agcThreshold] }
+    set { storage.update(self, \.agcThreshold, \.agcThreshold, newValue) }
+  }
   var _anfEnabled : Bool {
-    get { Api.objectQ.sync { __anfEnabled } }
-    set { if newValue != _anfEnabled { willChangeValue(for: \.anfEnabled) ; Api.objectQ.sync(flags: .barrier) { __anfEnabled = newValue } ; didChangeValue(for: \.anfEnabled)}}}
+    get { storage[\.anfEnabled] }
+    set { storage.update(self, \.anfEnabled, \.anfEnabled, newValue) }
+  }
   var _anfLevel : Int {
-    get { Api.objectQ.sync { __anfLevel } }
-    set { if newValue != _anfLevel { willChangeValue(for: \.anfLevel) ; Api.objectQ.sync(flags: .barrier) { __anfLevel = newValue } ; didChangeValue(for: \.anfLevel)}}}
+    get { storage[\.anfLevel] }
+    set { storage.update(self, \.anfLevel, \.anfLevel, newValue) }
+  }
   var _apfEnabled : Bool {
-    get { Api.objectQ.sync { __apfEnabled } }
-    set { if newValue != _apfEnabled { willChangeValue(for: \.apfEnabled) ; Api.objectQ.sync(flags: .barrier) { __apfEnabled = newValue } ; didChangeValue(for: \.apfEnabled)}}}
+    get { storage[\.apfEnabled] }
+    set { storage.update(self, \.apfEnabled, \.apfEnabled, newValue) }
+  }
   var _apfLevel : Int {
-    get { Api.objectQ.sync { __apfLevel } }
-    set { if newValue != _apfLevel { willChangeValue(for: \.apfLevel) ; Api.objectQ.sync(flags: .barrier) { __apfLevel = newValue } ; didChangeValue(for: \.apfLevel)}}}
+    get { storage[\.apfLevel] }
+    set { storage.update(self, \.apfLevel, \.apfLevel, newValue) }
+  }
   var _audioGain : Int {
-    get { Api.objectQ.sync { __audioGain } }
-    set { if newValue != _audioGain { willChangeValue(for: \.audioGain) ; Api.objectQ.sync(flags: .barrier) { __audioGain = newValue } ; didChangeValue(for: \.audioGain)}}}
-  //  var _audioLevel : Int {
-  //    get { Api.objectQ.sync { __audioLevel } }
-  //    set { Api.objectQ.sync(flags: .barrier) {__audioLevel = newValue }}}
+    get { storage[\.audioGain] }
+    set { storage.update(self, \.audioGain, \.audioGain, newValue) }
+  }
   var _audioMute : Bool {
-    get { Api.objectQ.sync { __audioMute } }
-    set { if newValue != _audioMute { willChangeValue(for: \.audioMute) ; Api.objectQ.sync(flags: .barrier) { __audioMute = newValue } ; didChangeValue(for: \.audioMute)}}}
+    get { storage[\.audioMute] }
+    set { storage.update(self, \.audioMute, \.audioMute, newValue) }
+  }
   var _audioPan : Int {
-    get { Api.objectQ.sync { __audioPan } }
-    set { if newValue != _audioPan { willChangeValue(for: \.audioPan) ; Api.objectQ.sync(flags: .barrier) { __audioPan = newValue } ; didChangeValue(for: \.audioPan)}}}
+    get { storage[\.audioPan] }
+    set { storage.update(self, \.audioPan, \.audioPan, newValue) }
+  }
   var _autoPan : Bool {
-    get { Api.objectQ.sync { __autoPan } }
-    set { if newValue != _autoPan { willChangeValue(for: \.autoPan) ; Api.objectQ.sync(flags: .barrier) { __autoPan = newValue } ; didChangeValue(for: \.autoPan)}}}
+    get { storage[\.autoPan] }
+    set { storage.update(self, \.autoPan, \.autoPan, newValue) }
+  }
   var _clientHandle : Handle {
-    get { Api.objectQ.sync { __clientHandle } }
-    set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   var _daxChannel : Int {
-    get { Api.objectQ.sync { __daxChannel } }
-    set { if newValue != _daxChannel { willChangeValue(for: \.daxChannel) ; Api.objectQ.sync(flags: .barrier) { __daxChannel = newValue } ; didChangeValue(for: \.daxChannel)}}}
+    get { storage[\.daxChannel] }
+    set { storage.update(self, \.daxChannel, \.daxChannel, newValue) }
+  }
   var _daxClients : Int {
-    get { Api.objectQ.sync { __daxClients } }
-    set { if newValue != _daxClients { willChangeValue(for: \.daxClients) ; Api.objectQ.sync(flags: .barrier) { __daxClients = newValue } ; didChangeValue(for: \.daxClients)}}}
+    get { storage[\.daxClients] }
+    set { storage.update(self, \.daxClients, \.daxClients, newValue) }
+  }
   var _daxTxEnabled : Bool {
-    get { Api.objectQ.sync { __daxTxEnabled } }
-    set { if newValue != _daxTxEnabled { willChangeValue(for: \.daxTxEnabled) ; Api.objectQ.sync(flags: .barrier) { __daxTxEnabled = newValue } ; didChangeValue(for: \.daxTxEnabled)}}}
+    get { storage[\.daxTxEnabled] }
+    set { storage.update(self, \.daxTxEnabled, \.daxTxEnabled, newValue) }
+  }
   var _detached : Bool {
-    get { Api.objectQ.sync { __detached } }
-    set { if newValue != _detached { willChangeValue(for: \.detached) ; Api.objectQ.sync(flags: .barrier) { __detached = newValue } ; didChangeValue(for: \.detached)}}}
+    get { storage[\.detached] }
+    set { storage.update(self, \.detached, \.detached, newValue) }
+  }
   var _dfmPreDeEmphasisEnabled : Bool {
-    get { Api.objectQ.sync { __dfmPreDeEmphasisEnabled } }
-    set { if newValue != _dfmPreDeEmphasisEnabled { willChangeValue(for: \.dfmPreDeEmphasisEnabled) ; Api.objectQ.sync(flags: .barrier) { __dfmPreDeEmphasisEnabled = newValue } ; didChangeValue(for: \.dfmPreDeEmphasisEnabled)}}}
+    get { storage[\.dfmPreDeEmphasisEnabled] }
+    set { storage.update(self, \.dfmPreDeEmphasisEnabled, \.dfmPreDeEmphasisEnabled, newValue) }
+  }
   var _digitalLowerOffset : Int {
-    get { Api.objectQ.sync { __digitalLowerOffset } }
-    set { if newValue != _digitalLowerOffset { willChangeValue(for: \.digitalLowerOffset) ; Api.objectQ.sync(flags: .barrier) { __digitalLowerOffset = newValue } ; didChangeValue(for: \.digitalLowerOffset)}}}
+    get { storage[\.digitalLowerOffset] }
+    set { storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) }
+  }
   var _digitalUpperOffset : Int {
-    get { Api.objectQ.sync { __digitalUpperOffset } }
-    set { if newValue != _digitalUpperOffset { willChangeValue(for: \.digitalUpperOffset) ; Api.objectQ.sync(flags: .barrier) { __digitalUpperOffset = newValue } ; didChangeValue(for: \.digitalUpperOffset)}}}
+    get { storage[\.digitalUpperOffset] }
+    set { storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) }
+  }
   var _diversityChild : Bool {
-    get { Api.objectQ.sync { __diversityChild } }
-    set { if newValue != _diversityChild { willChangeValue(for: \.diversityChild) ; Api.objectQ.sync(flags: .barrier) { __diversityChild = newValue } ; didChangeValue(for: \.diversityChild)}}}
+    get { storage[\.diversityChild] }
+    set { storage.update(self, \.diversityChild, \.diversityChild, newValue) }
+  }
   var _diversityEnabled : Bool {
-    get { Api.objectQ.sync { __diversityEnabled } }
-    set { if newValue != _diversityEnabled  { willChangeValue(for: \.diversityEnabled ) ; Api.objectQ.sync(flags: .barrier) { __diversityEnabled  = newValue } ; didChangeValue(for: \.diversityEnabled)}}}
+    get { storage[\.diversityEnabled] }
+    set { storage.update(self, \.diversityEnabled, \.diversityEnabled, newValue) }
+  }
   var _diversityIndex : Int {
-    get { Api.objectQ.sync { __diversityIndex } }
-    set { if newValue != _diversityIndex { willChangeValue(for: \.diversityIndex) ; Api.objectQ.sync(flags: .barrier) { __diversityIndex = newValue } ; didChangeValue(for: \.diversityIndex)}}}
+    get { storage[\.diversityIndex] }
+    set { storage.update(self, \.diversityIndex, \.diversityIndex, newValue) }
+  }
   var _diversityParent : Bool {
-    get { Api.objectQ.sync { __diversityParent } }
-    set { if newValue != _diversityParent { willChangeValue(for: \.diversityParent) ; Api.objectQ.sync(flags: .barrier) { __diversityParent = newValue } ; didChangeValue(for: \.diversityParent)}}}
+    get { storage[\.diversityParent] }
+    set { storage.update(self, \.diversityParent, \.diversityParent, newValue) }
+  }
   var _filterHigh : Int {
-    get { Api.objectQ.sync { __filterHigh } }
-    set { if newValue != _filterHigh { willChangeValue(for: \.filterHigh) ; Api.objectQ.sync(flags: .barrier) { __filterHigh = newValue } ; didChangeValue(for: \.filterHigh)}}}
+    get { storage[\.filterHigh] }
+    set { storage.update(self, \.filterHigh, \.filterHigh, newValue) }
+  }
   var _filterLow : Int {
-    get { Api.objectQ.sync { __filterLow } }
-    set { if newValue != _filterLow { willChangeValue(for: \.filterLow) ; Api.objectQ.sync(flags: .barrier) { __filterLow = newValue } ; didChangeValue(for: \.filterLow)}}}
+    get { storage[\.filterLow] }
+    set { storage.update(self, \.filterLow, \.filterLow, newValue) }
+  }
   var _fmDeviation : Int {
-    get { Api.objectQ.sync { __fmDeviation } }
-    set { if newValue != _fmDeviation { willChangeValue(for: \.fmDeviation) ; Api.objectQ.sync(flags: .barrier) { __fmDeviation = newValue } ; didChangeValue(for: \.fmDeviation)}}}
+    get { storage[\.fmDeviation] }
+    set { storage.update(self, \.fmDeviation, \.fmDeviation, newValue) }
+  }
   var _fmRepeaterOffset : Float {
-    get { Api.objectQ.sync { __fmRepeaterOffset } }
-    set { if newValue != _fmRepeaterOffset { willChangeValue(for: \.fmRepeaterOffset) ; Api.objectQ.sync(flags: .barrier) { __fmRepeaterOffset = newValue } ; didChangeValue(for: \.fmRepeaterOffset)}}}
+    get { storage[\.fmRepeaterOffset] }
+    set { storage.update(self, \.fmRepeaterOffset, \.fmRepeaterOffset, newValue) }
+  }
   var _fmToneBurstEnabled : Bool {
-    get { Api.objectQ.sync { __fmToneBurstEnabled } }
-    set { if newValue != _fmToneBurstEnabled { willChangeValue(for: \.fmToneBurstEnabled) ; Api.objectQ.sync(flags: .barrier) { __fmToneBurstEnabled = newValue } ; didChangeValue(for: \.fmToneBurstEnabled)}}}
+    get { storage[\.fmToneBurstEnabled] }
+    set { storage.update(self, \.fmToneBurstEnabled, \.fmToneBurstEnabled, newValue) }
+  }
   var _fmToneFreq : Float {
-    get { Api.objectQ.sync { __fmToneFreq } }
-    set { if newValue != _fmToneFreq { willChangeValue(for: \.fmToneFreq) ; Api.objectQ.sync(flags: .barrier) { __fmToneFreq = newValue } ; didChangeValue(for: \.fmToneFreq)}}}
+    get { storage[\.fmToneFreq] }
+    set { storage.update(self, \.fmToneFreq, \.fmToneFreq, newValue) }
+  }
   var _fmToneMode : String {
-    get { Api.objectQ.sync { __fmToneMode } }
-    set { if newValue != _fmToneMode { willChangeValue(for: \.fmToneMode) ; Api.objectQ.sync(flags: .barrier) { __fmToneMode = newValue } ; didChangeValue(for: \.fmToneMode)}}}
+    get { storage[\.fmToneMode] }
+    set { storage.update(self, \.fmToneMode, \.fmToneMode, newValue) }
+  }
   var _frequency : Hz {
-    get { Api.objectQ.sync { __frequency } }
-    set { if newValue != _frequency { willChangeValue(for: \.frequency) ; Api.objectQ.sync(flags: .barrier) { __frequency = newValue } ; didChangeValue(for: \.frequency)}}}
+    get { storage[\.frequency] }
+    set { storage.update(self, \.frequency, \.frequency, newValue) }
+  }
   var _inUse : Bool {
-    get { Api.objectQ.sync { __inUse } }
-    set { if newValue != _inUse { willChangeValue(for: \.inUse) ; Api.objectQ.sync(flags: .barrier) { __inUse = newValue } ; didChangeValue(for: \.inUse)}}}
+    get { storage[\.inUse] }
+    set { storage.update(self, \.inUse, \.inUse, newValue) }
+  }
   var _locked : Bool {
-    get { Api.objectQ.sync { __locked } }
-    set { if newValue != _locked { willChangeValue(for: \.locked) ; Api.objectQ.sync(flags: .barrier) { __locked = newValue } ; didChangeValue(for: \.locked)}}}
+    get { storage[\.locked] }
+    set { storage.update(self, \.locked, \.locked, newValue) }
+  }
   var _loopAEnabled : Bool {
-    get { Api.objectQ.sync { __loopAEnabled } }
-    set { if newValue != _loopAEnabled { willChangeValue(for: \.loopAEnabled) ; Api.objectQ.sync(flags: .barrier) { __loopAEnabled = newValue } ; didChangeValue(for: \.loopAEnabled)}}}
+    get { storage[\.loopAEnabled] }
+    set { storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) }
+  }
   var _loopBEnabled : Bool {
-    get { Api.objectQ.sync { __loopBEnabled } }
-    set { if newValue != _loopBEnabled { willChangeValue(for: \.loopBEnabled) ; Api.objectQ.sync(flags: .barrier) { __loopBEnabled = newValue } ; didChangeValue(for: \.loopBEnabled)}}}
+    get { storage[\.loopBEnabled] }
+    set { storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) }
+  }
   var _mode : String {
-    get { Api.objectQ.sync { __mode } }
-    set { if newValue != _mode { willChangeValue(for: \.mode) ; Api.objectQ.sync(flags: .barrier) { __mode = newValue } ; didChangeValue(for: \.mode)}}}
+    get { storage[\.mode] }
+    set { storage.update(self, \.mode, \.mode, newValue) }
+  }
   var _modeList : [String] {
-    get { Api.objectQ.sync { __modeList } }
-    set { if newValue != _modeList { willChangeValue(for: \.modeList) ; Api.objectQ.sync(flags: .barrier) { __modeList = newValue } ; didChangeValue(for: \.modeList)}}}
+    get { storage[\.modeList] }
+    set { storage.update(self, \.modeList, \.modeList, newValue) }
+  }
   var _nbEnabled : Bool {
-    get { Api.objectQ.sync { __nbEnabled } }
-    set { if newValue != _nbEnabled { willChangeValue(for: \.nbEnabled) ; Api.objectQ.sync(flags: .barrier) { __nbEnabled = newValue } ; didChangeValue(for: \.nbEnabled)}}}
+    get { storage[\.nbEnabled] }
+    set { storage.update(self, \.nbEnabled, \.nbEnabled, newValue) }
+  }
   var _nbLevel : Int {
-    get { Api.objectQ.sync { __nbLevel } }
-    set { if newValue != _nbLevel { willChangeValue(for: \.nbLevel) ; Api.objectQ.sync(flags: .barrier) { __nbLevel = newValue } ; didChangeValue(for: \.nbLevel)}}}
+    get { storage[\.nbLevel] }
+    set { storage.update(self, \.nbLevel, \.nbLevel, newValue) }
+  }
   var _nrEnabled : Bool {
-    get { Api.objectQ.sync { __nrEnabled } }
-    set { if newValue != _nrEnabled { willChangeValue(for: \.nrEnabled) ; Api.objectQ.sync(flags: .barrier) { __nrEnabled = newValue } ; didChangeValue(for: \.nrEnabled)}}}
+    get { storage[\.nrEnabled] }
+    set { storage.update(self, \.nrEnabled, \.nrEnabled, newValue) }
+  }
   var _nrLevel : Int {
-    get { Api.objectQ.sync { __nrLevel } }
-    set { if newValue != _nrLevel { willChangeValue(for: \.nrLevel) ; Api.objectQ.sync(flags: .barrier) { __nrLevel = newValue } ; didChangeValue(for: \.nrLevel)}}}
+    get { storage[\.nrLevel] }
+    set { storage.update(self, \.nrLevel, \.nrLevel, newValue) }
+  }
   var _nr2 : Int {
-    get { Api.objectQ.sync { __nr2 } }
-    set { if newValue != _nr2 { willChangeValue(for: \.nr2) ; Api.objectQ.sync(flags: .barrier) { __nr2 = newValue } ; didChangeValue(for: \.nr2)}}}
+    get { storage[\.nr2] }
+    set { storage.update(self, \.nr2, \.nr2, newValue) }
+  }
   var _owner : Int {
-    get { Api.objectQ.sync { __owner } }
-    set { if newValue != _owner { willChangeValue(for: \.owner) ; Api.objectQ.sync(flags: .barrier) { __owner = newValue } ; didChangeValue(for: \.owner)}}}
+    get { storage[\.owner] }
+    set { storage.update(self, \.owner, \.owner, newValue) }
+  }
   var _panadapterId     : PanadapterStreamId  {
-    get { Api.objectQ.sync { __panadapterId } }
-    set { if newValue != _panadapterId { willChangeValue(for: \.panadapterId) ; Api.objectQ.sync(flags: .barrier) { __panadapterId = newValue } ; didChangeValue(for: \.panadapterId)}}}
+    get { storage[\.panadapterId] }
+    set { storage.update(self, \.panadapterId, \.panadapterId, newValue) }
+  }
   var _playbackEnabled : Bool {
-    get { Api.objectQ.sync { __playbackEnabled } }
-    set { if newValue != _playbackEnabled { willChangeValue(for: \.playbackEnabled) ; Api.objectQ.sync(flags: .barrier) { __playbackEnabled = newValue } ; didChangeValue(for: \.playbackEnabled)}}}
+    get { storage[\.playbackEnabled] }
+    set { storage.update(self, \.playbackEnabled, \.playbackEnabled, newValue) }
+  }
   var _postDemodBypassEnabled : Bool {
-    get { Api.objectQ.sync { __postDemodBypassEnabled } }
-    set { if newValue != _postDemodBypassEnabled { willChangeValue(for: \.postDemodBypassEnabled) ; Api.objectQ.sync(flags: .barrier) { __postDemodBypassEnabled = newValue } ; didChangeValue(for: \.postDemodBypassEnabled)}}}
+    get { storage[\.postDemodBypassEnabled] }
+    set { storage.update(self, \.postDemodBypassEnabled, \.postDemodBypassEnabled, newValue) }
+  }
   var _postDemodHigh : Int {
-    get { Api.objectQ.sync { __postDemodHigh } }
-    set { if newValue != _postDemodHigh { willChangeValue(for: \.postDemodHigh) ; Api.objectQ.sync(flags: .barrier) { __postDemodHigh = newValue } ; didChangeValue(for: \.postDemodHigh)}}}
+    get { storage[\.postDemodHigh] }
+    set { storage.update(self, \.postDemodHigh, \.postDemodHigh, newValue) }
+  }
   var _postDemodLow : Int {
-    get { Api.objectQ.sync { __postDemodLow } }
-    set { if newValue != _postDemodLow { willChangeValue(for: \.postDemodLow) ; Api.objectQ.sync(flags: .barrier) { __postDemodLow = newValue } ; didChangeValue(for: \.postDemodLow)}}}
+    get { storage[\.postDemodLow] }
+    set { storage.update(self, \.postDemodLow, \.postDemodLow, newValue) }
+  }
   var _qskEnabled : Bool {
-    get { Api.objectQ.sync { __qskEnabled } }
-    set { if newValue != _qskEnabled { willChangeValue(for: \.qskEnabled) ; Api.objectQ.sync(flags: .barrier) { __qskEnabled = newValue } ; didChangeValue(for: \.qskEnabled)}}}
+    get { storage[\.qskEnabled] }
+    set { storage.update(self, \.qskEnabled, \.qskEnabled, newValue) }
+  }
   var _recordEnabled : Bool {
-    get { Api.objectQ.sync { __recordEnabled } }
-    set { if newValue != _recordEnabled { willChangeValue(for: \.recordEnabled) ; Api.objectQ.sync(flags: .barrier) { __recordEnabled = newValue } ; didChangeValue(for: \.recordEnabled)}}}
+    get { storage[\.recordEnabled] }
+    set { storage.update(self, \.recordEnabled, \.recordEnabled, newValue) }
+  }
   var _recordLength : Float {
-    get { Api.objectQ.sync { __recordLength } }
-    set { if newValue != _recordLength { willChangeValue(for: \.recordLength) ; Api.objectQ.sync(flags: .barrier) { __recordLength = newValue } ; didChangeValue(for: \.recordLength)}}}
+    get { storage[\.recordLength] }
+    set { storage.update(self, \.recordLength, \.recordLength, newValue) }
+  }
   var _repeaterOffsetDirection : String {
-    get { Api.objectQ.sync { __repeaterOffsetDirection } }
-    set { if newValue != _repeaterOffsetDirection { willChangeValue(for: \.repeaterOffsetDirection) ; Api.objectQ.sync(flags: .barrier) { __repeaterOffsetDirection = newValue } ; didChangeValue(for: \.repeaterOffsetDirection)}}}
+    get { storage[\.repeaterOffsetDirection] }
+    set { storage.update(self, \.repeaterOffsetDirection, \.repeaterOffsetDirection, newValue) }
+  }
   var _rfGain : Int {
-    get { Api.objectQ.sync { __rfGain } }
-    set { if newValue != _rfGain { willChangeValue(for: \.rfGain) ; Api.objectQ.sync(flags: .barrier) { __rfGain = newValue } ; didChangeValue(for: \.rfGain)}}}
+    get { storage[\.rfGain] }
+    set { storage.update(self, \.rfGain, \.rfGain, newValue) }
+  }
   var _ritEnabled : Bool {
-    get { Api.objectQ.sync { __ritEnabled } }
-    set { if newValue != _ritEnabled { willChangeValue(for: \.ritEnabled) ; Api.objectQ.sync(flags: .barrier) { __ritEnabled = newValue } ; didChangeValue(for: \.ritEnabled)}}}
+    get { storage[\.ritEnabled] }
+    set { storage.update(self, \.ritEnabled, \.ritEnabled, newValue) }
+  }
   var _ritOffset : Int {
-    get { Api.objectQ.sync { __ritOffset } }
-    set { if newValue != _ritOffset { willChangeValue(for: \.ritOffset) ; Api.objectQ.sync(flags: .barrier) { __ritOffset = newValue } ; didChangeValue(for: \.ritOffset)}}}
+    get { storage[\.ritOffset] }
+    set { storage.update(self, \.ritOffset, \.ritOffset, newValue) }
+  }
   var _rttyMark : Int {
-    get { Api.objectQ.sync { __rttyMark } }
-    set { if newValue != _rttyMark { willChangeValue(for: \.rttyMark) ; Api.objectQ.sync(flags: .barrier) { __rttyMark = newValue } ; didChangeValue(for: \.rttyMark)}}}
+    get { storage[\.rttyMark] }
+    set { storage.update(self, \.rttyMark, \.rttyMark, newValue) }
+  }
   var _rttyShift : Int {
-    get { Api.objectQ.sync { __rttyShift } }
-    set { if newValue != _rttyShift { willChangeValue(for: \.rttyShift) ; Api.objectQ.sync(flags: .barrier) { __rttyShift = newValue } ; didChangeValue(for: \.rttyShift)}}}
+    get { storage[\.rttyShift] }
+    set { storage.update(self, \.rttyShift, \.rttyShift, newValue) }
+  }
   var _rxAnt : String {
-    get { Api.objectQ.sync { __rxAnt } }
-    set { if newValue != _rxAnt { willChangeValue(for: \.rxAnt) ; Api.objectQ.sync(flags: .barrier) { __rxAnt = newValue } ; didChangeValue(for: \.rxAnt)}}}
+    get { storage[\.rxAnt] }
+    set { storage.update(self, \.rxAnt, \.rxAnt, newValue) }
+  }
   var _rxAntList : [String] {
-    get { Api.objectQ.sync { __rxAntList } }
-    set { if newValue != _rxAntList { willChangeValue(for: \.rxAntList) ; Api.objectQ.sync(flags: .barrier) { __rxAntList = newValue } ; didChangeValue(for: \.rxAntList)}}}
+    get { storage[\.rxAntList] }
+    set { storage.update(self, \.rxAntList, \.rxAntList, newValue) }
+  }
   var _sampleRate : Int {
-    get { Api.objectQ.sync { __sampleRate } }
-    set { if newValue != __sampleRate { willChangeValue(for: \.sampleRate) ; Api.objectQ.sync(flags: .barrier) { __sampleRate = newValue } ; didChangeValue(for: \.sampleRate)}}}
+    get { storage[\.sampleRate] }
+    set { storage.update(self, \.sampleRate, \.sampleRate, newValue) }
+  }
   var _sliceLetter : String? {
-    get { Api.objectQ.sync { __sliceLetter } }
-    set { if newValue != _sliceLetter { willChangeValue(for: \.sliceLetter) ; Api.objectQ.sync(flags: .barrier) { __sliceLetter = newValue } ; didChangeValue(for: \.sliceLetter)}}}
+    get { storage[\.sliceLetter] }
+    set { storage.update(self, \.sliceLetter, \.sliceLetter, newValue) }
+  }
   var _step : Int {
-    get { Api.objectQ.sync { __step } }
-    set { if newValue != _step { willChangeValue(for: \.step) ; Api.objectQ.sync(flags: .barrier) { __step = newValue } ; didChangeValue(for: \.step)}}}
+    get { storage[\.step] }
+    set { storage.update(self, \.step, \.step, newValue) }
+  }
   var _squelchEnabled : Bool {
-    get { Api.objectQ.sync { __squelchEnabled } }
-    set { if newValue != _squelchEnabled { willChangeValue(for: \.squelchEnabled) ; Api.objectQ.sync(flags: .barrier) { __squelchEnabled = newValue } ; didChangeValue(for: \.squelchEnabled)}}}
+    get { storage[\.squelchEnabled] }
+    set { storage.update(self, \.squelchEnabled, \.squelchEnabled, newValue) }
+  }
   var _squelchLevel : Int {
-    get { Api.objectQ.sync { __squelchLevel } }
-    set { if newValue != _squelchLevel { willChangeValue(for: \.squelchLevel) ; Api.objectQ.sync(flags: .barrier) { __squelchLevel = newValue } ; didChangeValue(for: \.squelchLevel)}}}
+    get { storage[\.squelchLevel] }
+    set { storage.update(self, \.squelchLevel, \.squelchLevel, newValue) }
+  }
   var _stepList : String {
-    get { Api.objectQ.sync { __stepList } }
-    set { if newValue != _stepList { willChangeValue(for: \.stepList) ; Api.objectQ.sync(flags: .barrier) { __stepList = newValue } ; didChangeValue(for: \.stepList)}}}
+    get { storage[\.stepList] }
+    set { storage.update(self, \.stepList, \.stepList, newValue) }
+  }
   var _txAnt : String {
-    get { Api.objectQ.sync { __txAnt } }
-    set { if newValue != _txAnt { willChangeValue(for: \.txAnt) ; Api.objectQ.sync(flags: .barrier) { __txAnt = newValue } ; didChangeValue(for: \.txAnt)}}}
+    get { storage[\.txAnt] }
+    set { storage.update(self, \.txAnt, \.txAnt, newValue) }
+  }
   var _txAntList : [String] {
-    get { Api.objectQ.sync { __txAntList } }
-    set { if newValue != _txAntList { willChangeValue(for: \.txAntList) ; Api.objectQ.sync(flags: .barrier) { __txAntList = newValue } ; didChangeValue(for: \.txAntList)}}}
+    get { storage[\.txAntList] }
+    set { storage.update(self, \.txAntList, \.txAntList, newValue) }
+  }
   var _txEnabled : Bool {
-    get { Api.objectQ.sync { __txEnabled } }
-    set { if newValue != _txEnabled { willChangeValue(for: \.txEnabled) ; Api.objectQ.sync(flags: .barrier) { __txEnabled = newValue } ; didChangeValue(for: \.txEnabled)}}}
+    get { storage[\.txEnabled] }
+    set { storage.update(self, \.txEnabled, \.txEnabled, newValue) }
+  }
   var _txOffsetFreq : Float {
-    get { Api.objectQ.sync { __txOffsetFreq } }
-    set { if newValue != _txOffsetFreq { willChangeValue(for: \.txOffsetFreq) ; Api.objectQ.sync(flags: .barrier) { __txOffsetFreq = newValue } ; didChangeValue(for: \.txOffsetFreq)}}}
+    get { storage[\.txOffsetFreq] }
+    set { storage.update(self, \.txOffsetFreq, \.txOffsetFreq, newValue) }
+  }
   var _wide : Bool {
-    get { Api.objectQ.sync { __wide } }
-    set { if newValue != _wide { willChangeValue(for: \.wide) ; Api.objectQ.sync(flags: .barrier) { __wide = newValue } ; didChangeValue(for: \.wide)}}}
+    get { storage[\.wide] }
+    set { storage.update(self, \.wide, \.wide, newValue) }
+  }
   var _wnbEnabled : Bool {
-    get { Api.objectQ.sync { __wnbEnabled } }
-    set { if newValue != _wnbEnabled { willChangeValue(for: \.wnbEnabled) ; Api.objectQ.sync(flags: .barrier) { __wnbEnabled = newValue } ; didChangeValue(for: \.wnbEnabled)}}}
+    get { storage[\.wnbEnabled] }
+    set { storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) }
+  }
   var _wnbLevel : Int {
-    get { Api.objectQ.sync { __wnbLevel } }
-    set { if newValue != _wnbLevel { willChangeValue(for: \.wnbLevel) ; Api.objectQ.sync(flags: .barrier) { __wnbLevel = newValue } ; didChangeValue(for: \.wnbLevel)}}}
+    get { storage[\.wnbLevel] }
+    set { storage.update(self, \.wnbLevel, \.wnbLevel, newValue) }
+  }
   var _xitEnabled : Bool {
-    get { Api.objectQ.sync { __xitEnabled } }
-    set { if newValue != _xitEnabled { willChangeValue(for: \.xitEnabled) ; Api.objectQ.sync(flags: .barrier) { __xitEnabled = newValue } ; didChangeValue(for: \.xitEnabled)}}}
+    get { storage[\.xitEnabled] }
+    set { storage.update(self, \.xitEnabled, \.xitEnabled, newValue) }
+  }
   var _xitOffset : Int {
-    get { Api.objectQ.sync { __xitOffset } }
-    set { if newValue != _xitOffset { willChangeValue(for: \.xitOffset) ; Api.objectQ.sync(flags: .barrier) { __xitOffset = newValue } ; didChangeValue(for: \.xitOffset)}}}
+    get { storage[\.xitOffset] }
+    set { storage.update(self, \.xitOffset, \.xitOffset, newValue) }
+  }
   
   enum Token : String {
     case active
@@ -618,9 +755,111 @@ public final class Slice  : NSObject, DynamicModel {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
+
+  private struct Storage {
+    var agcNames = AgcMode.names()
+    var initialized = false
+    var active = false
+    var agcMode = AgcMode.off.rawValue
+    var agcOffLevel = 0
+    var agcThreshold = 0
+    var anfEnabled = false
+    var anfLevel = 0
+    var apfEnabled = false
+    var apfLevel = 0
+    var audioGain = 0
+    var audioMute = false
+    var audioPan = 0
+    var autoPan = false
+    var clientHandle: Handle = 0
+    var daxChannel = 0
+    var daxClients = 0
+    var daxTxEnabled = false
+    var detached = false
+    var dfmPreDeEmphasisEnabled = false
+    var digitalLowerOffset = 0
+    var digitalUpperOffset = 0
+    var diversityChild = false
+    var diversityEnabled = false
+    var diversityIndex = 0
+    var diversityParent = false
+    var filterHigh = 0
+    var filterLow = 0
+    var fmDeviation = 0
+    var fmRepeaterOffset: Float = 0.0
+    var fmToneBurstEnabled = false
+    var fmToneFreq: Float = 0.0
+    var fmToneMode = ""
+    var frequency: Hz = 0
+    var inUse = false
+    var locked = false
+    var loopAEnabled = false
+    var loopBEnabled = false
+    var mode = "LSB"
+    var modeList = [String]()
+    var nbEnabled = false
+    var nbLevel = 0
+    var nrEnabled = false
+    var nrLevel = 0
+    var nr2 = 0
+    var owner = 0
+    var panadapterId: PanadapterStreamId = 0
+    var playbackEnabled = false
+    var postDemodBypassEnabled = false
+    var postDemodHigh = 0
+    var postDemodLow = 0
+    var qskEnabled = false
+    var recordEnabled = false
+    var recordLength: Float = 0.0
+    var repeaterOffsetDirection = Offset.simplex.rawValue
+    var rfGain = 0
+    var ritEnabled = false
+    var ritOffset = 0
+    var rttyMark = 0
+    var rttyShift = 0
+    var rxAnt = ""
+    var rxAntList = [String]()
+    var sampleRate = 0
+    var sliceLetter: String?
+    var step = 0
+    var squelchEnabled = false
+    var squelchLevel = 0
+    var stepList = ""
+    var txAnt = ""
+    var txAntList = [String]()
+    var txEnabled = false
+    var txOffsetFreq: Float = 0.0
+    var wide = false
+    var wnbEnabled = false
+    var wnbLevel = 0
+    var xitEnabled = false
+    var xitOffset = 0
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "agcNames", "active", "agcMode", "agcOffLevel", "agcThreshold", "anfEnabled": return false
+    case "anfLevel", "apfEnabled", "apfLevel", "audioGain", "audioMute": return false
+    case "audioPan", "autoPan", "clientHandle", "daxChannel", "daxClients": return false
+    case "daxTxEnabled", "detached", "dfmPreDeEmphasisEnabled", "digitalLowerOffset", "digitalUpperOffset": return false
+    case "diversityChild", "diversityEnabled", "diversityIndex", "diversityParent", "filterHigh": return false
+    case "filterLow", "fmDeviation", "fmRepeaterOffset", "fmToneBurstEnabled", "fmToneFreq": return false
+    case "fmToneMode", "frequency", "inUse", "locked", "loopAEnabled": return false
+    case "loopBEnabled", "mode", "modeList", "nbEnabled", "nbLevel": return false
+    case "nrEnabled", "nrLevel", "nr2", "owner", "panadapterId": return false
+    case "playbackEnabled", "postDemodBypassEnabled", "postDemodHigh", "postDemodLow", "qskEnabled": return false
+    case "recordEnabled", "recordLength", "repeaterOffsetDirection", "rfGain", "ritEnabled": return false
+    case "ritOffset", "rttyMark", "rttyShift", "rxAnt", "rxAntList": return false
+    case "sampleRate", "sliceLetter", "step", "squelchEnabled", "squelchLevel": return false
+    case "stepList", "txAnt", "txAntList", "txEnabled", "txOffsetFreq": return false
+    case "wide", "wnbEnabled", "wnbLevel", "xitEnabled", "xitOffset": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
   
   private var _diversityIsAllowed   : Bool { return _radio.radioModel == "FLEX-6700" || _radio.radioModel == "FLEX-6700R" }
-  private var _initialized          = false
   private let _log                  = LogProxy.sharedInstance.libMessage
   private let _radio                : Radio
 
@@ -907,9 +1146,7 @@ public final class Slice  : NSObject, DynamicModel {
       case .daxClients, .diversityParent, .recordTime: break // ignored
       }
     }
-    if _initialized == false && inUse == true && panadapterId != 0 && frequency != 0 && mode != "" {
-      // mark it as initialized
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.inUse == true && $0.panadapterId != 0 && $0.frequency != 0 && $0.mode != "" }) {
 
       // notify all observers
       _log("Slice, added: id = \(id), frequency = \(_frequency), panadapter = \(_panadapterId.hex)", .debug, #function, #file, #line)
@@ -998,84 +1235,5 @@ public final class Slice  : NSObject, DynamicModel {
   private func filterCmd(low: Any, high: Any) {    
     _radio.sendCommand("filt " + "\(id)" + " \(low)" + " \(high)")
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __active                  = false
-  private var __agcMode                 = AgcMode.off.rawValue
-  private var __agcOffLevel             = 0
-  private var __agcThreshold            = 0
-  private var __anfEnabled              = false
-  private var __anfLevel                = 0
-  private var __apfEnabled              = false
-  private var __apfLevel                = 0
-  private var __audioGain               = 0
-//  private var __audioLevel              = 0
-  private var __audioMute               = false
-  private var __audioPan                = 0
-  private var __autoPan                 = false
-  private var __clientHandle            : Handle = 0
-  private var __daxChannel              = 0
-  private var __daxClients              = 0
-  private var __daxTxEnabled            = false
-  private var __detached                = false
-  private var __dfmPreDeEmphasisEnabled = false
-  private var __digitalLowerOffset      = 0
-  private var __digitalUpperOffset      = 0
-  private var __diversityChild          = false
-  private var __diversityEnabled        = false
-  private var __diversityIndex          = 0
-  private var __diversityParent         = false
-  private var __filterHigh              = 0
-  private var __filterLow               = 0
-  private var __fmDeviation             = 0
-  private var __fmRepeaterOffset        : Float = 0.0
-  private var __fmToneBurstEnabled      = false
-  private var __fmToneFreq              : Float = 0.0
-  private var __fmToneMode              = ""
-  private var __frequency               : Hz = 0
-  private var __inUse                   = false
-  private var __locked                  = false
-  private var __loopAEnabled            = false
-  private var __loopBEnabled            = false
-  private var __mode                    = "LSB"
-  private var __modeList                = [String]()
-  private var __nbEnabled               = false
-  private var __nbLevel                 = 0
-  private var __nrEnabled               = false
-  private var __nrLevel                 = 0
-  private var __nr2                     = 0
-  private var __owner                   = 0
-  private var __panadapterId            : PanadapterStreamId = 0
-  private var __playbackEnabled         = false
-  private var __postDemodBypassEnabled  = false
-  private var __postDemodHigh           = 0
-  private var __postDemodLow            = 0
-  private var __qskEnabled              = false
-  private var __recordEnabled           = false
-  private var __recordLength            : Float = 0.0
-  private var __repeaterOffsetDirection = Offset.simplex.rawValue
-  private var __rfGain                  = 0
-  private var __ritEnabled              = false
-  private var __ritOffset               = 0
-  private var __rttyMark                = 0
-  private var __rttyShift               = 0
-  private var __rxAnt                   = ""
-  private var __rxAntList               = [String]()
-  private var __sampleRate              = 0
-  private var __sliceLetter             : String?
-  private var __step                    = 0
-  private var __squelchEnabled          = false
-  private var __squelchLevel            = 0
-  private var __stepList                = ""
-  private var __txAnt                   = ""
-  private var __txAntList               = [String]()
-  private var __txEnabled               = false
-  private var __txOffsetFreq            : Float = 0.0
-  private var __wide                    = false
-  private var __wnbEnabled              = false
-  private var __wnbLevel                = 0
-  private var __xitEnabled              = false
-  private var __xitOffset               = 0
+
 }

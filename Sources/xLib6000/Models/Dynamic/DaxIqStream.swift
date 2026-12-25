@@ -27,22 +27,23 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   public let id           : DaxIqStreamId
 
   public var isStreaming  : Bool {
-    get { Api.objectQ.sync { _isStreaming } }
-    set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+    get { storage[\.isStreaming] }
+    set { storage.modify { $0.isStreaming = newValue } }
+  }
   public var delegate : StreamHandler? {
-    get { Api.objectQ.sync { _delegate } }
-    set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+    get { storage.withWriter { _delegate } }
+    set { storage.withWriter { _delegate = newValue } }
+  }
   @objc dynamic public var ip : String {
     get { _ip  }
-    set { if _ip != newValue { _ip = newValue }}}
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   @objc dynamic public  var rate        : Int {
     get { _rate }
     set {
-      if _rate != newValue {
-        if newValue == 24000 || newValue == 48000 || newValue == 96000 || newValue == 192000 {
-          _rate = newValue
-          _radio.sendCommand("stream set \(id.hex) daxiq_rate=\(_rate)")
-        }
+      guard [24000, 48000, 96000, 192000].contains(newValue) else { return }
+      storage.update(self, \.rate, \.rate, newValue) {
+        _radio.sendCommand("stream set \(id.hex) daxiq_rate=\(newValue)")
       }
     }
   }
@@ -50,29 +51,38 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   @objc dynamic public var clientHandle : Handle  { _clientHandle }
   @objc dynamic public var pan          : PanadapterStreamId { _pan }
   @objc dynamic public var isActive     : Bool    { _isActive  }
-  public private(set)  var rxLostPacketCount   = 0
+  public private(set) var rxLostPacketCount: Int {
+    get { receiveSequence.lost }
+    set { receiveSequence.lost = newValue }
+  }
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _channel : Int {
-    get { Api.objectQ.sync { __channel } }
-    set { if newValue != _channel { willChangeValue(for: \.channel) ; Api.objectQ.sync(flags: .barrier) { __channel = newValue } ; didChangeValue(for: \.channel)}}}
+    get { storage[\.channel] }
+    set { storage.update(self, \.channel, \.channel, newValue) }
+  }
   var _clientHandle : Handle {
-    get { Api.objectQ.sync { __clientHandle } }
-    set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   var _ip : String {
-    get { Api.objectQ.sync { __ip } }
-    set { if newValue != _ip { willChangeValue(for: \.ip) ; Api.objectQ.sync(flags: .barrier) { __ip = newValue } ; didChangeValue(for: \.ip)}}}
+    get { storage[\.ip] }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   var _pan : PanadapterStreamId {
-    get { Api.objectQ.sync { __pan } }
-    set { if newValue != _pan { willChangeValue(for: \.pan) ; Api.objectQ.sync(flags: .barrier) { __pan = newValue } ; didChangeValue(for: \.pan)}}}
+    get { storage[\.pan] }
+    set { storage.update(self, \.pan, \.pan, newValue) }
+  }
   var _rate : Int {
-    get { Api.objectQ.sync { __rate } }
-    set { if newValue != _rate { willChangeValue(for: \.rate) ; Api.objectQ.sync(flags: .barrier) { __rate = newValue } ; didChangeValue(for: \.rate)}}}
+    get { storage[\.rate] }
+    set { storage.update(self, \.rate, \.rate, newValue) }
+  }
   var _isActive : Bool {
-    get { Api.objectQ.sync { __isActive } }
-    set { if newValue != _isActive { willChangeValue(for: \.isActive) ; Api.objectQ.sync(flags: .barrier) { __isActive = newValue } ; didChangeValue(for: \.isActive)}}}
+    get { storage[\.isActive] }
+    set { storage.update(self, \.isActive, \.isActive, newValue) }
+  }
   
   enum Token: String {
     case channel              = "daxiq_channel"
@@ -86,14 +96,34 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
+
+  private struct Storage {
+    var initialized = false
+    var isStreaming = false
+    var channel = 0
+    var clientHandle: Handle = 0
+    var ip = ""
+    var isActive = false
+    var pan: PanadapterStreamId = 0
+    var rate = 0
+  }
+
+  private let storage = ModelStorage(Storage())
+  // Access non-Sendable references only through storage.withWriter.
+  private var _delegate: StreamHandler?
+  private let receiveSequence = ReceiveSequence()
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "channel", "clientHandle", "ip", "pan", "rate": return false
+    case "isActive": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
   
-  private var _initialized        = false
   private let _log                = LogProxy.sharedInstance.libMessage
   public  let _radio              : Radio
-  private var _rxPacketCount      = 0
-  private var _rxLostPacketCount  = 0
   private var _txSampleCount      = 0
-  private var _rxSequenceNumber   = -1
   
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
@@ -185,9 +215,7 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
       }
     }
     // is the Stream initialized?
-    if _initialized == false && _clientHandle != 0 {
-      // YES, the Radio (hardware) has acknowledged this Stream
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.clientHandle != 0 }) {
 
       // notify all observers
       _log("DaxIqStream, added: id = \(id.hex), channel = \(_channel)", .debug, #function, #file, #line)
@@ -227,55 +255,22 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   /// - Parameters:
   ///   - vita:       a Vita struct
   ///
-  func vitaProcessor(_ vita: Vita) {    
-    // is this the first packet?
-    if _rxSequenceNumber == -1 {
-      _rxSequenceNumber = vita.sequence
-      _rxPacketCount = 1
-      _rxLostPacketCount = 0
-    } else {
-      _rxPacketCount += 1
-    }
-
-    switch (_rxSequenceNumber, vita.sequence) {
-
-    case (let expected, let received) where received < expected:
-      // from a previous group, ignore it
+  func vitaProcessor(_ vita: Vita) {
+    let received = vita.sequence
+    switch receiveSequence.record(received) {
+    case .delayed(let expected):
       _log("DaxIqStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
       return
-      
-    case (let expected, let received) where received > expected:
-      _rxLostPacketCount += 1
-      
-      // from a later group, jump forward
-      let lossPercent = String(format: "%04.2f", (Float(_rxLostPacketCount)/Float(_rxPacketCount)) * 100.0 )
+    case .gap(let expected, let percent):
+      let lossPercent = String(format: "%04.2f", percent)
       _log("DaxIqStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
-
-      _rxSequenceNumber = received
-      fallthrough
-
-    default:
-      // received == expected
-      // calculate the next Sequence Number
-      _rxSequenceNumber = (_rxSequenceNumber + 1) % 16
-
-      // Pass the data frame to the Opus delegate
-      delegate?.streamHandler( IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: channel ))
+    case .accepted:
+      break
     }
+
+    // Pass the data frame to the Opus delegate
+    delegate?.streamHandler( IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: channel ))
   }
-
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _delegate       : StreamHandler? = nil
-  private var _isStreaming    = false
-
-  private var __channel       = 0
-  private var __clientHandle  : Handle = 0
-  private var __ip            = ""
-  private var __isActive      = false
-  private var __pan           : PanadapterStreamId = 0
-  private var __rate          = 0
 
 }
 

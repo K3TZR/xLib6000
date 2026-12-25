@@ -36,33 +36,41 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
   public let id : RemoteTxStreamId
 
   public var isStreaming : Bool {
-    get { Api.objectQ.sync { _isStreaming } }
-    set { Api.objectQ.sync(flags: .barrier) {_isStreaming = newValue }}}
+    get { storage[\.isStreaming] }
+    set { storage.modify { $0.isStreaming = newValue } }
+  }
   public var delegate : StreamHandler? {
-    get { Api.objectQ.sync { _delegate } }
-    set { Api.objectQ.sync(flags: .barrier) {_delegate = newValue }}}
+    get { storage.withWriter { _delegate } }
+    set { storage.withWriter { _delegate = newValue } }
+  }
   @objc dynamic public var clientHandle: Handle {
     get { _clientHandle  }
-    set { if _clientHandle != newValue { _clientHandle = newValue}}}
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   @objc dynamic public var compression: String {
     get { _compression  }
-    set { if _compression != newValue { _compression = newValue}}}
+    set { storage.update(self, \.compression, \.compression, newValue) }
+  }
   @objc dynamic public var ip: String {
     get { _ip  }
-    set { if _ip != newValue { _ip = newValue}}}
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _clientHandle : Handle {
-    get { Api.objectQ.sync { __clientHandle } }
-    set { if newValue != _clientHandle { willChangeValue(for: \.clientHandle) ; Api.objectQ.sync(flags: .barrier) { __clientHandle = newValue } ; didChangeValue(for: \.clientHandle)}}}
+    get { storage[\.clientHandle] }
+    set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
+  }
   var _compression : String {
-    get { Api.objectQ.sync { __compression } }
-    set { if newValue != _compression { willChangeValue(for: \.compression) ; Api.objectQ.sync(flags: .barrier) { __compression = newValue } ; didChangeValue(for: \.compression)}}}
+    get { storage[\.compression] }
+    set { storage.update(self, \.compression, \.compression, newValue) }
+  }
   var _ip : String {
-    get { Api.objectQ.sync { __ip } }
-    set { if newValue != _ip { willChangeValue(for: \.ip) ; Api.objectQ.sync(flags: .barrier) { __ip = newValue } ; didChangeValue(for: \.ip)}}}
+    get { storage[\.ip] }
+    set { storage.update(self, \.ip, \.ip, newValue) }
+  }
   
   enum Token : String {
     case clientHandle = "client_handle"
@@ -72,8 +80,27 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
 
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
+
+  private struct Storage {
+    var initialized = false
+    var isStreaming = false
+    var clientHandle: Handle = 0
+    var compression: String = RemoteRxAudioStream.Compression.none.rawValue
+    var ip = ""
+  }
+
+  private let storage = ModelStorage(Storage())
+  // Access non-Sendable references only through storage.withWriter.
+  private var _delegate: StreamHandler?
+  private let transmitLock = NSRecursiveLock()
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "clientHandle", "compression", "ip": return false
+    default: return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
   
-  private var _initialized      = false
   private let _log              = LogProxy.sharedInstance.libMessage
   private let _radio            : Radio
   private var _txSequenceNumber = 0
@@ -169,9 +196,7 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
      }
     }
     // the Radio (hardware) has acknowledged this Stream
-    if _initialized == false && _clientHandle != 0 {
-      // YES, the Radio (hardware) has acknowledged this Opus
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { $0.clientHandle != 0 }) {
 
       // notify all observers
       _log("RemoteTxAudioStream, added: id = \(id.hex), handle = \(clientHandle.hex)", .debug, #function, #file, #line)
@@ -200,6 +225,8 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
   /// - Returns:              success / failure
   ///
   public func sendTxAudio(buffer: [UInt8], samples: Int) {
+    transmitLock.lock()
+    defer { transmitLock.unlock() }
     
     guard _radio.interlock.state == "TRANSMITTING" else { return }
     
@@ -228,15 +255,6 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
       _log("RemoteTxAudioStream, compression != opus: frame ignored", .warning, #function, #file, #line)
     }
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var _delegate      : StreamHandler? = nil
-  private var _isStreaming   = false
 
-  private var __clientHandle : Handle = 0
-  private var __compression  : String = RemoteRxAudioStream.Compression.none.rawValue
-  private var __ip           = ""
 }
 

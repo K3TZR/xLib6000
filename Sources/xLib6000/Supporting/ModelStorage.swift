@@ -8,7 +8,7 @@ final class ModelStorage<State: Sendable>: Sendable {
     private let writer = NSRecursiveLock()
 
     /// Serialize a calculation that reads related properties before calling update.
-    func withWriter(_ body: () -> Void) {
+    func withWriter<Result>(_ body: () -> Result) -> Result {
         writer.withLock(body)
     }
 
