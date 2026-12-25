@@ -28,8 +28,8 @@ Flex Radios can have one of four different version groups:
 *  v3.x.x thru v3.2.14, the ***v3 API with MultiFlex*** <<-- CURRENTLY SUPPORTED
 *  greater than v3.2.14 - untested at this time
 
-##### Credits:
-[CocoaAsyncSocket](https://github.com/robbiehanson/CocoaAsyncSocket) is a package dependency in the xLib6000 target. It provides TCP and UDP connectivity.
+##### Networking
+xLib6000 uses Apple’s Network framework for TCP and TLS, and Darwin BSD sockets for UDP discovery and streaming. It has no external package dependencies.
 
 ##### Other software
 [![xSDR6000](https://img.shields.io/badge/K3TZR-xSDR6000-informational)]( https://github.com/K3TZR/xSDR6000) A SmartSDR-like client for the Mac.   
