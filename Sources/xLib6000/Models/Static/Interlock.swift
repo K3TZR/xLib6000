@@ -65,8 +65,6 @@ extension Interlock : Encodable {
   }
 }
 
-
-
 /// Interlock Class implementation
 ///
 ///      creates an Interlock instance to be used by a Client to support the
@@ -79,48 +77,103 @@ public final class Interlock : NSObject, StaticModel {
   // MARK: - Public properties
   
   @objc dynamic public var accTxEnabled: Bool {
-    get { _accTxEnabled }
-    set { if _accTxEnabled != newValue { _accTxEnabled = newValue ; interlockCmd( .accTxEnabled, newValue.asTF) }}}
+    get { storage[\.accTxEnabled] }
+    set {
+        storage.update(self, \.accTxEnabled, \.accTxEnabled, newValue) { interlockCmd(.accTxEnabled, newValue.asTF) }
+    }
+  }
+
   @objc dynamic public var accTxDelay: Int {
-    get { _accTxDelay }
-    set { if _accTxDelay != newValue { _accTxDelay = newValue ; interlockCmd( .accTxDelay, newValue) }}}
+    get { storage[\.accTxDelay] }
+    set {
+        storage.update(self, \.accTxDelay, \.accTxDelay, newValue) { interlockCmd(.accTxDelay, newValue) }
+    }
+  }
+
   @objc dynamic public var accTxReqEnabled: Bool {
-    get { _accTxReqEnabled }
-    set { if _accTxReqEnabled != newValue { _accTxReqEnabled = newValue ; interlockCmd( .accTxReqEnabled, newValue.as1or0) }}}
+    get { storage[\.accTxReqEnabled] }
+    set {
+        storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) { interlockCmd(.accTxReqEnabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var accTxReqPolarity: Bool {
-    get { _accTxReqPolarity }
-    set { if _accTxReqPolarity != newValue { _accTxReqPolarity = newValue ; interlockCmd( .accTxReqPolarity, newValue.as1or0) }}}
+    get { storage[\.accTxReqPolarity] }
+    set {
+        storage.update(self, \.accTxReqPolarity, \.accTxReqPolarity, newValue) { interlockCmd(.accTxReqPolarity, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var rcaTxReqEnabled: Bool {
-    get { _rcaTxReqEnabled}
-    set { if _rcaTxReqEnabled != newValue { _rcaTxReqEnabled = newValue ; interlockCmd( .rcaTxReqEnabled, newValue.asTF) }}}
+    get { storage[\.rcaTxReqEnabled] }
+    set {
+        storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) { interlockCmd(.rcaTxReqEnabled, newValue.asTF) }
+    }
+  }
+
   @objc dynamic public var rcaTxReqPolarity: Bool {
-    get { _rcaTxReqPolarity }
-    set { if _rcaTxReqPolarity != newValue { _rcaTxReqPolarity = newValue ; interlockCmd( .rcaTxReqPolarity, newValue.asTF) }}}
+    get { storage[\.rcaTxReqPolarity] }
+    set {
+        storage.update(self, \.rcaTxReqPolarity, \.rcaTxReqPolarity, newValue) { interlockCmd(.rcaTxReqPolarity, newValue.asTF) }
+    }
+  }
+
   @objc dynamic public var timeout: Int {
-    get { _timeout }
-    set { if _timeout != newValue { _timeout = newValue ; interlockCmd( .timeout, newValue) }}}
+    get { storage[\.timeout] }
+    set {
+        storage.update(self, \.timeout, \.timeout, newValue) { interlockCmd(.timeout, newValue) }
+    }
+  }
+
   @objc dynamic public var txDelay: Int {
-    get { _txDelay }
-    set { if _txDelay != newValue { _txDelay = newValue  ; interlockCmd( .txDelay, newValue) } } }
+    get { storage[\.txDelay] }
+    set {
+        storage.update(self, \.txDelay, \.txDelay, newValue) { interlockCmd(.txDelay, newValue) }
+    }
+  }
 
   @objc dynamic public var tx1Enabled: Bool {
-    get { _tx1Enabled }
-    set { if _tx1Enabled != newValue { _tx1Enabled = newValue ; interlockCmd( .tx1Enabled, newValue.asTF) }}}
+    get { storage[\.tx1Enabled] }
+    set {
+        storage.update(self, \.tx1Enabled, \.tx1Enabled, newValue) { interlockCmd(.tx1Enabled, newValue.asTF) }
+    }
+  }
+
   @objc dynamic public var tx1Delay: Int {
-    get { _tx1Delay }
-    set { if _tx1Delay != newValue { _tx1Delay = newValue  ; interlockCmd( .tx1Delay, newValue) }}}
+    get { storage[\.tx1Delay] }
+    set {
+        storage.update(self, \.tx1Delay, \.tx1Delay, newValue) { interlockCmd(.tx1Delay, newValue) }
+    }
+  }
+
   @objc dynamic public var tx2Enabled: Bool {
-    get { _tx2Enabled }
-    set { if _tx2Enabled != newValue { _tx2Enabled = newValue ; interlockCmd( .tx2Enabled, newValue.asTF) }}}
+    get { storage[\.tx2Enabled] }
+    set {
+        storage.update(self, \.tx2Enabled, \.tx2Enabled, newValue) { interlockCmd(.tx2Enabled, newValue.asTF) }
+    }
+  }
+
   @objc dynamic public var tx2Delay: Int {
-    get { _tx2Delay }
-    set { if _tx2Delay != newValue { _tx2Delay = newValue ; interlockCmd( .tx2Delay, newValue) }}}
+    get { storage[\.tx2Delay] }
+    set {
+        storage.update(self, \.tx2Delay, \.tx2Delay, newValue) { interlockCmd(.tx2Delay, newValue) }
+    }
+  }
+
   @objc dynamic public var tx3Enabled: Bool {
-    get { _tx3Enabled }
-    set { if _tx3Enabled != newValue { _tx3Enabled = newValue ; interlockCmd( .tx3Enabled, newValue.asTF) }}}
+    get { storage[\.tx3Enabled] }
+    set {
+        storage.update(self, \.tx3Enabled, \.tx3Enabled, newValue) { interlockCmd(.tx3Enabled, newValue.asTF) }
+    }
+  }
+
   @objc dynamic public var tx3Delay: Int {
-    get { _tx3Delay }
-    set { if _tx3Delay != newValue { _tx3Delay = newValue ; interlockCmd( .tx3Delay, newValue) }}}
+    get { storage[\.tx3Delay] }
+    set {
+        storage.update(self, \.tx3Delay, \.tx3Delay, newValue) { interlockCmd(.tx3Delay, newValue) }
+    }
+  }
+
   @objc dynamic public var amplifier      : String  { _amplifier }
   @objc dynamic public var reason         : String  { _reason }
   @objc dynamic public var source         : String  { _source }
@@ -132,65 +185,85 @@ public final class Interlock : NSObject, StaticModel {
   // MARK: - Internal properties
   
   var _accTxEnabled: Bool {
-    get { Api.objectQ.sync { __accTxEnabled } }
-    set { if newValue != _accTxEnabled { willChangeValue(for: \.accTxEnabled) ; Api.objectQ.sync(flags: .barrier) { __accTxEnabled = newValue } ; didChangeValue(for: \.accTxEnabled)}}}
+      get { storage[\.accTxEnabled] }
+      set { storage.update(self, \.accTxEnabled, \.accTxEnabled, newValue) }
+  }
   var _accTxDelay: Int {
-    get { Api.objectQ.sync { __accTxDelay } }
-    set { if newValue != _accTxDelay { willChangeValue(for: \.accTxDelay) ; Api.objectQ.sync(flags: .barrier) { __accTxDelay = newValue } ; didChangeValue(for: \.accTxDelay)}}}
+      get { storage[\.accTxDelay] }
+      set { storage.update(self, \.accTxDelay, \.accTxDelay, newValue) }
+  }
   var _accTxReqEnabled: Bool {
-    get { Api.objectQ.sync { __accTxReqEnabled } }
-    set { if newValue != _accTxReqEnabled { willChangeValue(for: \.accTxReqEnabled) ; Api.objectQ.sync(flags: .barrier) { __accTxReqEnabled = newValue } ; didChangeValue(for: \.accTxReqEnabled)}}}
+      get { storage[\.accTxReqEnabled] }
+      set { storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) }
+  }
   var _accTxReqPolarity: Bool {
-    get { Api.objectQ.sync { __accTxReqPolarity } }
-    set { if newValue != _accTxReqPolarity { willChangeValue(for: \.accTxReqPolarity) ; Api.objectQ.sync(flags: .barrier) { __accTxReqPolarity = newValue } ; didChangeValue(for: \.accTxReqPolarity)}}}
+      get { storage[\.accTxReqPolarity] }
+      set { storage.update(self, \.accTxReqPolarity, \.accTxReqPolarity, newValue) }
+  }
   var _amplifier: String {
-    get { Api.objectQ.sync { __amplifier } }
-    set { if newValue != _amplifier { willChangeValue(for: \.amplifier) ; Api.objectQ.sync(flags: .barrier) { __amplifier = newValue } ; didChangeValue(for: \.amplifier)}}}
+      get { storage[\.amplifier] }
+      set { storage.update(self, \.amplifier, \.amplifier, newValue) }
+  }
   var _rcaTxReqEnabled: Bool {
-    get { Api.objectQ.sync { __rcaTxReqEnabled } }
-    set { if newValue != _rcaTxReqEnabled { willChangeValue(for: \.rcaTxReqEnabled) ; Api.objectQ.sync(flags: .barrier) { __rcaTxReqEnabled = newValue } ; didChangeValue(for: \.rcaTxReqEnabled)}}}
+      get { storage[\.rcaTxReqEnabled] }
+      set { storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) }
+  }
   var _rcaTxReqPolarity: Bool {
-    get { Api.objectQ.sync { __rcaTxReqPolarity } }
-    set { if newValue != _rcaTxReqPolarity { willChangeValue(for: \.rcaTxReqPolarity) ; Api.objectQ.sync(flags: .barrier) { __rcaTxReqPolarity = newValue } ; didChangeValue(for: \.rcaTxReqPolarity)}}}
+      get { storage[\.rcaTxReqPolarity] }
+      set { storage.update(self, \.rcaTxReqPolarity, \.rcaTxReqPolarity, newValue) }
+  }
   var _reason: String {
-    get { Api.objectQ.sync { __reason } }
-    set { if newValue != _reason { willChangeValue(for: \.reason) ; Api.objectQ.sync(flags: .barrier) { __reason = newValue } ; didChangeValue(for: \.reason)}}}
+      get { storage[\.reason] }
+      set { storage.update(self, \.reason, \.reason, newValue) }
+  }
   var _source: String {
-    get { Api.objectQ.sync { __source } }
-    set { if newValue != _source { willChangeValue(for: \.source) ; Api.objectQ.sync(flags: .barrier) { __source = newValue } ; didChangeValue(for: \.source)}}}
+      get { storage[\.source] }
+      set { storage.update(self, \.source, \.source, newValue) }
+  }
   var _state: String {
-    get { Api.objectQ.sync { __state } }
-    set { if newValue != _state { willChangeValue(for: \.state) ; Api.objectQ.sync(flags: .barrier) { __state = newValue } ; didChangeValue(for: \.state)}}}
+      get { storage[\.state] }
+      set { storage.update(self, \.state, \.state, newValue) }
+  }
   var _timeout: Int {
-    get { Api.objectQ.sync { __timeout } }
-    set { if newValue != _timeout { willChangeValue(for: \.timeout) ; Api.objectQ.sync(flags: .barrier) { __timeout = newValue } ; didChangeValue(for: \.timeout)}}}
+      get { storage[\.timeout] }
+      set { storage.update(self, \.timeout, \.timeout, newValue) }
+  }
   var _txAllowed: Bool {
-    get { Api.objectQ.sync { __txAllowed } }
-    set { if newValue != _txAllowed { willChangeValue(for: \.txAllowed) ; Api.objectQ.sync(flags: .barrier) { __txAllowed = newValue } ; didChangeValue(for: \.txAllowed)}}}
+      get { storage[\.txAllowed] }
+      set { storage.update(self, \.txAllowed, \.txAllowed, newValue) }
+  }
   var _txClientHandle: Handle {
-    get { Api.objectQ.sync { __txClientHandle } }
-    set { if newValue != _txClientHandle { willChangeValue(for: \.txClientHandle) ; Api.objectQ.sync(flags: .barrier) { __txClientHandle = newValue } ; didChangeValue(for: \.txClientHandle)}}}
+      get { storage[\.txClientHandle] }
+      set { storage.update(self, \.txClientHandle, \.txClientHandle, newValue) }
+  }
   var _txDelay: Int {
-    get { Api.objectQ.sync { __txDelay } }
-    set { if newValue != _txDelay { willChangeValue(for: \.txDelay) ; Api.objectQ.sync(flags: .barrier) { __txDelay = newValue } ; didChangeValue(for: \.txDelay)}}}
+      get { storage[\.txDelay] }
+      set { storage.update(self, \.txDelay, \.txDelay, newValue) }
+  }
   var _tx1Delay: Int {
-    get { Api.objectQ.sync { __tx1Delay } }
-    set { if newValue != _tx1Delay { willChangeValue(for: \.tx1Delay) ; Api.objectQ.sync(flags: .barrier) { __tx1Delay = newValue } ; didChangeValue(for: \.tx1Delay)}}}
+      get { storage[\.tx1Delay] }
+      set { storage.update(self, \.tx1Delay, \.tx1Delay, newValue) }
+  }
   var _tx1Enabled: Bool {
-    get { Api.objectQ.sync { __tx1Enabled } }
-    set { if newValue != _tx1Enabled { willChangeValue(for: \.tx1Enabled) ; Api.objectQ.sync(flags: .barrier) { __tx1Enabled = newValue } ; didChangeValue(for: \.tx1Enabled)}}}
+      get { storage[\.tx1Enabled] }
+      set { storage.update(self, \.tx1Enabled, \.tx1Enabled, newValue) }
+  }
   var _tx2Delay: Int {
-    get { Api.objectQ.sync { __tx2Delay } }
-    set { if newValue != _tx2Delay { willChangeValue(for: \.tx2Delay) ; Api.objectQ.sync(flags: .barrier) { __tx2Delay = newValue } ; didChangeValue(for: \.tx2Delay)}}}
+      get { storage[\.tx2Delay] }
+      set { storage.update(self, \.tx2Delay, \.tx2Delay, newValue) }
+  }
   var _tx2Enabled: Bool {
-    get { Api.objectQ.sync { __tx2Enabled } }
-    set { if newValue != _tx2Enabled { willChangeValue(for: \.tx2Enabled) ; Api.objectQ.sync(flags: .barrier) { __tx2Enabled = newValue } ; didChangeValue(for: \.tx2Enabled)}}}
+      get { storage[\.tx2Enabled] }
+      set { storage.update(self, \.tx2Enabled, \.tx2Enabled, newValue) }
+  }
   var _tx3Delay: Int {
-    get { Api.objectQ.sync { __tx3Delay } }
-    set { if newValue != _tx3Delay { willChangeValue(for: \.tx3Delay) ; Api.objectQ.sync(flags: .barrier) { __tx3Delay = newValue } ; didChangeValue(for: \.tx3Delay)}}}
+      get { storage[\.tx3Delay] }
+      set { storage.update(self, \.tx3Delay, \.tx3Delay, newValue) }
+  }
   var _tx3Enabled: Bool {
-    get { Api.objectQ.sync { __tx3Enabled } }
-    set { if newValue != _tx3Enabled { willChangeValue(for: \.tx3Enabled) ; Api.objectQ.sync(flags: .barrier) { __tx3Enabled = newValue } ; didChangeValue(for: \.tx3Enabled)}}}
+      get { storage[\.tx3Enabled] }
+      set { storage.update(self, \.tx3Enabled, \.tx3Enabled, newValue) }
+  }
   
   enum Token: String {
     case accTxEnabled       = "acc_tx_enabled"
@@ -395,26 +468,47 @@ public final class Interlock : NSObject, StaticModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __accTxEnabled      = false
-  private var __accTxDelay        = 0
-  private var __accTxReqEnabled   = false
-  private var __accTxReqPolarity  = false
-  private var __amplifier         = ""
-  private var __rcaTxReqEnabled   = false
-  private var __rcaTxReqPolarity  = false
-  private var __reason            = ""
-  private var __source            = ""
-  private var __state             = ""
-  private var __timeout           = 0
-  private var __txAllowed         = false
-  private var __txClientHandle    : Handle = 0
-  private var __txDelay           = 0
-  private var __tx1Delay          = 0
-  private var __tx1Enabled        = false
-  private var __tx2Delay          = 0
-  private var __tx2Enabled        = false
-  private var __tx3Delay          = 0
-  private var __tx3Enabled        = false
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var accTxEnabled = false
+      var accTxDelay = 0
+      var accTxReqEnabled = false
+      var accTxReqPolarity = false
+      var amplifier = ""
+      var rcaTxReqEnabled = false
+      var rcaTxReqPolarity = false
+      var reason = ""
+      var source = ""
+      var state = ""
+      var timeout = 0
+      var txAllowed = false
+      var txClientHandle: Handle = 0
+      var txDelay = 0
+      var tx1Delay = 0
+      var tx1Enabled = false
+      var tx2Delay = 0
+      var tx2Enabled = false
+      var tx3Delay = 0
+      var tx3Enabled = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "accTxEnabled", "accTxDelay", "accTxReqEnabled", "accTxReqPolarity":
+          return false
+      case "amplifier", "rcaTxReqEnabled", "rcaTxReqPolarity", "reason":
+          return false
+      case "source", "state", "timeout", "txAllowed":
+          return false
+      case "txClientHandle", "txDelay", "tx1Delay", "tx1Enabled":
+          return false
+      case "tx2Delay", "tx2Enabled", "tx3Delay", "tx3Enabled":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

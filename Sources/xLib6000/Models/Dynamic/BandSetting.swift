@@ -25,74 +25,89 @@ public final class BandSetting  : NSObject, DynamicModel {
   public let id : BandId
   
   @objc dynamic public var accTxEnabled: Bool {
-    get { _accTxEnabled }
-    set { if _accTxEnabled != newValue { _accTxEnabled = newValue ; interlockSet( .accTxEnabled, newValue.as1or0)  } } }
+    get { storage[\.accTxEnabled] }
+    set {
+        storage.update(self, \.accTxEnabled, \.accTxEnabled, newValue) { interlockSet(.accTxEnabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var accTxReqEnabled: Bool {
-    get { _accTxReqEnabled }
-    set { if _accTxReqEnabled != newValue { _accTxReqEnabled = newValue ; interlockSet( .accTxReqEnabled, newValue.as1or0) } } }
+    get { storage[\.accTxReqEnabled] }
+    set {
+        storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) { interlockSet(.accTxReqEnabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var bandName: String {
-    get { _bandName }
-    set { if _bandName != newValue { _bandName = newValue } } }
+    get { storage[\.bandName] }
+    set {
+        storage.update(self, \.bandName, \.bandName, newValue)
+    }
+  }
+
   @objc dynamic public var hwAlcEnabled: Bool {
-    get { _hwAlcEnabled }
-    set { if _hwAlcEnabled != newValue { _hwAlcEnabled = newValue ; transmitSet( .hwAlcEnabled, newValue.as1or0)} } }
+    get { storage[\.hwAlcEnabled] }
+    set {
+        storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, newValue) { transmitSet(.hwAlcEnabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var inhibit: Bool {
-    get { _inhibit }
-    set { if _inhibit != newValue { _inhibit = newValue ; transmitSet( .inhibit, newValue.as1or0)  } } }
+    get { storage[\.inhibit] }
+    set {
+        storage.update(self, \.inhibit, \.inhibit, newValue) { transmitSet(.inhibit, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var rcaTxReqEnabled: Bool {
-    get {  _rcaTxReqEnabled }
-    set { if _rcaTxReqEnabled != newValue { _rcaTxReqEnabled = newValue ; interlockSet( .rcaTxReqEnabled, newValue.as1or0) } } }
+    get { storage[\.rcaTxReqEnabled] }
+    set {
+        storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) { interlockSet(.rcaTxReqEnabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var rfPower: Int {
-    get { return _rfPower }
-    set { if _rfPower != newValue { _rfPower = newValue ; transmitSet( .rfPower, newValue) } } }
+    get { storage[\.rfPower] }
+    set {
+        storage.update(self, \.rfPower, \.rfPower, newValue) { transmitSet(.rfPower, newValue) }
+    }
+  }
+
   @objc dynamic public var tunePower: Int {
-    get { return _tunePower }
-    set { if _tunePower != newValue { _tunePower = newValue ; transmitSet( .tunePower, newValue) } } }
+    get { storage[\.tunePower] }
+    set {
+        storage.update(self, \.tunePower, \.tunePower, newValue) { transmitSet(.tunePower, newValue) }
+    }
+  }
+
   @objc dynamic public var tx1Enabled: Bool {
-    get { return _tx1Enabled }
-    set { if _tx1Enabled != newValue { _tx1Enabled = newValue ; interlockSet( .tx1Enabled, newValue.as1or0)  } } }
+    get { storage[\.tx1Enabled] }
+    set {
+        storage.update(self, \.tx1Enabled, \.tx1Enabled, newValue) { interlockSet(.tx1Enabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var tx2Enabled: Bool {
-    get { return _tx2Enabled }
-    set { if _tx2Enabled != newValue { _tx2Enabled = newValue ; interlockSet( .tx2Enabled, newValue.as1or0)  } } }
+    get { storage[\.tx2Enabled] }
+    set {
+        storage.update(self, \.tx2Enabled, \.tx2Enabled, newValue) { interlockSet(.tx2Enabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var tx3Enabled: Bool {
-    get { return _tx3Enabled }
-    set { if _tx3Enabled != newValue { _tx3Enabled = newValue ; interlockSet( .tx3Enabled, newValue.as1or0) } } }
+    get { storage[\.tx3Enabled] }
+    set {
+        storage.update(self, \.tx3Enabled, \.tx3Enabled, newValue) { interlockSet(.tx3Enabled, newValue.as1or0) }
+    }
+  }
   
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
-  var _accTxEnabled: Bool {
-    get { Api.objectQ.sync { __accTxEnabled } }
-    set { if newValue != _accTxEnabled { willChangeValue(for: \.accTxEnabled) ; Api.objectQ.sync(flags: .barrier) { __accTxEnabled = newValue } ; didChangeValue(for: \.accTxEnabled)}}}
-  var _accTxReqEnabled: Bool {
-    get { Api.objectQ.sync { __accTxReqEnabled } }
-    set { if newValue != _accTxReqEnabled { willChangeValue(for: \.accTxReqEnabled) ; Api.objectQ.sync(flags: .barrier) { __accTxReqEnabled = newValue } ; didChangeValue(for: \.accTxReqEnabled)}}}
   var _bandName: String {
-    get { Api.objectQ.sync { __bandName } }
-    set { if newValue != _bandName { willChangeValue(for: \.bandName) ; Api.objectQ.sync(flags: .barrier) { __bandName = newValue } ; didChangeValue(for: \.bandName)}}}
-  var _hwAlcEnabled: Bool {
-    get { Api.objectQ.sync { __hwAlcEnabled } }
-    set { if newValue != _hwAlcEnabled { willChangeValue(for: \.hwAlcEnabled) ; Api.objectQ.sync(flags: .barrier) { __hwAlcEnabled = newValue } ; didChangeValue(for: \.hwAlcEnabled)}}}
-  var _inhibit: Bool {
-    get { Api.objectQ.sync { __inhibit } }
-    set { if newValue != _inhibit { willChangeValue(for: \.inhibit) ; Api.objectQ.sync(flags: .barrier) { __inhibit = newValue } ; didChangeValue(for: \.inhibit)}}}
-  var _rcaTxReqEnabled: Bool {
-    get { Api.objectQ.sync { __rcaTxReqEnabled } }
-    set { if newValue != _rcaTxReqEnabled { willChangeValue(for: \.rcaTxReqEnabled) ; Api.objectQ.sync(flags: .barrier) { __rcaTxReqEnabled = newValue } ; didChangeValue(for: \.rcaTxReqEnabled)}}}
-  var _rfPower: Int {
-    get { Api.objectQ.sync { __rfPower } }
-    set { if newValue != _rfPower { willChangeValue(for: \.rfPower) ; Api.objectQ.sync(flags: .barrier) { __rfPower = newValue } ; didChangeValue(for: \.rfPower)}}}
-  var _tunePower: Int {
-    get { Api.objectQ.sync { __tunePower } }set { if newValue != _tunePower { willChangeValue(for: \.tunePower) ; Api.objectQ.sync(flags: .barrier) { __tunePower = newValue } ; didChangeValue(for: \.tunePower)}}}
-  var _tx1Enabled: Bool {
-    get { Api.objectQ.sync { __tx1Enabled } }
-    set { if newValue != _tx1Enabled { willChangeValue(for: \.tx1Enabled) ; Api.objectQ.sync(flags: .barrier) { __tx1Enabled = newValue } ; didChangeValue(for: \.tx1Enabled)}}}
-  var _tx2Enabled: Bool {
-    get { Api.objectQ.sync { __tx2Enabled } }
-    set { if newValue != _tx2Enabled { willChangeValue(for: \.tx2Enabled) ; Api.objectQ.sync(flags: .barrier) { __tx2Enabled = newValue } ; didChangeValue(for: \.tx2Enabled)}}}
-  var _tx3Enabled: Bool {
-    get { Api.objectQ.sync { __tx3Enabled } }
-    set { if newValue != _tx3Enabled { willChangeValue(for: \.tx3Enabled) ; Api.objectQ.sync(flags: .barrier) { __tx3Enabled = newValue } ; didChangeValue(for: \.tx3Enabled)}}}
+      get { storage[\.bandName] }
+      set { storage.update(self, \.bandName, \.bandName, newValue) }
+  }
   
   enum Token : String {
     case accTxEnabled             = "acc_tx_enabled"
@@ -112,10 +127,8 @@ public final class BandSetting  : NSObject, DynamicModel {
   // MARK: - Private properties
   
   private let _api                          = Api.sharedInstance
-  private var _initialized                  = false
   private let _log                          = LogProxy.sharedInstance.libMessage
   private let _radio                        : Radio
-
 
   // ------------------------------------------------------------------------------
   // MARK: - Protocol class methods
@@ -200,23 +213,21 @@ public final class BandSetting  : NSObject, DynamicModel {
       // Known keys, in alphabetical order
       switch token {
 
-        case .accTxEnabled:     _accTxEnabled = property.value.bValue
-        case .accTxReqEnabled:  _accTxReqEnabled = property.value.bValue
+        case .accTxEnabled:     storage.update(self, \.accTxEnabled, \.accTxEnabled, property.value.bValue)
+        case .accTxReqEnabled:  storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, property.value.bValue)
         case .bandName:         _bandName = property.value
-        case .hwAlcEnabled:     _hwAlcEnabled = property.value.bValue
-        case .inhibit:          _inhibit = property.value.bValue
-        case .rcaTxReqEnabled:  _rcaTxReqEnabled = property.value.bValue
-        case .rfPower:          _rfPower = property.value.iValue
-        case .tunePower:        _tunePower = property.value.iValue
-        case .tx1Enabled:       _tx1Enabled = property.value.bValue
-        case .tx2Enabled:       _tx2Enabled = property.value.bValue
-        case .tx3Enabled:       _tx3Enabled = property.value.bValue
+        case .hwAlcEnabled:     storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, property.value.bValue)
+        case .inhibit:          storage.update(self, \.inhibit, \.inhibit, property.value.bValue)
+        case .rcaTxReqEnabled:  storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, property.value.bValue)
+        case .rfPower:          storage.update(self, \.rfPower, \.rfPower, property.value.iValue)
+        case .tunePower:        storage.update(self, \.tunePower, \.tunePower, property.value.iValue)
+        case .tx1Enabled:       storage.update(self, \.tx1Enabled, \.tx1Enabled, property.value.bValue)
+        case .tx2Enabled:       storage.update(self, \.tx2Enabled, \.tx2Enabled, property.value.bValue)
+        case .tx3Enabled:       storage.update(self, \.tx3Enabled, \.tx3Enabled, property.value.bValue)
       }
     }
     // is the BandSetting initialized?
-    if _initialized == false {
-      // YES, the Radio (hardware) has acknowledged this BandSetting
-      _initialized = true
+    if storage.markInitialized(\.initialized) {
 
       // notify all observers
       _log("BandSetting, added: id = \(id), bandName = \(_bandName)", .debug, #function, #file, #line)
@@ -261,17 +272,35 @@ public final class BandSetting  : NSObject, DynamicModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __accTxEnabled                = false
-  private var __accTxReqEnabled             = false
-  private var __bandName                    = ""
-  private var __hwAlcEnabled                = false
-  private var __inhibit                     = false
-  private var __rcaTxReqEnabled             = false
-  private var __rfPower                     = 0
-  private var __tunePower                   = 0
-  private var __tx1Enabled                  = false
-  private var __tx2Enabled                  = false
-  private var __tx3Enabled                  = false
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var accTxEnabled = false
+      var accTxReqEnabled = false
+      var bandName = ""
+      var hwAlcEnabled = false
+      var inhibit = false
+      var rcaTxReqEnabled = false
+      var rfPower = 0
+      var tunePower = 0
+      var tx1Enabled = false
+      var tx2Enabled = false
+      var tx3Enabled = false
+      var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "accTxEnabled", "accTxReqEnabled", "bandName", "hwAlcEnabled":
+          return false
+      case "inhibit", "rcaTxReqEnabled", "rfPower", "tunePower":
+          return false
+      case "tx1Enabled", "tx2Enabled", "tx3Enabled":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

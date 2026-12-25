@@ -26,48 +26,48 @@ public final class Amplifier  : NSObject, DynamicModel {
   public let id               : AmplifierId
 
   @objc dynamic public var ant: String {
-    get { _ant }
-    set { if _ant != newValue { _ant = newValue ; amplifierCmd(.ant, newValue) }}}
-  @objc dynamic public var handle: Handle { _handle }
+    get { storage[\.ant] }
+    set { update(\.ant, \.ant, newValue, command: .ant) }
+  }
+
+  @objc dynamic public var handle: Handle {
+    storage[\.handle]
+  }
+
   @objc dynamic public var ip: String {
-    get { _ip }
-    set { if _ip != newValue { _ip = newValue ; amplifierCmd(.ip, newValue) }}}
+    get { storage[\.ip] }
+    set { update(\.ip, \.ip, newValue, command: .ip) }
+  }
+
   @objc dynamic public var model: String {
-    get { _model }
-    set { if _model != newValue { _model = newValue ; amplifierCmd(.model, newValue) }}}
+    get { storage[\.model] }
+    set { update(\.model, \.model, newValue, command: .model) }
+  }
+
   @objc dynamic public var port: Int {
-    get { _port }
-    set { if _port != newValue { _port = newValue ; amplifierCmd( .port, newValue) }}}
+    get { storage[\.port] }
+    set { update(\.port, \.port, newValue, command: .port) }
+  }
+
   @objc dynamic public var serialNumber: String {
-    get { _serialNumber }
-    set { if _serialNumber != newValue { _serialNumber = newValue ; amplifierCmd( .serialNumber, newValue) } } }
-  @objc dynamic public var state: String { _state }
+    get { storage[\.serialNumber] }
+    set { update(\.serialNumber, \.serialNumber, newValue, command: .serialNumber) }
+  }
 
-  // ----------------------------------------------------------------------------
-  // MARK: - Internal properties
+  @objc dynamic public var state: String {
+    storage[\.state]
+  }
 
-  var _ant : String {
-    get { Api.objectQ.sync { __ant } }
-    set { if newValue != _ant { willChangeValue(for: \.ant) ; Api.objectQ.sync(flags: .barrier) { __ant = newValue } ; didChangeValue(for: \.ant)}}}
-  var _handle : Handle {
-    get { Api.objectQ.sync { __handle } }
-    set { if newValue != _handle { willChangeValue(for: \.handle) ; Api.objectQ.sync(flags: .barrier) { __handle = newValue } ; didChangeValue(for: \.handle)}}}
-  var _ip : String {
-    get { Api.objectQ.sync { __ip } }
-    set { if newValue != _ip { willChangeValue(for: \.ip) ; Api.objectQ.sync(flags: .barrier) { __ip = newValue } ; didChangeValue(for: \.ip)}}}
-  var _model : String {
-    get { Api.objectQ.sync { __model } }
-    set { if newValue != _model { willChangeValue(for: \.model) ; Api.objectQ.sync(flags: .barrier) { __model = newValue } ; didChangeValue(for: \.model)}}}
-  var _port : Int {
-    get { Api.objectQ.sync { __port } }
-    set { if newValue != _port { willChangeValue(for: \.port) ; Api.objectQ.sync(flags: .barrier) { __port = newValue } ; didChangeValue(for: \.port)}}}
-  var _serialNumber : String {
-    get { Api.objectQ.sync { __serialNumber } }
-    set { if newValue != _serialNumber { willChangeValue(for: \.serialNumber) ; Api.objectQ.sync(flags: .barrier) { __serialNumber = newValue } ; didChangeValue(for: \.serialNumber)}}}
-  var _state : String {
-    get { Api.objectQ.sync { __state } }
-    set { if newValue != _state { willChangeValue(for: \.state) ; Api.objectQ.sync(flags: .barrier) { __state = newValue } ; didChangeValue(for: \.state)}}}
-  
+  // Both radio and client changes use the same manual KVO notifications.
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    switch key {
+    case "ant", "handle", "ip", "model", "port", "serialNumber", "state":
+      return false
+    default:
+      return super.automaticallyNotifiesObservers(forKey: key)
+    }
+  }
+
   enum Token : String {
     case ant
     case handle
@@ -92,10 +92,23 @@ public final class Amplifier  : NSObject, DynamicModel {
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
-  private var _antennaDict  = [String:String]()
-  private var _initialized  = false
+  private struct Storage {
+    var ant = "" {
+      didSet { antennaDict = Amplifier.parseAntennaSettings(ant) }
+    }
+    var antennaDict = [String: String]()
+    var handle: Handle = 0
+    var ip = ""
+    var model = ""
+    var port = 0
+    var serialNumber = ""
+    var state = ""
+    var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
   private let _log          = LogProxy.sharedInstance.libMessage
-  private let _radio        : Radio
+  private let sendCommand: (String, ReplyHandler?) -> Void
   
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
@@ -151,8 +164,14 @@ public final class Amplifier  : NSObject, DynamicModel {
   ///   - radio:        the Radio instance
   ///   - id:           an Amplifier Id
   ///
-  public init(radio: Radio, id: AmplifierId) {
-    _radio = radio
+  public convenience init(radio: Radio, id: AmplifierId) {
+    self.init(id: id) { command, callback in
+      radio.sendCommand(command, replyTo: callback)
+    }
+  }
+
+  init(id: AmplifierId, sendCommand: @escaping (String, ReplyHandler?) -> Void) {
+    self.sendCommand = sendCommand
     self.id = id
     super.init()
   }
@@ -167,6 +186,10 @@ public final class Amplifier  : NSObject, DynamicModel {
   /// - Parameter properties:       a KeyValuesArray
   ///
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
+    applyStatus(properties)
+  }
+
+  func applyStatus(_ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
       // check for unknown Keys
@@ -177,24 +200,24 @@ public final class Amplifier  : NSObject, DynamicModel {
       }
       // Known keys, in alphabetical order
       switch token {
-        
-      case .ant:          _ant = property.value                 ; _antennaDict = parseAntennaSettings( _ant)
-      case .handle:       _handle = property.value.handle ?? 0
-      case .ip:           _ip = property.value
-      case .model:        _model = property.value
-      case .port:         _port = property.value.iValue
-      case .serialNumber: _serialNumber = property.value
-      case .state:        _state = property.value
+      case .ant: update(\.ant, \.ant, property.value)
+      case .handle: update(\.handle, \.handle, property.value.handle ?? 0)
+      case .ip: update(\.ip, \.ip, property.value)
+      case .model: update(\.model, \.model, property.value)
+      case .port: update(\.port, \.port, property.value.iValue)
+      case .serialNumber: update(\.serialNumber, \.serialNumber, property.value)
+      case .state: update(\.state, \.state, property.value)
       }
     }
-    // is the Amplifier initialized?
-    if !_initialized && _ip != "" && _port != 0 {
-      // YES, the Radio (hardware) has acknowledged this Amplifier
-      _initialized = true
-                  
-      // notify all observers
-      _log("Amplifier, added: id = \(id.hex), model = \(_model)", .debug, #function, #file, #line)
-      NC.post(.amplifierHasBeenAdded, object: self as Any?)
+
+    let addedModel = storage.modify { values -> String? in
+      guard !values.initialized, !values.ip.isEmpty, values.port != 0 else { return nil }
+      values.initialized = true
+      return values.model
+    }
+    if let addedModel {
+      _log("Amplifier, added: id = \(id.hex), model = \(addedModel)", .debug, #function, #file, #line)
+      NC.post(.amplifierHasBeenAdded, object: self)
     }
   }
   /// Remove this Amplifier record
@@ -206,7 +229,7 @@ public final class Amplifier  : NSObject, DynamicModel {
     // TODO: DOES NOT WORK
     
     // tell the Radio to remove the Amplifier
-    _radio.sendCommand("amplifier remove " + "\(id.hex)", replyTo: callback)
+    sendCommand("amplifier remove \(id.hex)", callback)
     
     // notify all observers
 //    NC.post(.amplifierWillBeRemoved, object: self as Any?)
@@ -216,7 +239,7 @@ public final class Amplifier  : NSObject, DynamicModel {
   /// - Parameter antenna: a radio antenna port name
   ///
   public func outputConfiguredForAntenna(_ antenna: String) -> String? {
-    return _antennaDict[antenna]
+    storage[\.antennaDict][antenna]
   }
 
   /// Change the Amplifier Mode
@@ -232,10 +255,22 @@ public final class Amplifier  : NSObject, DynamicModel {
   // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
+
+  private func update<Value: Equatable & Sendable>(
+    _ field: WritableKeyPath<Storage, Value>,
+    _ property: KeyPath<Amplifier, Value>,
+    _ value: Value,
+    command: Token? = nil
+  ) {
+    storage.update(self, field, property, value) {
+      if let command { amplifierCmd(command, value) }
+    }
+  }
+
   /// Parse a list of antenna pairs
   /// - Parameter settings:     the list
   ///
-  private func parseAntennaSettings(_ settings: String) -> [String:String] {
+  private static func parseAntennaSettings(_ settings: String) -> [String:String] {
     var antDict = [String:String]()
     
     // pairs are comma delimited
@@ -256,18 +291,7 @@ public final class Amplifier  : NSObject, DynamicModel {
   ///   - value:      the new value
   ///
   private func amplifierCmd(_ token: Token, _ value: Any) {
-    _radio.sendCommand("amplifier set " + "\(id.hex) " + token.rawValue + "=\(value)")
+    sendCommand("amplifier set \(id.hex) \(token.rawValue)=\(value)", nil)
   }
-  
-  // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __ant           = ""
-  private var __handle        : Handle = 0
-  private var __ip            = ""
-  private var __model         = ""
-  private var __port          = 0
-  private var __serialNumber  = ""
-  private var __state         = ""
 }
 

@@ -33,8 +33,12 @@ public final class Profile                  : NSObject, StaticModel {
   public let id                             : ProfileId
 
   @objc dynamic public var selection: ProfileName {
-    get { _selection }
-    set { if _selection != newValue { _selection = newValue ; profileCmd(newValue) }}}
+    get { storage[\.selection] }
+    set {
+        storage.update(self, \.selection, \.selection, newValue) { profileCmd(newValue) }
+    }
+  }
+
   @objc dynamic public var list: [ProfileName] { _list }
 
   public enum Group : String {
@@ -50,19 +54,16 @@ public final class Profile                  : NSObject, StaticModel {
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
-  var _list : [ProfileName] {
-    get { Api.objectQ.sync { __list } }
-    set { if newValue != _list { willChangeValue(for: \.list) ; Api.objectQ.sync(flags: .barrier) { __list = newValue } ; didChangeValue(for: \.list)}}}
-  var _selection : ProfileId {
-    get { Api.objectQ.sync { __selection } }
-    set { if newValue != _selection { willChangeValue(for: \.selection) ; Api.objectQ.sync(flags: .barrier) { __selection = newValue } ; didChangeValue(for: \.selection)}}}
+  var _list: [ProfileName] {
+      get { storage[\.list] }
+      set { storage.update(self, \.list, \.list, newValue) }
+  }
 
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
-  private var _initialized                  = false
   private let _log                          = LogProxy.sharedInstance.libMessage
-  private var _radio                        : Radio
+  private let _radio                        : Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
@@ -150,13 +151,11 @@ public final class Profile                  : NSObject, StaticModel {
     
     switch token {
     case .list:         let temp = Array(properties[1].key.valuesArray( delimiter: "^" )) ; _list = (temp.last == "" ? Array(temp.dropLast()) : temp)
-    case .selection:    _selection = (properties.count > 1 ? properties[1].key : "")
+    case .selection:    storage.update(self, \.selection, \.selection, (properties.count > 1 ? properties[1].key : ""))
       
     }
     // is the Profile initialized?
-    if !_initialized && _list.count > 0 {
-      // YES, the Radio (hardware) has acknowledged this Profile
-      _initialized = true
+    if storage.markInitialized(\.initialized, when: { !$0.list.isEmpty }) {
 
       // notify all observers
       _log("Profile, added: id = \(id)", .debug, #function, #file, #line)
@@ -201,8 +200,22 @@ public final class Profile                  : NSObject, StaticModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __list           = [ProfileName]()
-  private var __selection      : ProfileId = ""
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var list = [ProfileName]()
+      var selection: ProfileId = ""
+      var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "list", "selection":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

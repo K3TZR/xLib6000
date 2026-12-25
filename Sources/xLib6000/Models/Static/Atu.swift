@@ -33,8 +33,12 @@ public final class Atu : NSObject, StaticModel {
     }
     
     @objc dynamic public var memoriesEnabled: Bool {
-        get {  return _memoriesEnabled }
-        set { if _memoriesEnabled != newValue { _memoriesEnabled = newValue ; memories( _memoriesEnabled) }}}
+        get { storage[\.memoriesEnabled] }
+        set {
+            storage.update(self, \.memoriesEnabled, \.memoriesEnabled, newValue) { memories(newValue) }
+        }
+    }
+
     @objc dynamic public var status: String {
         var value = ""
         guard let token = Status(rawValue: _status) else { return "Unknown" }
@@ -51,24 +55,16 @@ public final class Atu : NSObject, StaticModel {
         }
         return value }
     
-    @objc dynamic public var enabled            : Bool { _enabled }
-    @objc dynamic public var usingMemory        : Bool { _usingMemory }
+    @objc dynamic public var enabled            : Bool { storage[\.enabled] }
+    @objc dynamic public var usingMemory        : Bool { storage[\.usingMemory] }
 
     // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
-    var _enabled : Bool {
-        get { Api.objectQ.sync { __enabled } }
-        set { if newValue != _enabled { willChangeValue(for: \.enabled) ; Api.objectQ.sync(flags: .barrier) { __enabled = newValue } ; didChangeValue(for: \.enabled)}}}
-    var _memoriesEnabled : Bool {
-        get { Api.objectQ.sync { __memoriesEnabled } }
-        set { if newValue != _memoriesEnabled { willChangeValue(for: \.memoriesEnabled) ; Api.objectQ.sync(flags: .barrier) { __memoriesEnabled = newValue } ; didChangeValue(for: \.memoriesEnabled)}}}
-    var _status : String {
-        get { Api.objectQ.sync { __status } }
-        set { if newValue != _status { willChangeValue(for: \.status) ; Api.objectQ.sync(flags: .barrier) { __status = newValue } ; didChangeValue(for: \.status)}}}
-    var _usingMemory: Bool {
-        get { Api.objectQ.sync { __usingMemory } }
-        set { if newValue != _usingMemory { willChangeValue(for: \.usingMemory) ; Api.objectQ.sync(flags: .barrier) { __usingMemory = newValue } ; didChangeValue(for: \.usingMemory)}}}
+    var _status: String {
+        get { storage[\.status] }
+        set { storage.update(self, \.status, \.status, newValue) }
+    }
     
     enum Token: String {
         case status
@@ -118,10 +114,10 @@ public final class Atu : NSObject, StaticModel {
             // Known tokens, in alphabetical order
             switch token {
             
-            case .enabled:          _enabled = property.value.bValue
-            case .memoriesEnabled:  _memoriesEnabled = property.value.bValue
+            case .enabled:          storage.update(self, \.enabled, \.enabled, property.value.bValue)
+            case .memoriesEnabled:  storage.update(self, \.memoriesEnabled, \.memoriesEnabled, property.value.bValue)
             case .status:           _status = property.value
-            case .usingMemory:      _usingMemory = property.value.bValue
+            case .usingMemory:      storage.update(self, \.usingMemory, \.usingMemory, property.value.bValue)
             }
         }
     }
@@ -170,10 +166,23 @@ public final class Atu : NSObject, StaticModel {
     }
     
     // ----------------------------------------------------------------------------
-    // *** Backing properties (Do NOT use) ***
-    
-    private var __enabled           = false
-    private var __memoriesEnabled   = false
-    private var __status            = Status.none.rawValue
-    private var __usingMemory       = false
+    // MARK: - Synchronized storage
+
+    private struct Storage {
+        var enabled = false
+        var memoriesEnabled = false
+        var status = Status.none.rawValue
+        var usingMemory = false
+    }
+
+    private let storage = ModelStorage(Storage())
+
+    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+        switch key {
+        case "enabled", "memoriesEnabled", "status", "usingMemory":
+            return false
+        default:
+            return super.automaticallyNotifiesObservers(forKey: key)
+        }
+    }
 }

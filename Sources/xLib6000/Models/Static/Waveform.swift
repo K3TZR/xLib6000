@@ -19,14 +19,10 @@ public final class Waveform : NSObject, StaticModel {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
-  @objc dynamic public var waveformList: String { _waveformList }
+  @objc dynamic public var waveformList: String { storage[\.waveformList] }
 
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _waveformList : String {
-    get { Api.objectQ.sync { __waveformList } }
-    set { if newValue != _waveformList { willChangeValue(for: \.waveformList) ; Api.objectQ.sync(flags: .barrier) { __waveformList = newValue } ; didChangeValue(for: \.waveformList)}}}
 
   enum Token: String {
     case waveformList = "installed_list"
@@ -36,7 +32,7 @@ public final class Waveform : NSObject, StaticModel {
   // MARK: - Private properties
   
   private let _log           = LogProxy.sharedInstance.libMessage
-  private var _radio         : Radio
+  private let _radio         : Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
@@ -73,13 +69,26 @@ public final class Waveform : NSObject, StaticModel {
       // Known tokens, in alphabetical order
       switch token {
         
-      case .waveformList: _waveformList = property.value
+      case .waveformList: storage.update(self, \.waveformList, \.waveformList, property.value)
       }
     }
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __waveformList = ""
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var waveformList = ""
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "waveformList":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

@@ -19,35 +19,53 @@ public final class Cwx : NSObject, StaticModel {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
-  public var charSentEventHandler           : ((_ index: Int) -> Void)?
-  public var eraseSentEventHandler          : ((_ start: Int, _ stop: Int) -> Void)?
-  public var messageQueuedEventHandler      : ((_ sequence: Int, _ bufferIndex: Int) -> Void)?
+  // Keep the existing non-Sendable callback API. Copy handlers under the lock and invoke outside it.
+  private let handlerLock = NSLock()
+  private var charSent: ((Int) -> Void)?
+  private var eraseSent: ((Int, Int) -> Void)?
+  private var messageQueued: ((Int, Int) -> Void)?
+
+  public var charSentEventHandler: ((_ index: Int) -> Void)? {
+    get { handlerLock.withLock { charSent } }
+    set { handlerLock.withLock { charSent = newValue } }
+  }
+
+  public var eraseSentEventHandler: ((_ start: Int, _ stop: Int) -> Void)? {
+    get { handlerLock.withLock { eraseSent } }
+    set { handlerLock.withLock { eraseSent = newValue } }
+  }
+
+  public var messageQueuedEventHandler: ((_ sequence: Int, _ bufferIndex: Int) -> Void)? {
+    get { handlerLock.withLock { messageQueued } }
+    set { handlerLock.withLock { messageQueued = newValue } }
+  }
 
   @objc dynamic public var breakInDelay: Int {
-    get { _breakInDelay }
-    set { if _breakInDelay != newValue { let value = newValue ;  _breakInDelay = value ; cwxCmd( "delay", value) }}}
+    get { storage[\.breakInDelay] }
+    set {
+        storage.update(self, \.breakInDelay, \.breakInDelay, newValue) { cwxCmd("delay", newValue) }
+    }
+  }
+
   @objc dynamic public var qskEnabled: Bool {
-    get { _qskEnabled }
-    set { if _qskEnabled != newValue { _qskEnabled = newValue ; cwxCmd( .qskEnabled, newValue.as1or0) }}}
+    get { storage[\.qskEnabled] }
+    set {
+        storage.update(self, \.qskEnabled, \.qskEnabled, newValue) { cwxCmd(.qskEnabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var wpm: Int {
-    get { _wpm }
-    set { if _wpm != newValue { let value = newValue ; if _wpm != value  { _wpm = value ; cwxCmd( .wpm, value) } } } }
+    get { storage[\.wpm] }
+    set {
+        storage.update(self, \.wpm, \.wpm, newValue) { cwxCmd(.wpm, newValue) }
+    }
+  }
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _breakInDelay : Int {
-    get { Api.objectQ.sync { __breakInDelay } }
-    set { if newValue != _breakInDelay { willChangeValue(for: \.breakInDelay) ; Api.objectQ.sync(flags: .barrier) { __breakInDelay = newValue } ; didChangeValue(for: \.breakInDelay)}}}
-  var _qskEnabled : Bool {
-    get { Api.objectQ.sync { __qskEnabled } }
-    set { if newValue != _qskEnabled { willChangeValue(for: \.qskEnabled) ; Api.objectQ.sync(flags: .barrier) { __qskEnabled = newValue } ; didChangeValue(for: \.qskEnabled)}}}
-  var _wpm : Int {
-    get { Api.objectQ.sync { __wpm } }
-    set { if newValue != _wpm { willChangeValue(for: \.wpm) ; Api.objectQ.sync(flags: .barrier) { __wpm = newValue } ; didChangeValue(for: \.wpm)}}}
 
-  internal var macros                       : [String]
-  internal let kMaxNumberOfMacros           = 12
+  private static let macroCount = 12
+  internal var kMaxNumberOfMacros: Int { Self.macroCount }
 
   internal enum Token : String {
     case breakInDelay   = "break_in_delay"
@@ -73,7 +91,6 @@ public final class Cwx : NSObject, StaticModel {
   ///
   init(radio: Radio) {
     _radio = radio
-    macros = [String](repeating: "", count: kMaxNumberOfMacros)
     
     super.init()
   }
@@ -95,7 +112,7 @@ public final class Cwx : NSObject, StaticModel {
   public func getMacro(index: Int, macro: inout String) -> Bool {
     if index < 0 || index > kMaxNumberOfMacros - 1 { return false }
     
-    macro = macros[index]
+    macro = storage[\.macros][index]
     return true
   }
   
@@ -174,7 +191,7 @@ public final class Cwx : NSObject, StaticModel {
         if index < 1 || index > kMaxNumberOfMacros { continue }
         
         // update the macro after "unFixing" the string
-        macros[index - 1] = property.value.unfix()
+        storage.modify { $0.macros[index - 1] = property.value.unfix() }
         
       } else {
         // Check for Unknown Keys
@@ -195,9 +212,9 @@ public final class Cwx : NSObject, StaticModel {
             // inform the Event Handler (if any)
             eraseSentEventHandler?(start, stop)
           }
-        case .breakInDelay: _breakInDelay = property.value.iValue
-        case .qskEnabled:   _qskEnabled = property.value.bValue
-        case .wpm:          _wpm = property.value.iValue          
+        case .breakInDelay: storage.update(self, \.breakInDelay, \.breakInDelay, property.value.iValue)
+        case .qskEnabled:   storage.update(self, \.qskEnabled, \.qskEnabled, property.value.bValue)
+        case .wpm:          storage.update(self, \.wpm, \.wpm, property.value.iValue)
 
         case .sent:         charSentEventHandler?(property.value.iValue)
         }
@@ -257,7 +274,7 @@ public final class Cwx : NSObject, StaticModel {
   public func saveMacro(index: Int, msg: String) -> Bool {
     if index < 0 || index > kMaxNumberOfMacros - 1 { return false }
     
-    macros[index] = msg
+    storage.modify { $0.macros[index] = msg }
     _radio.sendCommand("cwx macro " + "save \(index+1)" + " \"" + msg + "\"")
     
     return true
@@ -319,9 +336,23 @@ public final class Cwx : NSObject, StaticModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __breakInDelay = 0
-  private var __qskEnabled = false
-  private var __wpm = 0
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var breakInDelay = 0
+      var qskEnabled = false
+      var wpm = 0
+      var macros = [String](repeating: "", count: Cwx.macroCount)
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "breakInDelay", "qskEnabled", "wpm":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

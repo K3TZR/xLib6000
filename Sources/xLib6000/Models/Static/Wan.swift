@@ -25,14 +25,14 @@ public final class Wan : NSObject, StaticModel {
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
-  var _radioAuthenticated : Bool {
-    get { Api.objectQ.sync { __radioAuthenticated } }
-    set { if newValue != _radioAuthenticated { willChangeValue(for: \.radioAuthenticated) ; Api.objectQ.sync(flags: .barrier) { __radioAuthenticated = newValue } ; didChangeValue(for: \.radioAuthenticated)}}}
-  var _serverConnected : Bool {
-    get { Api.objectQ.sync { __serverConnected } }
-    set { if newValue != _serverConnected { willChangeValue(for: \.serverConnected) ; Api.objectQ.sync(flags: .barrier) { __serverConnected = newValue } ; didChangeValue(for: \.serverConnected)}}}
-
-  private var _initialized  = false
+  var _radioAuthenticated: Bool {
+      get { storage[\.radioAuthenticated] }
+      set { storage.update(self, \.radioAuthenticated, \.radioAuthenticated, newValue) }
+  }
+  var _serverConnected: Bool {
+      get { storage[\.serverConnected] }
+      set { storage.update(self, \.serverConnected, \.serverConnected, newValue) }
+  }
 
   enum Token: String {
     case serverConnected    = "server_connected"
@@ -43,7 +43,7 @@ public final class Wan : NSObject, StaticModel {
   // MARK: - Private properties
   
   private let _log          = LogProxy.sharedInstance.libMessage
-  private var _radio        : Radio
+  private let _radio        : Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
@@ -84,9 +84,7 @@ public final class Wan : NSObject, StaticModel {
       }
     }
     // is it initialized?
-    if !_initialized {
-      // YES, the Radio (hardware) has acknowledged it
-      _initialized = true
+    if storage.markInitialized(\.initialized) {
 
       // notify all observers
       _log("Wan, status: ServerConnected = \(_serverConnected), RadioAuthenticated = \(_radioAuthenticated)", .debug, #function, #file, #line)
@@ -95,8 +93,22 @@ public final class Wan : NSObject, StaticModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __radioAuthenticated  = false
-  private var __serverConnected     = false
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var radioAuthenticated = false
+      var serverConnected = false
+      var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "radioAuthenticated", "serverConnected":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

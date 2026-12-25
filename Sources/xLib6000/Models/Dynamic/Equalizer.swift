@@ -29,32 +29,67 @@ public final class Equalizer : NSObject, DynamicModel {
   public let id             : EqualizerId
 
   @objc dynamic public var eqEnabled: Bool {
-    get {  _eqEnabled }
-    set { if _eqEnabled != newValue { _eqEnabled = newValue ; eqCmd( .enabled, newValue.as1or0) }}}
+    get { storage[\.eqEnabled] }
+    set {
+        storage.update(self, \.eqEnabled, \.eqEnabled, newValue) { eqCmd(.enabled, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var level63Hz: Int {
-    get { _level63Hz }
-    set { if _level63Hz != newValue { _level63Hz = newValue ; eqCmd( "63Hz", newValue) }}}
+    get { storage[\.level63Hz] }
+    set {
+        storage.update(self, \.level63Hz, \.level63Hz, newValue) { eqCmd("63Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level125Hz: Int {
-    get { _level125Hz }
-    set { if _level125Hz != newValue { _level125Hz = newValue ; eqCmd( "125Hz", newValue) }}}
+    get { storage[\.level125Hz] }
+    set {
+        storage.update(self, \.level125Hz, \.level125Hz, newValue) { eqCmd("125Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level250Hz: Int {
-    get { _level250Hz }
-    set { if _level250Hz != newValue { _level250Hz = newValue ; eqCmd( "250Hz", newValue) }}}
+    get { storage[\.level250Hz] }
+    set {
+        storage.update(self, \.level250Hz, \.level250Hz, newValue) { eqCmd("250Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level500Hz: Int {
-    get { _level500Hz }
-    set { if _level500Hz != newValue { _level500Hz = newValue ; eqCmd( "500Hz", newValue) }}}
+    get { storage[\.level500Hz] }
+    set {
+        storage.update(self, \.level500Hz, \.level500Hz, newValue) { eqCmd("500Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level1000Hz: Int {
-    get { _level1000Hz }
-    set { if _level1000Hz != newValue { _level1000Hz = newValue ; eqCmd( "1000Hz", newValue) }}}
+    get { storage[\.level1000Hz] }
+    set {
+        storage.update(self, \.level1000Hz, \.level1000Hz, newValue) { eqCmd("1000Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level2000Hz: Int {
-    get { _level2000Hz }
-    set { if _level2000Hz != newValue { _level2000Hz = newValue ; eqCmd( "2000Hz", newValue) }}}
+    get { storage[\.level2000Hz] }
+    set {
+        storage.update(self, \.level2000Hz, \.level2000Hz, newValue) { eqCmd("2000Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level4000Hz: Int {
-    get { _level4000Hz }
-    set { if _level4000Hz != newValue { _level4000Hz = newValue ; eqCmd( "4000Hz", newValue) }}}
+    get { storage[\.level4000Hz] }
+    set {
+        storage.update(self, \.level4000Hz, \.level4000Hz, newValue) { eqCmd("4000Hz", newValue) }
+    }
+  }
+
   @objc dynamic public var level8000Hz: Int {
-    get { _level8000Hz }
-    set { if _level8000Hz != newValue { _level8000Hz = newValue ; eqCmd( "8000Hz", newValue) } } }
+    get { storage[\.level8000Hz] }
+    set {
+        storage.update(self, \.level8000Hz, \.level8000Hz, newValue) { eqCmd("8000Hz", newValue) }
+    }
+  }
 
   public enum EqType: String {
     case rx      // deprecated type
@@ -65,35 +100,7 @@ public final class Equalizer : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _eqEnabled : Bool {
-    get { Api.objectQ.sync { __eqEnabled } }
-    set { if newValue != _eqEnabled { willChangeValue(for: \.eqEnabled) ; Api.objectQ.sync(flags: .barrier) { __eqEnabled = newValue } ; didChangeValue(for: \.eqEnabled)}}}
-  var _level63Hz : Int {
-    get { Api.objectQ.sync { __level63Hz } }
-    set { if newValue != _level63Hz { willChangeValue(for: \.level63Hz) ; Api.objectQ.sync(flags: .barrier) { __level63Hz = newValue } ; didChangeValue(for: \.level63Hz)}}}
-  var _level125Hz : Int {
-    get { Api.objectQ.sync { __level125Hz } }
-    set { if newValue != _level125Hz { willChangeValue(for: \.level125Hz) ; Api.objectQ.sync(flags: .barrier) { __level125Hz = newValue } ; didChangeValue(for: \.level125Hz)}}}
-  var _level250Hz : Int {
-    get { Api.objectQ.sync { __level250Hz } }
-    set { if newValue != _level250Hz { willChangeValue(for: \.level250Hz) ; Api.objectQ.sync(flags: .barrier) { __level250Hz = newValue } ; didChangeValue(for: \.level250Hz)}}}
-  var _level500Hz : Int {
-    get { Api.objectQ.sync { __level500Hz } }
-    set { if newValue != _level500Hz{ willChangeValue(for: \.level500Hz) ; Api.objectQ.sync(flags: .barrier) { __level500Hz = newValue } ; didChangeValue(for: \.level500Hz)}}}
-  var _level1000Hz : Int {
-    get { Api.objectQ.sync { __level1000Hz } }
-    set { if newValue != _level1000Hz { willChangeValue(for: \.level1000Hz) ; Api.objectQ.sync(flags: .barrier) { __level1000Hz = newValue } ; didChangeValue(for: \.level1000Hz)}}}
-  var _level2000Hz : Int {
-    get { Api.objectQ.sync { __level2000Hz } }
-    set { if newValue != _level2000Hz { willChangeValue(for: \.level2000Hz) ; Api.objectQ.sync(flags: .barrier) { __level2000Hz = newValue } ; didChangeValue(for: \.level2000Hz)}}}
-  var _level4000Hz : Int {
-    get { Api.objectQ.sync { __level4000Hz } }
-    set { if newValue != _level4000Hz { willChangeValue(for: \.level4000Hz) ; Api.objectQ.sync(flags: .barrier) { __level4000Hz = newValue } ; didChangeValue(for: \.level4000Hz)}}}
-  var _level8000Hz   : Int {
-    get { Api.objectQ.sync { __level8000Hz } }
-    set { if newValue != _level8000Hz { willChangeValue(for: \.level8000Hz) ; Api.objectQ.sync(flags: .barrier) { __level8000Hz = newValue } ; didChangeValue(for: \.level8000Hz)}}}
-  
+
   enum Token : String {
     case level63Hz                          = "63hz"
     case level125Hz                         = "125hz"
@@ -109,7 +116,6 @@ public final class Equalizer : NSObject, DynamicModel {
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
   
-  private var _initialized  = false
   private let _log          = LogProxy.sharedInstance.libMessage
   private let _radio        : Radio
 
@@ -186,21 +192,19 @@ public final class Equalizer : NSObject, DynamicModel {
       // known Keys, in alphabetical order
       switch token {
         
-      case .level63Hz:    _level63Hz = property.value.iValue
-      case .level125Hz:   _level125Hz = property.value.iValue
-      case .level250Hz:   _level250Hz = property.value.iValue
-      case .level500Hz:   _level500Hz = property.value.iValue
-      case .level1000Hz:  _level1000Hz = property.value.iValue
-      case .level2000Hz:  _level2000Hz = property.value.iValue
-      case .level4000Hz:  _level4000Hz = property.value.iValue
-      case .level8000Hz:  _level8000Hz = property.value.iValue
-      case .enabled:      _eqEnabled = property.value.bValue    
+      case .level63Hz:    storage.update(self, \.level63Hz, \.level63Hz, property.value.iValue)
+      case .level125Hz:   storage.update(self, \.level125Hz, \.level125Hz, property.value.iValue)
+      case .level250Hz:   storage.update(self, \.level250Hz, \.level250Hz, property.value.iValue)
+      case .level500Hz:   storage.update(self, \.level500Hz, \.level500Hz, property.value.iValue)
+      case .level1000Hz:  storage.update(self, \.level1000Hz, \.level1000Hz, property.value.iValue)
+      case .level2000Hz:  storage.update(self, \.level2000Hz, \.level2000Hz, property.value.iValue)
+      case .level4000Hz:  storage.update(self, \.level4000Hz, \.level4000Hz, property.value.iValue)
+      case .level8000Hz:  storage.update(self, \.level8000Hz, \.level8000Hz, property.value.iValue)
+      case .enabled:      storage.update(self, \.eqEnabled, \.eqEnabled, property.value.bValue)
       }
     }
     // is the Equalizer initialized?
-    if !_initialized {
-      // NO, the Radio (hardware) has acknowledged this Equalizer
-      _initialized = true
+    if storage.markInitialized(\.initialized) {
 
       // notify all observers
       _log("Equalizer, added: id = \(id)", .debug, #function, #file, #line)
@@ -233,15 +237,33 @@ public final class Equalizer : NSObject, DynamicModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __eqEnabled     = false
-  private var __level63Hz     = 0
-  private var __level125Hz    = 0
-  private var __level250Hz    = 0
-  private var __level500Hz    = 0
-  private var __level1000Hz   = 0
-  private var __level2000Hz   = 0
-  private var __level4000Hz   = 0
-  private var __level8000Hz   = 0
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var eqEnabled = false
+      var level63Hz = 0
+      var level125Hz = 0
+      var level250Hz = 0
+      var level500Hz = 0
+      var level1000Hz = 0
+      var level2000Hz = 0
+      var level4000Hz = 0
+      var level8000Hz = 0
+      var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "eqEnabled", "level63Hz", "level125Hz", "level250Hz":
+          return false
+      case "level500Hz", "level1000Hz", "level2000Hz", "level4000Hz":
+          return false
+      case "level8000Hz":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

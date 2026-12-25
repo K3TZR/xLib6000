@@ -33,17 +33,32 @@ public final class Tnf : NSObject, DynamicModel {
   public let id : TnfId
 
   @objc dynamic public var depth: UInt {
-    get { _depth }
-    set { if _depth != newValue { _depth = newValue ; tnfCmd( .depth, newValue) } } }
+    get { storage[\.depth] }
+    set {
+        storage.update(self, \.depth, \.depth, newValue) { tnfCmd(.depth, newValue) }
+    }
+  }
+
   @objc dynamic public var frequency: Hz {
-    get { _frequency }
-    set { if _frequency != newValue { _frequency = newValue ; tnfCmd( .frequency, newValue.hzToMhz) }}}
+    get { storage[\.frequency] }
+    set {
+        storage.update(self, \.frequency, \.frequency, newValue) { tnfCmd(.frequency, newValue.hzToMhz) }
+    }
+  }
+
   @objc dynamic public var permanent: Bool {
-    get { _permanent }
-    set { if _permanent != newValue { _permanent = newValue ; tnfCmd( .permanent, newValue.as1or0) }}}
+    get { storage[\.permanent] }
+    set {
+        storage.update(self, \.permanent, \.permanent, newValue) { tnfCmd(.permanent, newValue.as1or0) }
+    }
+  }
+
   @objc dynamic public var width: Hz {
-    get { _width  }
-    set { if _width != newValue { _width = newValue ; tnfCmd( .width, newValue.hzToMhz) }}}
+    get { storage[\.width] }
+    set {
+        storage.update(self, \.width, \.width, newValue) { tnfCmd(.width, newValue.hzToMhz) }
+    }
+  }
   
   public enum Depth : UInt {
     case normal         = 1
@@ -54,18 +69,10 @@ public final class Tnf : NSObject, DynamicModel {
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
-  var _depth : UInt {
-    get { Api.objectQ.sync { __depth } }
-    set { if newValue != _depth { willChangeValue(for: \.depth) ; Api.objectQ.sync(flags: .barrier) { __depth = newValue } ; didChangeValue(for: \.depth)}}}
-  var _frequency : Hz {
-    get { Api.objectQ.sync { __frequency } }
-    set { if newValue != _frequency { willChangeValue(for: \.frequency) ; Api.objectQ.sync(flags: .barrier) { __frequency = newValue } ; didChangeValue(for: \.frequency)}}}
-  var _permanent : Bool {
-    get { Api.objectQ.sync { __permanent } }
-    set { if newValue != _permanent { willChangeValue(for: \.permanent) ; Api.objectQ.sync(flags: .barrier) { __permanent = newValue } ; didChangeValue(for: \.permanent)}}}
-  var _width : Hz {
-    get { Api.objectQ.sync { __width } }
-    set { if newValue != _width { willChangeValue(for: \.width) ; Api.objectQ.sync(flags: .barrier) { __width = newValue } ; didChangeValue(for: \.width)}}}
+  var _frequency: Hz {
+      get { storage[\.frequency] }
+      set { storage.update(self, \.frequency, \.frequency, newValue) }
+  }
   
   enum Token : String {
     case depth
@@ -77,7 +84,6 @@ public final class Tnf : NSObject, DynamicModel {
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
-  private var _initialized  = false
   private let _log          = LogProxy.sharedInstance.libMessage
   private let _radio        : Radio
     
@@ -164,15 +170,13 @@ public final class Tnf : NSObject, DynamicModel {
       // known keys, in alphabetical order
       switch token {
 
-      case .depth:      _depth = property.value.uValue
+      case .depth:      storage.update(self, \.depth, \.depth, property.value.uValue)
       case .frequency:  _frequency = property.value.mhzToHz
-      case .permanent:  _permanent = property.value.bValue
-      case .width:      _width = property.value.mhzToHz     
+      case .permanent:  storage.update(self, \.permanent, \.permanent, property.value.bValue)
+      case .width:      storage.update(self, \.width, \.width, property.value.mhzToHz)
       }
       // is the Tnf initialized?
-      if !_initialized && _frequency != 0 {
-        // YES, the Radio (hardware) has acknowledged this Tnf
-        _initialized = true
+      if storage.markInitialized(\.initialized, when: { $0.frequency != 0 }) {
 
         // notify all observers
         _log("Tnf, added: id = \(id), frequency = \(_frequency)", .debug, #function, #file, #line)
@@ -291,10 +295,24 @@ public final class Tnf : NSObject, DynamicModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __depth      : UInt = Depth.normal.rawValue
-  private var __frequency  : Hz = 0
-  private var __permanent  = false
-  private var __width      : Hz = kWidthDefault
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var depth: UInt = Depth.normal.rawValue
+      var frequency: Hz = 0
+      var permanent = false
+      var width: Hz = kWidthDefault
+      var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "depth", "frequency", "permanent", "width":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

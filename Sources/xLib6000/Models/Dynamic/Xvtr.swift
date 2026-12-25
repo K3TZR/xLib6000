@@ -25,69 +25,67 @@ public final class Xvtr : NSObject, DynamicModel {
   public let id : XvtrId
   
   @objc dynamic public var ifFrequency: Hz {
-    get { _ifFrequency }
-    set { if _ifFrequency != newValue { _ifFrequency = newValue ; xvtrCmd( .ifFrequency, newValue) }}}
-  @objc dynamic public var isValid: Bool { _isValid }
+    get { storage[\.ifFrequency] }
+    set {
+        storage.update(self, \.ifFrequency, \.ifFrequency, newValue) { xvtrCmd(.ifFrequency, newValue) }
+    }
+  }
+
+  @objc dynamic public var isValid: Bool { storage[\.isValid] }
   @objc dynamic public var loError: Int {
-    get { _loError }
-    set { if _loError != newValue { _loError = newValue ; xvtrCmd( .loError, newValue) }}}
+    get { storage[\.loError] }
+    set {
+        storage.update(self, \.loError, \.loError, newValue) { xvtrCmd(.loError, newValue) }
+    }
+  }
+
   @objc dynamic public var name: String {
-    get { _name }
-    set { if _name != newValue { _name = newValue ; xvtrCmd( .name, _name) }}}
+    get { storage[\.name] }
+    set {
+        storage.update(self, \.name, \.name, newValue) { xvtrCmd(.name, newValue) }
+    }
+  }
+
   @objc dynamic public var maxPower: Int {
-    get { _maxPower }
-    set { if _maxPower != newValue { _maxPower = newValue ; xvtrCmd( .maxPower, newValue) }}}
+    get { storage[\.maxPower] }
+    set {
+        storage.update(self, \.maxPower, \.maxPower, newValue) { xvtrCmd(.maxPower, newValue) }
+    }
+  }
+
   @objc dynamic public var order: Int {
-    get { _order }
-    set { if _order != newValue { _order = newValue ; xvtrCmd( .order, newValue) }}}
-  @objc dynamic public var preferred: Bool { _preferred }
+    get { storage[\.order] }
+    set {
+        storage.update(self, \.order, \.order, newValue) { xvtrCmd(.order, newValue) }
+    }
+  }
+
+  @objc dynamic public var preferred: Bool { storage[\.preferred] }
   @objc dynamic public var rfFrequency: Hz {
-    get { _rfFrequency }
-    set { if _rfFrequency != newValue { _rfFrequency = newValue ; xvtrCmd( .rfFrequency, newValue) }}}
+    get { storage[\.rfFrequency] }
+    set {
+        storage.update(self, \.rfFrequency, \.rfFrequency, newValue) { xvtrCmd(.rfFrequency, newValue) }
+    }
+  }
+
   @objc dynamic public var rxGain: Int {
-    get { _rxGain }
-    set { if _rxGain != newValue { _rxGain = newValue ; xvtrCmd( .rxGain, newValue) }}}
+    get { storage[\.rxGain] }
+    set {
+        storage.update(self, \.rxGain, \.rxGain, newValue) { xvtrCmd(.rxGain, newValue) }
+    }
+  }
+
   @objc dynamic public var rxOnly: Bool {
-    get { _rxOnly }
-    set { if _rxOnly != newValue { _rxOnly = newValue ; xvtrCmd( .rxOnly, newValue) }}}
-  @objc dynamic public var twoMeterInt: Int { _twoMeterInt }
+    get { storage[\.rxOnly] }
+    set {
+        storage.update(self, \.rxOnly, \.rxOnly, newValue) { xvtrCmd(.rxOnly, newValue) }
+    }
+  }
+
+  @objc dynamic public var twoMeterInt: Int { storage[\.twoMeterInt] }
   
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _ifFrequency : Hz {
-    get { Api.objectQ.sync { __ifFrequency } }
-    set { if newValue != _ifFrequency { willChangeValue(for: \.ifFrequency) ; Api.objectQ.sync(flags: .barrier) { __ifFrequency = newValue } ; didChangeValue(for: \.ifFrequency)}}}
-  var _isValid : Bool {
-    get { Api.objectQ.sync { __isValid } }
-    set { if newValue != _isValid { willChangeValue(for: \.isValid) ; Api.objectQ.sync(flags: .barrier) { __isValid = newValue } ; didChangeValue(for: \.isValid)}}}
-  var _loError : Int {
-    get { Api.objectQ.sync { __loError } }
-    set { if newValue != _loError  { willChangeValue(for: \.loError ) ; Api.objectQ.sync(flags: .barrier) { __loError  = newValue } ; didChangeValue(for: \.loError )}}}
-  var _name : String {
-    get { Api.objectQ.sync { __name } }
-    set { if newValue != _name { willChangeValue(for: \.name) ; Api.objectQ.sync(flags: .barrier) { __name = newValue } ; didChangeValue(for: \.name)}}}
-  var _maxPower : Int {
-    get { Api.objectQ.sync { __maxPower } }
-    set { if newValue != _maxPower { willChangeValue(for: \.maxPower) ; Api.objectQ.sync(flags: .barrier) { __maxPower = newValue } ; didChangeValue(for: \.maxPower)}}}
-  var _order : Int {
-    get { Api.objectQ.sync { __order } }
-    set { if newValue != _order { willChangeValue(for: \.order) ; Api.objectQ.sync(flags: .barrier) { __order = newValue } ; didChangeValue(for: \.order)}}}
-  var _preferred : Bool {
-    get { Api.objectQ.sync { __preferred } }
-    set { if newValue != _preferred { willChangeValue(for: \.preferred) ; Api.objectQ.sync(flags: .barrier) { __preferred = newValue } ; didChangeValue(for: \.preferred)}}}
-  var _rfFrequency : Hz {
-    get { Api.objectQ.sync { __rfFrequency } }
-    set { if newValue != _rfFrequency { willChangeValue(for: \.rfFrequency) ; Api.objectQ.sync(flags: .barrier) { __rfFrequency = newValue } ; didChangeValue(for: \.rfFrequency)}}}
-  var _rxGain : Int {
-    get { Api.objectQ.sync { __rxGain } }
-    set { if newValue != _rxGain { willChangeValue(for: \.rxGain) ; Api.objectQ.sync(flags: .barrier) { __rxGain = newValue } ; didChangeValue(for: \.rxGain)}}}
-  var _rxOnly : Bool {
-    get { Api.objectQ.sync { __rxOnly } }
-    set { if newValue != _rxOnly { willChangeValue(for: \.rxOnly) ; Api.objectQ.sync(flags: .barrier) { __rxOnly = newValue } ; didChangeValue(for: \.rxOnly)}}}
-  var _twoMeterInt : Int {
-    get { Api.objectQ.sync { __twoMeterInt } }
-    set { if newValue != _twoMeterInt { willChangeValue(for: \.twoMeterInt) ; Api.objectQ.sync(flags: .barrier) { __twoMeterInt = newValue } ; didChangeValue(for: \.twoMeterInt)}}}
 
   enum Token : String {
     case name
@@ -106,7 +104,6 @@ public final class Xvtr : NSObject, DynamicModel {
   // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
-  private var _initialized = false
   private let _log         = LogProxy.sharedInstance.libMessage
   private let _radio       : Radio
 
@@ -193,23 +190,21 @@ public final class Xvtr : NSObject, DynamicModel {
       // Known keys, in alphabetical order
       switch token {
 
-        case .name:         _name = property.value
-        case .ifFrequency:  _ifFrequency = property.value.mhzToHz
-        case .isValid:      _isValid = property.value.bValue
-        case .loError:      _loError = property.value.iValue
-        case .maxPower:     _maxPower = property.value.iValue
-        case .order:        _order = property.value.iValue
-        case .preferred:    _preferred = property.value.bValue
-        case .rfFrequency:  _rfFrequency = property.value.mhzToHz
-        case .rxGain:       _rxGain = property.value.iValue
-        case .rxOnly:       _rxOnly = property.value.bValue
-        case .twoMeterInt:  _twoMeterInt = property.value.iValue  
+        case .name:         storage.update(self, \.name, \.name, property.value)
+        case .ifFrequency:  storage.update(self, \.ifFrequency, \.ifFrequency, property.value.mhzToHz)
+        case .isValid:      storage.update(self, \.isValid, \.isValid, property.value.bValue)
+        case .loError:      storage.update(self, \.loError, \.loError, property.value.iValue)
+        case .maxPower:     storage.update(self, \.maxPower, \.maxPower, property.value.iValue)
+        case .order:        storage.update(self, \.order, \.order, property.value.iValue)
+        case .preferred:    storage.update(self, \.preferred, \.preferred, property.value.bValue)
+        case .rfFrequency:  storage.update(self, \.rfFrequency, \.rfFrequency, property.value.mhzToHz)
+        case .rxGain:       storage.update(self, \.rxGain, \.rxGain, property.value.iValue)
+        case .rxOnly:       storage.update(self, \.rxOnly, \.rxOnly, property.value.bValue)
+        case .twoMeterInt:  storage.update(self, \.twoMeterInt, \.twoMeterInt, property.value.iValue)
       }
     }
     // is the waterfall initialized?
-    if !_initialized {
-      // YES, the Radio (hardware) has acknowledged this Waterfall
-      _initialized = true
+    if storage.markInitialized(\.initialized) {
 
       // notify all observers
       _log("Xvtr, added: id = \(id), name = \(name)", .debug, #function, #file, #line)
@@ -242,17 +237,35 @@ public final class Xvtr : NSObject, DynamicModel {
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __ifFrequency : Hz = 0
-  private var __isValid     = false
-  private var __loError     = 0
-  private var __name        = ""
-  private var __maxPower    = 0
-  private var __order       = 0
-  private var __preferred   = false
-  private var __rfFrequency : Hz = 0
-  private var __rxGain      = 0
-  private var __rxOnly      = false
-  private var __twoMeterInt = 0
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var ifFrequency: Hz = 0
+      var isValid = false
+      var loError = 0
+      var name = ""
+      var maxPower = 0
+      var order = 0
+      var preferred = false
+      var rfFrequency: Hz = 0
+      var rxGain = 0
+      var rxOnly = false
+      var twoMeterInt = 0
+      var initialized = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "ifFrequency", "isValid", "loError", "name":
+          return false
+      case "maxPower", "order", "preferred", "rfFrequency":
+          return false
+      case "rxGain", "rxOnly", "twoMeterInt":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }

@@ -24,56 +24,21 @@ public final class Gps : NSObject, StaticModel {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
-  @objc dynamic public var altitude       : String  { _altitude }
-  @objc dynamic public var frequencyError : Double  { _frequencyError }
-  @objc dynamic public var grid           : String  { _grid }
-  @objc dynamic public var latitude       : String  { _latitude }
-  @objc dynamic public var longitude      : String  { _longitude }
-  @objc dynamic public var speed          : String  { _speed }
-  @objc dynamic public var status         : Bool    { _status }
-  @objc dynamic public var time           : String  { _time }
-  @objc dynamic public var track          : Double  { _track }
-  @objc dynamic public var tracked        : Bool    { _tracked }
-  @objc dynamic public var visible        : Bool    { _visible }
+  @objc dynamic public var altitude       : String  { storage[\.altitude] }
+  @objc dynamic public var frequencyError : Double  { storage[\.frequencyError] }
+  @objc dynamic public var grid           : String  { storage[\.grid] }
+  @objc dynamic public var latitude       : String  { storage[\.latitude] }
+  @objc dynamic public var longitude      : String  { storage[\.longitude] }
+  @objc dynamic public var speed          : String  { storage[\.speed] }
+  @objc dynamic public var status         : Bool    { storage[\.status] }
+  @objc dynamic public var time           : String  { storage[\.time] }
+  @objc dynamic public var track          : Double  { storage[\.track] }
+  @objc dynamic public var tracked        : Bool    { storage[\.tracked] }
+  @objc dynamic public var visible        : Bool    { storage[\.visible] }
 
   // ----------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _altitude : String {
-    get { Api.objectQ.sync { __altitude } }
-    set { if newValue != _altitude { willChangeValue(for: \.altitude) ; Api.objectQ.sync(flags: .barrier) { __altitude = newValue } ; didChangeValue(for: \.altitude)}}}
-  var _frequencyError : Double {
-    get { Api.objectQ.sync { __frequencyError } }
-    set { if newValue != _frequencyError { willChangeValue(for: \.frequencyError) ; Api.objectQ.sync(flags: .barrier) { __frequencyError = newValue } ; didChangeValue(for: \.frequencyError)}}}
-  var _grid : String {
-    get { Api.objectQ.sync { __grid } }
-    set { if newValue != _grid { willChangeValue(for: \.grid) ; Api.objectQ.sync(flags: .barrier) { __grid = newValue } ; didChangeValue(for: \.grid)}}}
-  var _latitude : String {
-    get { Api.objectQ.sync { __latitude } }
-    set { if newValue != _latitude { willChangeValue(for: \.latitude) ; Api.objectQ.sync(flags: .barrier) { __latitude = newValue } ; didChangeValue(for: \.latitude)}}}
-  var _longitude : String {
-    get { Api.objectQ.sync { __longitude } }
-    set { if newValue != _longitude { willChangeValue(for: \.longitude) ; Api.objectQ.sync(flags: .barrier) { __longitude = newValue } ; didChangeValue(for: \.longitude)}}}
-  var _speed : String {
-    get { Api.objectQ.sync { __speed } }
-    set { if newValue != _speed { willChangeValue(for: \.speed) ; Api.objectQ.sync(flags: .barrier) { __speed = newValue } ; didChangeValue(for: \.speed)}}}
-  var _status : Bool {
-    get { Api.objectQ.sync { __status } }
-    set { if newValue != _status { willChangeValue(for: \.status) ; Api.objectQ.sync(flags: .barrier) { __status = newValue } ; didChangeValue(for: \.status)}}}
-  var _time : String {
-    get { Api.objectQ.sync { __time } }
-    set { if newValue != _time { willChangeValue(for: \.time) ; Api.objectQ.sync(flags: .barrier) { __time = newValue } ; didChangeValue(for: \.time)}}}
-  var _track : Double {
-    get { Api.objectQ.sync { __track } }
-    set { if newValue != _track { willChangeValue(for: \.track) ; Api.objectQ.sync(flags: .barrier) { __track = newValue } ; didChangeValue(for: \.track)}}}
-  var _tracked : Bool {
-    get { Api.objectQ.sync { __tracked } }
-    set { if newValue != _tracked { willChangeValue(for: \.tracked) ; Api.objectQ.sync(flags: .barrier) { __tracked = newValue } ; didChangeValue(for: \.tracked)}}}
-  var _visible : Bool {
-    get { Api.objectQ.sync { __visible } }
-    set { if newValue != _visible { willChangeValue(for: \.visible) ; Api.objectQ.sync(flags: .barrier) { __visible = newValue } ; didChangeValue(for: \.visible)}}}
-  
-  
+
   enum Token: String {
     case altitude
     case frequencyError = "freq_error"
@@ -92,7 +57,7 @@ public final class Gps : NSObject, StaticModel {
   // MARK: - Private properties
   
   private let _log        = LogProxy.sharedInstance.libMessage
-  private var _radio      : Radio
+  private let _radio      : Radio
 
   // ----------------------------------------------------------------------------
   // MARK: - Class methods
@@ -149,33 +114,50 @@ public final class Gps : NSObject, StaticModel {
       }
       // Known tokens, in alphabetical order
       switch token {
-      case .altitude:       _altitude = property.value
-      case .frequencyError: _frequencyError = property.value.dValue
-      case .grid:           _grid = property.value
-      case .latitude:       _latitude = property.value
-      case .longitude:      _longitude = property.value
-      case .speed:          _speed = property.value
-      case .status:         _status = property.value == "present" ? true : false
-      case .time:           _time = property.value
-      case .track:          _track = property.value.dValue
-      case .tracked:        _tracked = property.value.bValue
-      case .visible:        _visible = property.value.bValue
+      case .altitude:       storage.update(self, \.altitude, \.altitude, property.value)
+      case .frequencyError: storage.update(self, \.frequencyError, \.frequencyError, property.value.dValue)
+      case .grid:           storage.update(self, \.grid, \.grid, property.value)
+      case .latitude:       storage.update(self, \.latitude, \.latitude, property.value)
+      case .longitude:      storage.update(self, \.longitude, \.longitude, property.value)
+      case .speed:          storage.update(self, \.speed, \.speed, property.value)
+      case .status:         storage.update(self, \.status, \.status, property.value == "present" ? true : false)
+      case .time:           storage.update(self, \.time, \.time, property.value)
+      case .track:          storage.update(self, \.track, \.track, property.value.dValue)
+      case .tracked:        storage.update(self, \.tracked, \.tracked, property.value.bValue)
+      case .visible:        storage.update(self, \.visible, \.visible, property.value.bValue)
       }
     }
   }
   
   // ----------------------------------------------------------------------------
-  // *** Backing properties (Do NOT use) ***
-  
-  private var __altitude        = ""
-  private var __frequencyError  : Double = 0.0
-  private var __grid            = ""
-  private var __latitude        = ""
-  private var __longitude       = ""
-  private var __speed           = ""
-  private var __status          = false
-  private var __time            = ""
-  private var __track           : Double = 0.0
-  private var __tracked         = false
-  private var __visible         = false
+  // MARK: - Synchronized storage
+
+  private struct Storage {
+      var altitude = ""
+      var frequencyError: Double = 0.0
+      var grid = ""
+      var latitude = ""
+      var longitude = ""
+      var speed = ""
+      var status = false
+      var time = ""
+      var track: Double = 0.0
+      var tracked = false
+      var visible = false
+  }
+
+  private let storage = ModelStorage(Storage())
+
+  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+      switch key {
+      case "altitude", "frequencyError", "grid", "latitude":
+          return false
+      case "longitude", "speed", "status", "time":
+          return false
+      case "track", "tracked", "visible":
+          return false
+      default:
+          return super.automaticallyNotifiesObservers(forKey: key)
+      }
+  }
 }
