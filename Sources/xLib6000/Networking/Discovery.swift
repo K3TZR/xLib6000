@@ -275,6 +275,11 @@ public final class Discovery: NSObject {
             discoveryPackets[radioIndex].guiClientPrograms = newPacket.guiClientPrograms
             discoveryPackets[radioIndex].guiClientHandles = newPacket.guiClientHandles
             discoveryPackets[radioIndex].status = newPacket.status
+            discoveryPackets[radioIndex].licenseIsUnknown = newPacket.licenseIsUnknown
+            discoveryPackets[radioIndex].externalPortLink = newPacket.externalPortLink
+            discoveryPackets[radioIndex].isSystemModel = newPacket.isSystemModel
+            discoveryPackets[radioIndex].turfRegion = newPacket.turfRegion
+            discoveryPackets[radioIndex].minSoftwareVersion = newPacket.minSoftwareVersion
             
             // update and notify for GuiClient additions / removals
             processAdditions(newPacket, radioIndex)
@@ -364,6 +369,26 @@ public struct DiscoveryPacket : Equatable, Hashable {
     public var licensedClients: Int {
         get { Api.objectQ.sync { _licensedClients } }
         set { Api.objectQ.sync(flags: .barrier) {_licensedClients = newValue }}}
+    public var externalPortLink: Int {
+        get { Api.objectQ.sync { _externalPortLink } }
+        set { Api.objectQ.sync(flags: .barrier) { _externalPortLink = newValue } }
+    }
+    public var isSystemModel: Bool {
+        get { Api.objectQ.sync { _isSystemModel } }
+        set { Api.objectQ.sync(flags: .barrier) { _isSystemModel = newValue } }
+    }
+    public var turfRegion: String {
+        get { Api.objectQ.sync { _turfRegion } }
+        set { Api.objectQ.sync(flags: .barrier) { _turfRegion = newValue } }
+    }
+    public var minSoftwareVersion: String {
+        get { Api.objectQ.sync { _minSoftwareVersion } }
+        set { Api.objectQ.sync(flags: .barrier) { _minSoftwareVersion = newValue } }
+    }
+    public var licenseIsUnknown: Bool {
+        get { Api.objectQ.sync { _licenseIsUnknown } }
+        set { Api.objectQ.sync(flags: .barrier) { _licenseIsUnknown = newValue } }
+    }
     public var maxLicensedVersion: String {
         get { Api.objectQ.sync { _maxLicensedVersion } }
         set { Api.objectQ.sync(flags: .barrier) {_maxLicensedVersion = newValue }}}
@@ -483,6 +508,11 @@ public struct DiscoveryPacket : Equatable, Hashable {
     private var _inUseHost                  = ""
     private var _inUseIp                    = ""
     private var _licensedClients            = 0
+    private var _externalPortLink           = 0
+    private var _isSystemModel              = false
+    private var _turfRegion                 = ""
+    private var _minSoftwareVersion         = ""
+    private var _licenseIsUnknown           = false
     private var _maxLicensedVersion         = ""
     private var _maxPanadapters             = 0
     private var _maxSlices                  = 0

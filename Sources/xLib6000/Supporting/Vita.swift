@@ -331,6 +331,11 @@ public class Vita {
         case .inUseHostLOCAL:             discoveredRadio.inUseHost = property.value                    // deprecated in newApi
         case .inUseIpLOCAL:               discoveredRadio.inUseIp = property.value                      // deprecated in newApi
         case .licensedClients:            discoveredRadio.licensedClients = property.value.iValue       // newApi only
+        case .externalPortLink:           discoveredRadio.externalPortLink = property.value.iValue
+        case .isSystemModel:              discoveredRadio.isSystemModel = property.value.bValue
+        case .turfRegion:                 discoveredRadio.turfRegion = property.value
+        case .minSoftwareVersion:         discoveredRadio.minSoftwareVersion = property.value
+        case .licenseIsUnknown:           discoveredRadio.licenseIsUnknown = property.value.bValue
         case .maxLicensedVersion:         discoveredRadio.maxLicensedVersion = property.value
         case .maxPanadapters:             discoveredRadio.maxPanadapters = property.value.iValue        // newApi only
         case .maxSlices:                  discoveredRadio.maxSlices = property.value.iValue             // newApi only
@@ -500,6 +505,11 @@ extension Vita {
     case inUseIpLOCAL               = "inuse_ip"                    // deprecated -- local only
     case inUseIpSMARTLINK           = "inuseip"                     // deprecated -- smartlink only
     case licensedClients            = "licensed_clients"            // newApi, local only
+    case externalPortLink           = "external_port_link"
+    case isSystemModel              = "is_system_model"
+    case turfRegion                 = "turf_region"
+    case minSoftwareVersion         = "min_software_version"
+    case licenseIsUnknown           = "license_is_unknown"
     case maxLicensedVersion         = "max_licensed_version"
     case maxPanadapters             = "max_panadapters"             // newApi, local only
     case maxSlices                  = "max_slices"                  // newApi, local only

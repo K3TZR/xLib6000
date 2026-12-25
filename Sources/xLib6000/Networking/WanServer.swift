@@ -457,6 +457,11 @@ public final class WanServer : NSObject, TcpManagerDelegate {
                     }
                     // use date constant here
                     packet.lastSeen = date
+                case .externalPortLink:           packet.externalPortLink = property.value.iValue
+                case .isSystemModel:              packet.isSystemModel = property.value.bValue
+                case .turfRegion:                 packet.turfRegion = property.value
+                case .minSoftwareVersion:         packet.minSoftwareVersion = property.value
+                case .licenseIsUnknown:           packet.licenseIsUnknown = property.value.bValue
                 case .maxLicensedVersion:         packet.maxLicensedVersion = property.value
                 case .model:                      packet.model = property.value
                 case .nicknameSMARTLINK:          packet.nickname = property.value

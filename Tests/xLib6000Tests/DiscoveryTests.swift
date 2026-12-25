@@ -3,6 +3,30 @@ import Testing
 @testable import xLib6000
 
 struct DiscoveryTests {
+    @Test func discoveryProperties() throws {
+        let discovery = Discovery(discoveryPort: 0)
+        let vita = Vita(packetType: .extDataWithStream, classCode: .discovery,
+                        streamId: 0, tsi: .other, tsf: .sampleCount)
+        for flag in [0, 1] {
+            let region = flag == 0 ? "USA" : "EUR"
+            let version = flag == 0 ? "0.0.0.0" : "4.1.2.3"
+            let message = "model=FLEX-TEST serial=LOCAL ip=127.0.0.1 port=4992 " +
+                "external_port_link=\(flag) license_is_unknown=\(flag) is_system_model=\(flag) " +
+                "turf_region=\(region) min_software_version=\(version)"
+            vita.payloadData = Array(message.utf8)
+            vita.payloadSize = vita.payloadData.count
+            let parsed = try #require(Vita.parseDiscovery(vita))
+            discovery.processPacket(parsed)
+            #expect(discovery.discoveryPackets.count == 1)
+            let packet = try #require(discovery.discoveryPackets.first)
+            #expect(packet.externalPortLink == flag)
+            #expect(packet.licenseIsUnknown == (flag == 1))
+            #expect(packet.isSystemModel == (flag == 1))
+            #expect(packet.turfRegion == region)
+            #expect(packet.minSoftwareVersion == version)
+        }
+    }
+
     @Test func localAnnouncements() async throws {
         let discovery = Discovery(discoveryPort: 0, checkInterval: 0.05, notSeenInterval: 0.5)
         let port = try #require(discovery.localPort)
