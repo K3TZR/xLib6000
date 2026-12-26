@@ -75,7 +75,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     @LockedValue public var localUDPPort: UInt16 = 0
 
 
-    public struct ApiConnectionParams {
+    public struct ApiConnectionParams: Sendable {
         public var packet                 : DiscoveryPacket
         public var station                : String
         public var program                : String
@@ -138,12 +138,12 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
             return !(lhs == rhs)
         }
     }
-    public enum NSLogging {
+    public enum NSLogging: Sendable {
         case normal
         case limited (to: [String])
         case none
     }
-    public enum PendingDisconnect: Equatable {
+    public enum PendingDisconnect: Equatable, Sendable {
         case none
         case oldApi
         case newApi (handle: Handle)
@@ -182,12 +182,11 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
-    /// Provide access to the API singleton
-    ///
-    private static let instance = LockedValue(wrappedValue: Api())
+    private static let sharedStorage = SingletonStorage(Api())
+
     @objc dynamic public static var sharedInstance: Api {
-        get { instance.wrappedValue }
-        set { instance.wrappedValue = newValue }
+        get { sharedStorage.instance }
+        set { sharedStorage.instance = newValue }
     }
     
     private override init() {

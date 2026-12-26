@@ -32,9 +32,12 @@ public final class LogProxy {
     // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
-    /// Provide access to the Log singleton
-    ///
-    @LockedValue public static var sharedInstance = LogProxy()
+    private static let sharedStorage = SingletonStorage(LogProxy())
+
+    public static var sharedInstance: LogProxy {
+        get { sharedStorage.instance }
+        set { sharedStorage.instance = newValue }
+    }
     
     private init() {
         // "private" prevents others from calling init()
@@ -72,7 +75,7 @@ public final class LogProxy {
     }
 }
 
-public enum MessageLevel: Int {
+public enum MessageLevel: Int, Sendable {
     case debug = -2
     case verbose = -1
     case info = 0

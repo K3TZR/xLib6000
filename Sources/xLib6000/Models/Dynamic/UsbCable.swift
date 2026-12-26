@@ -145,7 +145,7 @@ public final class UsbCable : NSObject, DynamicModel {
 
   public private(set) var cableType         : UsbCableType
 
-  public enum UsbCableType: String {
+  public enum UsbCableType: String, Sendable {
     case bcd
     case bit
     case cat

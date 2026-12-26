@@ -389,7 +389,7 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
 /// Class containing Waterfall Stream data
 ///
 ///   populated by the Waterfall vitaHandler
-public struct WaterfallFrame {
+public struct WaterfallFrame: Sendable {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
 

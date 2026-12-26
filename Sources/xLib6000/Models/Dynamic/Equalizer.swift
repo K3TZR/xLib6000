@@ -91,7 +91,7 @@ public final class Equalizer : NSObject, DynamicModel {
     }
   }
 
-  public enum EqType: String {
+  public enum EqType: String, Sendable {
     case rx      // deprecated type
     case rxsc
     case tx      // deprecated type

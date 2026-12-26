@@ -379,7 +379,7 @@ public extension CGFloat {
 /// Struct to hold a Semantic Version number
 ///     with provision for a Build Number
 ///
-public struct Version {
+public struct Version: Sendable {
     var major     : Int = 1
     var minor     : Int = 0
     var patch     : Int = 0
@@ -504,6 +504,8 @@ public struct Barrier<Element> {
         _value = wrappedValue
     }
 }
+
+extension Barrier: Sendable where Element: Sendable {}
 
 @propertyWrapper
 /// Protect a property using a concurrent queue and a barrier for writes

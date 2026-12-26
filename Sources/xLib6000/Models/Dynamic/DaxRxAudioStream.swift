@@ -297,7 +297,7 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
 
 /// Struct containing DaxRxAudioStream data
 ///
-public struct DaxRxAudioFrame {
+public struct DaxRxAudioFrame: Sendable {
   
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
@@ -348,7 +348,7 @@ public struct DaxRxAudioFrame {
 
 /// Struct containing DaxRxAudioStream data (reduced BW)
 ///
-public struct DaxRxReducedAudioFrame {
+public struct DaxRxReducedAudioFrame: Sendable {
   
   // ----------------------------------------------------------------------------
   // MARK: - Public properties

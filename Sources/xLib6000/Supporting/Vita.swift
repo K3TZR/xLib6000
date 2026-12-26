@@ -13,7 +13,7 @@ import Foundation
 ///      provides decoding and encoding services for Vita encoding
 ///      see http://www.vita.com
 ///
-public struct VitaHeader {
+public struct VitaHeader: Sendable {
   
   // this struct mirrors the structure of a Vita Header
   //      some of these fields are optional in a generic Vita-49 header
@@ -485,7 +485,7 @@ extension Vita {
   }
   /// Discovery properties
   ///
-  public enum DiscoveryToken : String {            // Discovery Tokens
+  public enum DiscoveryToken : String, Sendable {            // Discovery Tokens
     case lastSeen                   = "last_seen"                   // not a real token
 
     case availableClients           = "available_clients"           // newApi, local only
@@ -532,7 +532,7 @@ extension Vita {
   }
   /// Packet Types
   ///
-  public enum PacketType : UInt8 {          // Packet Types
+  public enum PacketType : UInt8, Sendable {          // Packet Types
     case ifData             = 0x00
     case ifDataWithStream   = 0x01
     case extData            = 0x02
@@ -553,7 +553,7 @@ extension Vita {
   }
   /// Tsi Types
   ///
-  public enum TsiType : UInt8 {             // Timestamp - Integer
+  public enum TsiType : UInt8, Sendable {             // Timestamp - Integer
     case none   = 0x00
     case utc    = 0x01
     case gps    = 0x02
@@ -570,7 +570,7 @@ extension Vita {
   }
   /// Tsf Types
   ///
-  public enum TsfType : UInt8 {             // Timestamp - Fractional
+  public enum TsfType : UInt8, Sendable {             // Timestamp - Fractional
     case none         = 0x00
     case sampleCount  = 0x01
     case realtime     = 0x02
@@ -587,7 +587,7 @@ extension Vita {
   }
   /// Class codes
   ///
-  public enum PacketClassCode : UInt16 {    // Packet Class Codes
+  public enum PacketClassCode : UInt16, Sendable {    // Packet Class Codes
     case meter          = 0x8002
     case panadapter     = 0x8003
     case waterfall      = 0x8004

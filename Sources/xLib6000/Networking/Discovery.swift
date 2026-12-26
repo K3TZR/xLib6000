@@ -42,9 +42,12 @@ public final class Discovery: NSObject {
     // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
-    /// Provide access to the API singleton
-    ///
-    @LockedValue public static var sharedInstance = Discovery()
+    private static let sharedStorage = SingletonStorage(Discovery())
+
+    public static var sharedInstance: Discovery {
+        get { sharedStorage.instance }
+        set { sharedStorage.instance = newValue }
+    }
     
     /// Initialize Discovery
     ///

@@ -60,7 +60,7 @@ public final class Tnf : NSObject, DynamicModel {
     }
   }
   
-  public enum Depth : UInt {
+  public enum Depth : UInt, Sendable {
     case normal         = 1
     case deep           = 2
     case veryDeep       = 3

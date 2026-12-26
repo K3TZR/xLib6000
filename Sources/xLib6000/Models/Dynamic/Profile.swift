@@ -41,12 +41,12 @@ public final class Profile                  : NSObject, StaticModel {
 
   @objc dynamic public var list: [ProfileName] { _list }
 
-  public enum Group : String {
+  public enum Group : String, Sendable {
     case global
     case mic
     case tx
   }
-  public enum Token: String {
+  public enum Token: String, Sendable {
     case list       = "list"
     case selection  = "current"
   }

@@ -73,14 +73,14 @@ public final class Meter : NSObject, DynamicModel {
     set { storage.update(self, \.value, \.value, newValue) }
   }
 
-  public enum Source: String {
+  public enum Source: String, Sendable {
     case codec      = "cod"
     case tx
     case slice      = "slc"
     case radio      = "rad"
     case amplifier  = "amp"
   }
-  public enum Units : String {
+  public enum Units : String, Sendable {
     case none
     case amps
     case db
@@ -94,7 +94,7 @@ public final class Meter : NSObject, DynamicModel {
     case volts
     case watts
   }
-  public enum ShortName : String, CaseIterable {
+  public enum ShortName : String, CaseIterable, Sendable {
     case codecOutput            = "codec"
     case microphoneAverage      = "mic"
     case microphoneOutput       = "sc_mic"

@@ -39,7 +39,7 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
   
-  public enum RxState {
+  public enum RxState: Sendable {
     case start
     case stop
   }

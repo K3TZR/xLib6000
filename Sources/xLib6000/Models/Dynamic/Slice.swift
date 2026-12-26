@@ -354,12 +354,12 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public  let daxChoices      = Api.kDaxChannels
 
-  public enum Offset : String {
+  public enum Offset : String, Sendable {
     case up
     case down
     case simplex
   }
-  public enum AgcMode : String, CaseIterable {
+  public enum AgcMode : String, CaseIterable, Sendable {
     case off
     case slow
     case med

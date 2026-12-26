@@ -781,7 +781,7 @@ private var _previous: [Previous] = [
 
 /// Class containing Panadapter Stream data
 ///   populated by the Panadapter vitaHandler
-public struct PanadapterFrame {
+public struct PanadapterFrame: Sendable {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
 

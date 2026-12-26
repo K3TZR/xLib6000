@@ -30,7 +30,7 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
   public static let isInterleaved           = true
   public static let application             = 2049
   
-  public enum Compression : String {
+  public enum Compression : String, Sendable {
     case opus
     case none
   }
@@ -253,7 +253,7 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
 
 /// Struct containing RemoteRxAudio (Opus) Stream data
 ///
-public struct RemoteRxAudioFrame {
+public struct RemoteRxAudioFrame: Sendable {
   
   // ----------------------------------------------------------------------------
   // MARK: - Public properties

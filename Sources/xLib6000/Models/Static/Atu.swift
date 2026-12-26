@@ -19,7 +19,7 @@ public final class Atu : NSObject, StaticModel {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
-    public enum Status: String {
+    public enum Status: String, Sendable {
         case none             = "NONE"
         case tuneNotStarted   = "TUNE_NOT_STARTED"
         case tuneInProgress   = "TUNE_IN_PROGRESS"

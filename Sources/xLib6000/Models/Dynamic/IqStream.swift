@@ -297,7 +297,7 @@ public final class IqStream : NSObject, DynamicModelWithStream {
 ///
 ///   populated by the IQ Stream vitaHandler
 ///
-public struct IqStreamFrame {
+public struct IqStreamFrame: Sendable {
   
   // ----------------------------------------------------------------------------
   // MARK: - Public properties

@@ -33,7 +33,7 @@ public protocol WanServerDelegate : AnyObject {
 // --------------------------------------------------------------------------------
 // MARK: - WanServer structures
 
-public struct WanTestConnectionResults {
+public struct WanTestConnectionResults: Sendable {
 
     public var upnpTcpPortWorking         = false
     public var upnpUdpPortWorking         = false

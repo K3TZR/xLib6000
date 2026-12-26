@@ -167,12 +167,12 @@ public final class Memory                   : NSObject, DynamicModel {
     }
   }
 
-  public enum TXOffsetDirection : String {
+  public enum TXOffsetDirection : String, Sendable {
     case down
     case simplex
     case up
   }
-  public enum ToneMode : String {
+  public enum ToneMode : String, Sendable {
     case ctcssTx = "ctcss_tx"
     case off
   }

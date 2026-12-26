@@ -274,7 +274,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     @LockedValue public private(set)  var uptime               = 0
     @LockedValue public private(set)  var radioType            : RadioType? = .flex6700
     
-    public enum RadioType : String {
+    public enum RadioType : String, Sendable {
         case flex6300   = "flex-6300"
         case flex6400   = "flex-6400"
         case flex6400m  = "flex-6400m"
@@ -284,7 +284,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case flex6700   = "flex-6700"
     }
     
-    public struct FilterSpec {
+    public struct FilterSpec: Sendable {
         var filterHigh      : Int
         var filterLow       : Int
         var label           : String
@@ -292,7 +292,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         var txFilterHigh    : Int
         var txFilterLow     : Int
     }
-    public struct TxFilter {
+    public struct TxFilter: Sendable {
         var high     = 0
         var low      = 0
     }

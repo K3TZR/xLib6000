@@ -29,6 +29,30 @@ public final class LockedValue<Value> {
     }
 }
 
+/// Synchronous storage for a replaceable singleton. Only the reference slot is
+/// shared here. Its owner remains responsible for synchronizing instance state.
+/// Keep this internal so arbitrary LockedValue payloads do not become Sendable.
+final class SingletonStorage<Instance: AnyObject>: @unchecked Sendable {
+    private let slot: LockedValue<Instance>
+
+    init(_ instance: Instance) {
+        slot = LockedValue(wrappedValue: instance)
+    }
+
+    var instance: Instance {
+        get { slot.wrappedValue }
+        set {
+            // Release the old instance after unlocking, as deinit may call back.
+            let previous = slot.modify { current in
+                let previous = current
+                current = newValue
+                return previous
+            }
+            withExtendedLifetime(previous) {}
+        }
+    }
+}
+
 extension Dictionary where Value: AnyObject {
     /// Resolve competing insertions in one mutation. Construct the candidate
     /// before taking the collection lock and parse status after releasing it.
