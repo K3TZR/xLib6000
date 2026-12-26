@@ -24,6 +24,8 @@ public final class BandSetting  : NSObject, DynamicModel {
   
   public let id : BandId
   
+  @objc dynamic public var tuneTxSuppress: Bool { storage[\.tuneTxSuppress] }
+
   @objc dynamic public var accTxEnabled: Bool {
     get { storage[\.accTxEnabled] }
     set {
@@ -110,6 +112,7 @@ public final class BandSetting  : NSObject, DynamicModel {
   }
   
   enum Token : String {
+    case tuneTxSuppress = "tune_tx_suppress"
     case accTxEnabled             = "acc_tx_enabled"
     case accTxReqEnabled          = "acc_txreq_enable"
     case bandName                 = "band_name"
@@ -208,6 +211,7 @@ public final class BandSetting  : NSObject, DynamicModel {
       // Known keys, in alphabetical order
       switch token {
 
+        case .tuneTxSuppress: storage.update(self, \.tuneTxSuppress, \.tuneTxSuppress, property.value.bValue)
         case .accTxEnabled:     storage.update(self, \.accTxEnabled, \.accTxEnabled, property.value.bValue)
         case .accTxReqEnabled:  storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, property.value.bValue)
         case .bandName:         _bandName = property.value
@@ -270,6 +274,7 @@ public final class BandSetting  : NSObject, DynamicModel {
   // MARK: - Synchronized storage
 
   private struct Storage {
+      var tuneTxSuppress = false
       var accTxEnabled = false
       var accTxReqEnabled = false
       var bandName = ""
@@ -288,6 +293,7 @@ public final class BandSetting  : NSObject, DynamicModel {
 
   public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
+      case "tuneTxSuppress": return false
       case "accTxEnabled", "accTxReqEnabled", "bandName", "hwAlcEnabled":
           return false
       case "inhibit", "rcaTxReqEnabled", "rfPower", "tunePower":

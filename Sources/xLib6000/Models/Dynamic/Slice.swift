@@ -32,6 +32,39 @@ public final class Slice  : NSObject, DynamicModel {
   
   public                let id              : SliceId
 
+  @objc dynamic public var chainMode: String { storage[\.chainMode] }
+  @objc dynamic public var agcThresholdMode: String { storage[\.agcThresholdMode] }
+  @objc dynamic public var daxIqChannel: Int { storage[\.daxIqChannel] }
+  @objc dynamic public var nrWindowLength: Int { storage[\.nrWindowLength] }
+  @objc dynamic public var nrDelay: Int { storage[\.nrDelay] }
+  @objc dynamic public var nrAdaptMode: String { storage[\.nrAdaptMode] }
+  @objc dynamic public var nrIsdftMode: String { storage[\.nrIsdftMode] }
+  @objc dynamic public var nrlEnabled: Bool { storage[\.nrlEnabled] }
+  @objc dynamic public var nrlLevel: Int { storage[\.nrlLevel] }
+  @objc dynamic public var nrlFilterSize: Int { storage[\.nrlFilterSize] }
+  @objc dynamic public var nrlDelay: Int { storage[\.nrlDelay] }
+  @objc dynamic public var nrlLeakageLevel: Int { storage[\.nrlLeakageLevel] }
+  @objc dynamic public var nrfEnabled: Bool { storage[\.nrfEnabled] }
+  @objc dynamic public var nrfWindowIncrement: Int { storage[\.nrfWindowIncrement] }
+  @objc dynamic public var nrfWindowLength: Int { storage[\.nrfWindowLength] }
+  @objc dynamic public var anfWindowLength: Int { storage[\.anfWindowLength] }
+  @objc dynamic public var anfDelay: Int { storage[\.anfDelay] }
+  @objc dynamic public var anfAdaptMode: String { storage[\.anfAdaptMode] }
+  @objc dynamic public var anfIsdftMode: String { storage[\.anfIsdftMode] }
+  @objc dynamic public var anflEnabled: Bool { storage[\.anflEnabled] }
+  @objc dynamic public var anflLevel: Int { storage[\.anflLevel] }
+  @objc dynamic public var anflFilterSize: Int { storage[\.anflFilterSize] }
+  @objc dynamic public var anflDelay: Int { storage[\.anflDelay] }
+  @objc dynamic public var anflLeakageLevel: Int { storage[\.anflLeakageLevel] }
+  @objc dynamic public var anftEnabled: Bool { storage[\.anftEnabled] }
+  @objc dynamic public var anftMinDb: Int { storage[\.anftMinDb] }
+  @objc dynamic public var anftToneDbDiff: Int { storage[\.anftToneDbDiff] }
+  @objc dynamic public var rxErrorMHz: Double { storage[\.rxErrorMHz] }
+  @objc dynamic public var escEnabled: Bool { storage[\.escEnabled] }
+  @objc dynamic public var escGain: Double { storage[\.escGain] }
+  @objc dynamic public var escPhaseShift: Double { storage[\.escPhaseShift] }
+  @objc dynamic public var maxInternalPaPower: Int { storage[\.maxInternalPaPower] }
+
   @objc dynamic public var active: Bool {
     get { _active }
     set { storage.update(self, \.active, \.active, newValue) { sliceCmd( .active, newValue.as1or0) } }
@@ -675,6 +708,38 @@ public final class Slice  : NSObject, DynamicModel {
   }
   
   enum Token : String {
+    case chainMode = "chain_mode"
+    case agcThresholdMode = "agc_threshold_mode"
+    case daxIqChannel = "dax_iq_channel"
+    case nrWindowLength = "nr_wlen"
+    case nrDelay = "nr_delay"
+    case nrAdaptMode = "nr_adapt_mode"
+    case nrIsdftMode = "nr_isdft_mode"
+    case nrlEnabled = "nrl"
+    case nrlLevel = "nrl_level"
+    case nrlFilterSize = "nrl_filter_size"
+    case nrlDelay = "nrl_delay"
+    case nrlLeakageLevel = "nrl_leakage_level"
+    case nrfEnabled = "nrf"
+    case nrfWindowIncrement = "nrf_winc"
+    case nrfWindowLength = "nrf_wlen"
+    case anfWindowLength = "anf_wlen"
+    case anfDelay = "anf_delay"
+    case anfAdaptMode = "anf_adapt_mode"
+    case anfIsdftMode = "anf_isdft_mode"
+    case anflEnabled = "anfl"
+    case anflLevel = "anfl_level"
+    case anflFilterSize = "anfl_filter_size"
+    case anflDelay = "anfl_delay"
+    case anflLeakageLevel = "anfl_leakage_level"
+    case anftEnabled = "anft"
+    case anftMinDb = "anft_min_db"
+    case anftToneDbDiff = "anft_tone_db_diff"
+    case rxErrorMHz = "rx_error_mhz"
+    case escEnabled = "esc"
+    case escGain = "esc_gain"
+    case escPhaseShift = "esc_phase_shift"
+    case maxInternalPaPower = "max_internal_pa_power"
     case active
     case agcMode                    = "agc_mode"
     case agcOffLevel                = "agc_off_level"
@@ -757,6 +822,38 @@ public final class Slice  : NSObject, DynamicModel {
   // MARK: - Private properties
 
   private struct Storage {
+    var chainMode = ""
+    var agcThresholdMode = ""
+    var daxIqChannel = 0
+    var nrWindowLength = 0
+    var nrDelay = 0
+    var nrAdaptMode = ""
+    var nrIsdftMode = ""
+    var nrlEnabled = false
+    var nrlLevel = 0
+    var nrlFilterSize = 0
+    var nrlDelay = 0
+    var nrlLeakageLevel = 0
+    var nrfEnabled = false
+    var nrfWindowIncrement = 0
+    var nrfWindowLength = 0
+    var anfWindowLength = 0
+    var anfDelay = 0
+    var anfAdaptMode = ""
+    var anfIsdftMode = ""
+    var anflEnabled = false
+    var anflLevel = 0
+    var anflFilterSize = 0
+    var anflDelay = 0
+    var anflLeakageLevel = 0
+    var anftEnabled = false
+    var anftMinDb = 0
+    var anftToneDbDiff = 0
+    var rxErrorMHz = 0.0
+    var escEnabled = false
+    var escGain = 0.0
+    var escPhaseShift = 0.0
+    var maxInternalPaPower = 0
     var agcNames = AgcMode.names()
     var initialized = false
     var active = false
@@ -840,6 +937,14 @@ public final class Slice  : NSObject, DynamicModel {
 
   public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
+    case "chainMode", "agcThresholdMode", "daxIqChannel", "nrWindowLength": return false
+    case "nrDelay", "nrAdaptMode", "nrIsdftMode", "nrlEnabled": return false
+    case "nrlLevel", "nrlFilterSize", "nrlDelay", "nrlLeakageLevel": return false
+    case "nrfEnabled", "nrfWindowIncrement", "nrfWindowLength", "anfWindowLength": return false
+    case "anfDelay", "anfAdaptMode", "anfIsdftMode", "anflEnabled": return false
+    case "anflLevel", "anflFilterSize", "anflDelay", "anflLeakageLevel": return false
+    case "anftEnabled", "anftMinDb", "anftToneDbDiff", "rxErrorMHz": return false
+    case "escEnabled", "escGain", "escPhaseShift", "maxInternalPaPower": return false
     case "agcNames", "active", "agcMode", "agcOffLevel", "agcThreshold", "anfEnabled": return false
     case "anfLevel", "apfEnabled", "apfLevel", "audioGain", "audioMute": return false
     case "audioPan", "autoPan", "clientHandle", "daxChannel", "daxClients": return false
@@ -1048,6 +1153,38 @@ public final class Slice  : NSObject, DynamicModel {
       // Known keys, in alphabetical order
       switch token {
         
+      case .chainMode: storage.update(self, \.chainMode, \.chainMode, property.value)
+      case .agcThresholdMode: storage.update(self, \.agcThresholdMode, \.agcThresholdMode, property.value)
+      case .daxIqChannel: storage.update(self, \.daxIqChannel, \.daxIqChannel, property.value.iValue)
+      case .nrWindowLength: storage.update(self, \.nrWindowLength, \.nrWindowLength, property.value.iValue)
+      case .nrDelay: storage.update(self, \.nrDelay, \.nrDelay, property.value.iValue)
+      case .nrAdaptMode: storage.update(self, \.nrAdaptMode, \.nrAdaptMode, property.value)
+      case .nrIsdftMode: storage.update(self, \.nrIsdftMode, \.nrIsdftMode, property.value)
+      case .nrlEnabled: storage.update(self, \.nrlEnabled, \.nrlEnabled, property.value.bValue)
+      case .nrlLevel: storage.update(self, \.nrlLevel, \.nrlLevel, property.value.iValue)
+      case .nrlFilterSize: storage.update(self, \.nrlFilterSize, \.nrlFilterSize, property.value.iValue)
+      case .nrlDelay: storage.update(self, \.nrlDelay, \.nrlDelay, property.value.iValue)
+      case .nrlLeakageLevel: storage.update(self, \.nrlLeakageLevel, \.nrlLeakageLevel, property.value.iValue)
+      case .nrfEnabled: storage.update(self, \.nrfEnabled, \.nrfEnabled, property.value.bValue)
+      case .nrfWindowIncrement: storage.update(self, \.nrfWindowIncrement, \.nrfWindowIncrement, property.value.iValue)
+      case .nrfWindowLength: storage.update(self, \.nrfWindowLength, \.nrfWindowLength, property.value.iValue)
+      case .anfWindowLength: storage.update(self, \.anfWindowLength, \.anfWindowLength, property.value.iValue)
+      case .anfDelay: storage.update(self, \.anfDelay, \.anfDelay, property.value.iValue)
+      case .anfAdaptMode: storage.update(self, \.anfAdaptMode, \.anfAdaptMode, property.value)
+      case .anfIsdftMode: storage.update(self, \.anfIsdftMode, \.anfIsdftMode, property.value)
+      case .anflEnabled: storage.update(self, \.anflEnabled, \.anflEnabled, property.value.bValue)
+      case .anflLevel: storage.update(self, \.anflLevel, \.anflLevel, property.value.iValue)
+      case .anflFilterSize: storage.update(self, \.anflFilterSize, \.anflFilterSize, property.value.iValue)
+      case .anflDelay: storage.update(self, \.anflDelay, \.anflDelay, property.value.iValue)
+      case .anflLeakageLevel: storage.update(self, \.anflLeakageLevel, \.anflLeakageLevel, property.value.iValue)
+      case .anftEnabled: storage.update(self, \.anftEnabled, \.anftEnabled, property.value.bValue)
+      case .anftMinDb: storage.update(self, \.anftMinDb, \.anftMinDb, property.value.iValue)
+      case .anftToneDbDiff: storage.update(self, \.anftToneDbDiff, \.anftToneDbDiff, property.value.iValue)
+      case .rxErrorMHz: storage.update(self, \.rxErrorMHz, \.rxErrorMHz, Double(property.value) ?? 0)
+      case .escEnabled: storage.update(self, \.escEnabled, \.escEnabled, property.value.bValue)
+      case .escGain: storage.update(self, \.escGain, \.escGain, Double(property.value) ?? 0)
+      case .escPhaseShift: storage.update(self, \.escPhaseShift, \.escPhaseShift, Double(property.value) ?? 0)
+      case .maxInternalPaPower: storage.update(self, \.maxInternalPaPower, \.maxInternalPaPower, property.value.iValue)
       case .active:                   _active = property.value.bValue
       case .agcMode:                  _agcMode = property.value
       case .agcOffLevel:              _agcOffLevel = property.value.iValue

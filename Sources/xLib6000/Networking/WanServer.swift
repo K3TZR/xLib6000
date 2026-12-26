@@ -468,10 +468,12 @@ public final class WanServer : NSObject, TcpManagerDelegate {
                 case .inUseHostSMARTLINK:         packet.inUseHost = property.value
                 case .lastSeen:
                     let dateFormatter = DateFormatter()
-                    // date format is like: 2/6/2018_5:20:16_AM
-                    dateFormatter.dateFormat = "M/d/yyy_H:mm:ss_a"
+                    dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+                    let timestamp = property.value.uppercased()
+                    let hasMeridiem = timestamp.hasSuffix("_AM") || timestamp.hasSuffix("_PM")
+                    dateFormatter.dateFormat = hasMeridiem ? "M/d/yyyy_h:mm:ss_a" : "M/d/yyyy_H:mm:ss"
 
-                    guard let date = dateFormatter.date(from: property.value.lowercased()) else {
+                    guard let date = dateFormatter.date(from: timestamp) else {
                         _log("WanServer, LastSeen date mismatched format: \(property.value)", .error, #function, #file, #line)
                         break
                     }

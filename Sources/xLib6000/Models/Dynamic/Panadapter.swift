@@ -41,6 +41,10 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         get { storage.withWriter { _delegate } }
         set { storage.withWriter { _delegate = newValue } }
     }
+    @objc dynamic public var noiseFloorPosition: Int { storage[\.noiseFloorPosition] }
+    @objc dynamic public var noiseFloorPositionEnabled: Bool { storage[\.noiseFloorPositionEnabled] }
+    @objc dynamic public var noiseFloorRange: CGFloat { storage[\.noiseFloorRange] }
+
     @objc dynamic public var average: Int {
         get { _average }
         set { storage.update(self, \.average, \.average, newValue) { panadapterSet( .average, newValue) } }
@@ -320,6 +324,9 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     }
 
     enum Token : String {
+        case noiseFloorPosition = "noise_floor_position"
+        case noiseFloorPositionEnabled = "noise_floor_position_enable"
+        case noiseFloorRange = "noise_floor_range"
         // on Panadapter
         case antList                    = "ant_list"
         case average
@@ -372,6 +379,9 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     // MARK: - Private properties
 
     private struct Storage {
+        var noiseFloorPosition = 0
+        var noiseFloorPositionEnabled = false
+        var noiseFloorRange = CGFloat(0)
         var initialized = false
         var isStreaming = false
         var clientHandle: Handle = 0      // New Api only
@@ -421,6 +431,7 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
 
     public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
+        case "noiseFloorPosition", "noiseFloorPositionEnabled", "noiseFloorRange": return false
         case "antList", "average", "band", "bandwidth", "bandZoomEnabled": return false
         case "center", "clientHandle", "daxIqChannel", "fillLevel", "fps": return false
         case "loggerDisplayEnabled", "loggerDisplayIpAddress", "loggerDisplayPort", "loggerDisplayRadioNumber", "loopAEnabled": return false
@@ -549,6 +560,9 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
             }
             // Known keys, in alphabetical order
             switch token {
+            case .noiseFloorPosition: storage.update(self, \.noiseFloorPosition, \.noiseFloorPosition, property.value.iValue)
+            case .noiseFloorPositionEnabled: storage.update(self, \.noiseFloorPositionEnabled, \.noiseFloorPositionEnabled, property.value.bValue)
+            case .noiseFloorRange: storage.update(self, \.noiseFloorRange, \.noiseFloorRange, property.value.cgValue)
             case .antList:                _antList = property.value.list
             case .average:                _average = property.value.iValue
             case .band:                   _band = property.value
@@ -698,7 +712,7 @@ private var _previous: [Previous] = [
 
       
 
-      print(_frames[index].receivedFrame, _frames[index].startingBin, _frames[index].binsInThisFrame, _frames[index].totalBins)
+      // print(_frames[index].receivedFrame, _frames[index].startingBin, _frames[index].binsInThisFrame, _frames[index].totalBins)
       
       
       

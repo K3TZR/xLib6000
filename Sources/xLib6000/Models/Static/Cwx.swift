@@ -40,6 +40,9 @@ public final class Cwx : NSObject, StaticModel {
     set { handlerLock.withLock { messageQueued = newValue } }
   }
 
+  @objc dynamic public var daxSidetoneEnabled: Bool { storage[\.daxSidetoneEnabled] }
+  @objc dynamic public var mfSidetoneEnabled: Bool { storage[\.mfSidetoneEnabled] }
+
   @objc dynamic public var breakInDelay: Int {
     get { storage[\.breakInDelay] }
     set {
@@ -68,6 +71,8 @@ public final class Cwx : NSObject, StaticModel {
   internal var kMaxNumberOfMacros: Int { Self.macroCount }
 
   internal enum Token : String {
+    case daxSidetoneEnabled = "dax_sidetone_enabled"
+    case mfSidetoneEnabled = "mf_sidetone_enabled"
     case breakInDelay   = "break_in_delay"
     case qskEnabled     = "qsk_enabled"
     case erase
@@ -203,6 +208,8 @@ public final class Cwx : NSObject, StaticModel {
         // Known tokens, in alphabetical order
         switch token {
           
+        case .daxSidetoneEnabled: storage.update(self, \.daxSidetoneEnabled, \.daxSidetoneEnabled, property.value.bValue)
+        case .mfSidetoneEnabled: storage.update(self, \.mfSidetoneEnabled, \.mfSidetoneEnabled, property.value.bValue)
         case .erase:
           let values = property.value.components(separatedBy: ",")
           if values.count != 2 { break }
@@ -339,6 +346,8 @@ public final class Cwx : NSObject, StaticModel {
   // MARK: - Synchronized storage
 
   private struct Storage {
+      var daxSidetoneEnabled = false
+      var mfSidetoneEnabled = false
       var breakInDelay = 0
       var qskEnabled = false
       var wpm = 0
@@ -349,6 +358,7 @@ public final class Cwx : NSObject, StaticModel {
 
   public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
+      case "daxSidetoneEnabled", "mfSidetoneEnabled": return false
       case "breakInDelay", "qskEnabled", "wpm":
           return false
       default:

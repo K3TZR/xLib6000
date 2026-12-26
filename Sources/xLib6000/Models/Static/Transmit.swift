@@ -37,6 +37,10 @@ public final class Transmit : NSObject, StaticModel {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
+    @objc dynamic public var tuneMode: String { storage[\.tuneMode] }
+    @objc dynamic public var pttMicOverride: Bool { storage[\.pttMicOverride] }
+    @objc dynamic public var maxInternalPaPower: Int { storage[\.maxInternalPaPower] }
+
     @objc dynamic public var carrierLevel: Int {
         get { storage[\.carrierLevel] }
         set {
@@ -358,6 +362,9 @@ public final class Transmit : NSObject, StaticModel {
     }
     
     enum Token: String {
+        case tuneMode = "tune_mode"
+        case pttMicOverride = "ptt_mic_override"
+        case maxInternalPaPower = "max_internal_pa_power"
         case amCarrierLevel           = "am_carrier_level"              // "am_carrier"
         case companderEnabled         = "compander"
         case companderLevel           = "compander_level"
@@ -451,6 +458,9 @@ public final class Transmit : NSObject, StaticModel {
             // Known tokens, in alphabetical order
             switch token {
             
+            case .tuneMode: storage.update(self, \.tuneMode, \.tuneMode, property.value)
+            case .pttMicOverride: storage.update(self, \.pttMicOverride, \.pttMicOverride, property.value.bValue)
+            case .maxInternalPaPower: storage.update(self, \.maxInternalPaPower, \.maxInternalPaPower, property.value.iValue)
             case .amCarrierLevel:         storage.update(self, \.carrierLevel, \.carrierLevel, property.value.iValue)
             case .companderEnabled:       storage.update(self, \.companderEnabled, \.companderEnabled, property.value.bValue)
             case .companderLevel:         storage.update(self, \.companderLevel, \.companderLevel, property.value.iValue)
@@ -620,6 +630,9 @@ public final class Transmit : NSObject, StaticModel {
     // MARK: - Synchronized storage
 
     private struct Storage {
+        var tuneMode = ""
+        var pttMicOverride = false
+        var maxInternalPaPower = 0
         var carrierLevel = 0
         var companderEnabled = false
         var companderLevel = 0
@@ -673,6 +686,7 @@ public final class Transmit : NSObject, StaticModel {
 
     public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
+        case "tuneMode", "pttMicOverride", "maxInternalPaPower": return false
         case "carrierLevel", "companderEnabled", "companderLevel", "cwBreakInDelay":
             return false
         case "cwBreakInEnabled", "cwIambicEnabled", "cwIambicMode", "cwlEnabled":

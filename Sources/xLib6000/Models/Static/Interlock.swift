@@ -76,6 +76,8 @@ public final class Interlock : NSObject, StaticModel {
   // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
+  @objc dynamic public var tuneTxSuppress: Bool { storage[\.tuneTxSuppress] }
+
   @objc dynamic public var accTxEnabled: Bool {
     get { storage[\.accTxEnabled] }
     set {
@@ -266,6 +268,7 @@ public final class Interlock : NSObject, StaticModel {
   }
   
   enum Token: String {
+    case tuneTxSuppress = "tune_tx_suppress"
     case accTxEnabled       = "acc_tx_enabled"
     case accTxDelay         = "acc_tx_delay"
     case accTxReqEnabled    = "acc_txreq_enable"
@@ -366,6 +369,7 @@ public final class Interlock : NSObject, StaticModel {
         // Known tokens, in alphabetical order
         switch token {
           
+        case .tuneTxSuppress: storage.update(self, \.tuneTxSuppress, \.tuneTxSuppress, property.value.bValue)
         case .accTxEnabled:     _accTxEnabled = property.value.bValue
         case .accTxDelay:       _accTxDelay = property.value.iValue
         case .accTxReqEnabled:  _accTxReqEnabled = property.value.bValue
@@ -466,6 +470,7 @@ public final class Interlock : NSObject, StaticModel {
   // MARK: - Synchronized storage
 
   private struct Storage {
+      var tuneTxSuppress = false
       var accTxEnabled = false
       var accTxDelay = 0
       var accTxReqEnabled = false
@@ -492,6 +497,7 @@ public final class Interlock : NSObject, StaticModel {
 
   public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
+      case "tuneTxSuppress": return false
       case "accTxEnabled", "accTxDelay", "accTxReqEnabled", "accTxReqPolarity":
           return false
       case "amplifier", "rcaTxReqEnabled", "rcaTxReqPolarity", "reason":

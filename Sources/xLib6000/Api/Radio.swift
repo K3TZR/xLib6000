@@ -80,6 +80,20 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     
     @objc dynamic public private(set) var netCwStream : NetCwStream!
     
+    // Read-only radio status, static network settings, and capabilities
+    @objc dynamic public var alpha: Bool { storage[\.alpha] }
+    @objc dynamic public var lowLatencyDigitalModes: Bool { storage[\.lowLatencyDigitalModes] }
+    @objc dynamic public var mfEnable: Bool { storage[\.mfEnable] }
+    @objc dynamic public var autoSave: Bool { storage[\.autoSave] }
+    @objc dynamic public var externalPaAllowed: Bool { storage[\.externalPaAllowed] }
+    @objc dynamic public var debugFakePaOvertemp: Bool { storage[\.debugFakePaOvertemp] }
+    @objc dynamic public var debugFakePaSwrFault: Bool { storage[\.debugFakePaSwrFault] }
+    @objc dynamic public var staticDns: String { storage[\.staticDns] }
+    @objc dynamic public var toneBurst1750: Bool { storage[\.toneBurst1750] }
+    @objc dynamic public var diversityAllowed: Bool { storage[\.diversityAllowed] }
+    @objc dynamic public var iaruRegion: Int { storage[\.iaruRegion] }
+    @objc dynamic public var cwDecodeAvailable: Bool { storage[\.cwDecodeAvailable] }
+
     // Shadowed properties that send commands
     @objc dynamic public var apfEnabled: Bool {
         get { _apfEnabled }
@@ -591,6 +605,10 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case qFactor
     }
     enum InfoToken: String {
+        case toneBurst1750 = "1750_tone_burst"
+        case diversityAllowed = "diversity_allowed"
+        case iaruRegion = "iaru_region"
+        case cwDecodeAvailable = "cw_decode_available"
         case atuPresent               = "atu_present"
         case callsign
         case chassisSerial            = "chassis_serial"
@@ -611,6 +629,13 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case softwareVersion          = "software_ver"
     }
     enum RadioToken: String {
+        case alpha
+        case lowLatencyDigitalModes = "low_latency_digital_modes"
+        case mfEnable = "mf_enable"
+        case autoSave = "auto_save"
+        case externalPaAllowed = "external_pa_allowed"
+        case debugFakePaOvertemp = "debug_fake_pa_overtemp"
+        case debugFakePaSwrFault = "debug_fake_pa_swr_fault"
         case backlight
         case bandPersistenceEnabled   = "band_persistence_enabled"
         case binauralRxEnabled        = "binaural_rx"
@@ -649,6 +674,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case level
     }
     enum RadioStaticNet: String {
+        case staticDns = "dns"
         case gateway
         case ip
         case netmask
@@ -728,6 +754,18 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     // MARK: - Private properties
 
     private struct Storage {
+        var alpha = false
+        var lowLatencyDigitalModes = false
+        var mfEnable = false
+        var autoSave = false
+        var externalPaAllowed = false
+        var debugFakePaOvertemp = false
+        var debugFakePaSwrFault = false
+        var staticDns = ""
+        var toneBurst1750 = false
+        var diversityAllowed = false
+        var iaruRegion = 0
+        var cwDecodeAvailable = false
         var apfEnabled = false
         var apfGain = 0
         var apfQFactor = 0
@@ -810,6 +848,9 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
 
     public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
+        case "alpha", "lowLatencyDigitalModes", "mfEnable", "autoSave": return false
+        case "externalPaAllowed", "debugFakePaOvertemp", "debugFakePaSwrFault", "staticDns": return false
+        case "toneBurst1750", "diversityAllowed", "iaruRegion", "cwDecodeAvailable": return false
         case "apfEnabled", "apfQFactor", "apfGain", "availablePanadapters", "availableSlices": return false
         case "backlight", "bandPersistenceEnabled", "binauralRxEnabled", "boundClientId", "calFreq": return false
         case "callsign", "chassisSerial", "clientIp", "daxIqAvailable", "daxIqCapacity": return false
@@ -1444,6 +1485,10 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             // Known keys, in alphabetical order
             switch token {
             
+            case .toneBurst1750: storage.update(self, \.toneBurst1750, \.toneBurst1750, property.value.bValue)
+            case .diversityAllowed: storage.update(self, \.diversityAllowed, \.diversityAllowed, property.value.bValue)
+            case .iaruRegion: storage.update(self, \.iaruRegion, \.iaruRegion, property.value.iValue)
+            case .cwDecodeAvailable: storage.update(self, \.cwDecodeAvailable, \.cwDecodeAvailable, property.value.bValue)
             case .atuPresent:       _atuPresent = property.value.bValue
             case .callsign:         _callsign = property.value
             case .chassisSerial:    _chassisSerial = property.value
@@ -1577,6 +1622,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             // Known tokens, in alphabetical order
             switch token {
             
+            case .staticDns: storage.update(self, \.staticDns, \.staticDns, property.value)
             case .gateway:  _staticGateway = property.value
             case .ip:       _staticIp = property.value
             case .netmask:  _staticNetmask = property.value
@@ -1651,6 +1697,13 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                 // Known tokens, in alphabetical order
                 switch token {
                 
+                case .alpha: storage.update(self, \.alpha, \.alpha, property.value.bValue)
+                case .lowLatencyDigitalModes: storage.update(self, \.lowLatencyDigitalModes, \.lowLatencyDigitalModes, property.value.bValue)
+                case .mfEnable: storage.update(self, \.mfEnable, \.mfEnable, property.value.bValue)
+                case .autoSave: storage.update(self, \.autoSave, \.autoSave, property.value.bValue)
+                case .externalPaAllowed: storage.update(self, \.externalPaAllowed, \.externalPaAllowed, property.value.bValue)
+                case .debugFakePaOvertemp: storage.update(self, \.debugFakePaOvertemp, \.debugFakePaOvertemp, property.value.bValue)
+                case .debugFakePaSwrFault: storage.update(self, \.debugFakePaSwrFault, \.debugFakePaSwrFault, property.value.bValue)
                 case .backlight:                _backlight = property.value.iValue
                 case .bandPersistenceEnabled:   _bandPersistenceEnabled = property.value.bValue
                 case .binauralRxEnabled:        _binauralRxEnabled = property.value.bValue
