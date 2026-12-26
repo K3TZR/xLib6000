@@ -228,28 +228,23 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         if let id = properties[1].key.streamId {
             // is the object in use?
             if inUse {
-                // YES, does it exist?
-                if radio.waterfalls[id] == nil {
-                    // Create a Waterfall & add it to the Waterfalls collection
-                    radio.waterfalls[id] = Waterfall(radio: radio, id: id)
-                }
-                // pass the key values to the Waterfall for parsing (dropping the Type and Id)
-                radio.waterfalls[id]!.parseProperties(radio, Array(properties.dropFirst(2)))
+                let model = radio.waterfalls[id] ?? radio.waterfalls.insertIfAbsent(Waterfall(radio: radio, id: id), forKey: id)
+                model.parseProperties(radio, Array(properties.dropFirst(2)))
 
             } else {
                 // does it exist?
-                if radio.waterfalls[id] != nil {
+                if let model = radio.waterfalls[id] {
                     // YES, remove the Panadapter & Waterfall, notify all observers
-                    let panadapterId = radio.waterfalls[id]!.panadapterId
+                    let panadapterId = model.panadapterId
                     
                     radio.panadapters[panadapterId] = nil
 
                     LogProxy.sharedInstance.libMessage("Panadapter, removed: id = \(panadapterId.hex)", .debug, #function, #file, #line)
                     NC.post(.panadapterHasBeenRemoved, object: id as Any?)
 
-                    NC.post(.waterfallWillBeRemoved, object: radio.waterfalls[id] as Any?)
+                    NC.post(.waterfallWillBeRemoved, object: model)
                     
-                    radio.waterfalls[id] = nil
+                    guard radio.waterfalls.remove(model, forKey: id) else { return }
 
                     LogProxy.sharedInstance.libMessage("Waterfall, removed: id = \(id.hex)", .debug, #function, #file, #line)
                     NC.post(.waterfallHasBeenRemoved, object: id as Any?)

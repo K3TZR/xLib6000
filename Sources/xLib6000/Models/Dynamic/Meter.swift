@@ -274,13 +274,8 @@ public final class Meter : NSObject, DynamicModel {
       
       // the Meter Number is the 0th item
       if let id = components[0].objectId {
-        // does the meter exist?
-        if radio.meters[id] == nil {
-          // NO, create a new Meter & add it to the Meters collection
-          radio.meters[id] = Meter(radio: radio, id: id)
-        }
-        // pass the key values to the Meter for parsing
-        radio.meters[id]!.parseProperties(radio, properties )
+        let model = radio.meters[id] ?? radio.meters.insertIfAbsent(Meter(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, properties )
       }
       
     } else {
@@ -288,9 +283,8 @@ public final class Meter : NSObject, DynamicModel {
       // NO, extract the Id
       if let id = properties[0].key.components(separatedBy: " ")[0].objectId {
         // does it exist?
-        if radio.meters[id] != nil {
-          let name = radio.meters[id]!.name
-          radio.meters[id] = nil
+        if let meter = radio.meters.removeValue(forKey: id) {
+          let name = meter.name
 
           // notify appropriate observers
           LogProxy.sharedInstance.libMessage("Meter removed: id = \(id)", .debug, #function, #file, #line)

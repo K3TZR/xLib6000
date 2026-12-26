@@ -148,19 +148,12 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
         // YES, is it for this client?
         guard isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) else { return }
 
-        // does it exist?
-        if radio.daxIqStreams[id] == nil {
-          // create a new object & add it to the collection
-          radio.daxIqStreams[id] = DaxIqStream(radio: radio, id: id)
-        }
-        // pass the remaining key values for parsing
-        radio.daxIqStreams[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.daxIqStreams[id] ?? radio.daxIqStreams.insertIfAbsent(DaxIqStream(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // NO, does it exist?
-        if radio.daxIqStreams[id] != nil {
-          // YES, remove it
-          radio.daxIqStreams[id] = nil
+        if radio.daxIqStreams.removeValue(forKey: id) != nil {
           
           LogProxy.sharedInstance.libMessage("DaxIqStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.daxIqStreamHasBeenRemoved, object: id as Any?)

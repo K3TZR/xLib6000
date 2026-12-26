@@ -70,9 +70,14 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
-    public weak         var delegate            : WanServerDelegate?
-    public private(set) var smartLinkUserName   : String?
-    public private(set) var smartLinkUserCall   : String?
+    private let delegateLock = NSLock()
+    private weak var weakDelegate: WanServerDelegate?
+    public var delegate: WanServerDelegate? {
+        get { delegateLock.withLock { weakDelegate } }
+        set { delegateLock.withLock { weakDelegate = newValue } }
+    }
+    @LockedValue public private(set) var smartLinkUserName: String? = nil
+    @LockedValue public private(set) var smartLinkUserCall: String? = nil
 
     @objc dynamic public var isConnected        : Bool    { _isConnected }
     @objc dynamic public var sslClientPublicIp  : String  { _sslClientPublicIp }
@@ -81,20 +86,36 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     // MARK: - Internal properties
 
     var _isConnected : Bool {
-        get { Api.objectQ.sync { __isConnected } }
-        set { if newValue != _isConnected { willChangeValue(for: \.isConnected) ; Api.objectQ.sync(flags: .barrier) { __isConnected = newValue } ; didChangeValue(for: \.isConnected)}}}
+        get { storage[\.isConnected] }
+        set { storage.update(self, \.isConnected, \.isConnected, newValue) }
+    }
     var _sslClientPublicIp : String {
-        get { Api.objectQ.sync { __sslClientPublicIp } }
-        set { if newValue != _sslClientPublicIp { willChangeValue(for: \.sslClientPublicIp) ; Api.objectQ.sync(flags: .barrier) { __sslClientPublicIp = newValue } ; didChangeValue(for: \.sslClientPublicIp)}}}
+        get { storage[\.sslClientPublicIp] }
+        set { storage.update(self, \.sslClientPublicIp, \.sslClientPublicIp, newValue) }
+    }
 
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
+
+    private struct Storage {
+        var isConnected = false
+        var sslClientPublicIp = ""
+    }
+
+    private let storage = ModelStorage(Storage())
+
+    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+        switch key {
+        case "isConnected", "sslClientPublicIp": return false
+        default: return super.automaticallyNotifiesObservers(forKey: key)
+        }
+    }
 
     private let _log                  = LogProxy.sharedInstance.libMessage
 
     private let _api                  = Api.sharedInstance
     private var tcp: TcpManager!
-    private var pingTimer: DispatchSourceTimer?
+    @LockedValue private var pingTimer: DispatchSourceTimer? = nil
     // A non-nil value reserves the session until its disconnect callback runs.
     private let pingPreference = Mutex<Bool?>(nil)
 
@@ -149,9 +170,8 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     // MARK: - Initialization
 
     public init(delegate: WanServerDelegate, timeout: Double = 5.0) {
-        self.delegate = delegate
-
         super.init()
+        self.delegate = delegate
         tcp = TcpManager(tcpReceiveQ: Self.socketQ,
                          tcpSendQ: DispatchQueue(label: Api.kName + ".WanServer.sendQ"),
                          delegate: self, timeout: timeout)
@@ -584,6 +604,4 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         _log("WanServer, disconnected: \(reason)", .debug, #function, #file, #line)
     }
 
-    private var __isConnected         = false
-    private var __sslClientPublicIp   = ""
 }

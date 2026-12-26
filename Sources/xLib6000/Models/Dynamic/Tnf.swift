@@ -122,25 +122,19 @@ public final class Tnf : NSObject, DynamicModel {
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
-        // YES, does it exist?
-        if radio.tnfs[id] == nil {
-          
-          // NO, create a new Tnf & add it to the Tnfs collection
-          radio.tnfs[id] = Tnf(radio: radio, id: id)
-        }
-        // pass the remaining key values to the Tnf for parsing
-        radio.tnfs[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.tnfs[id] ?? radio.tnfs.insertIfAbsent(Tnf(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // NOTE: This code will never be called
         //    Tnf does not send status on removal
 
         // does it exist?
-        if radio.tnfs[id] != nil {
+        if let model = radio.tnfs[id] {
           // YES, remove it, notify observers
-          NC.post(.tnfWillBeRemoved, object: radio.tnfs[id] as Any?)
+          NC.post(.tnfWillBeRemoved, object: model)
 
-          radio.tnfs[id]  = nil
+          guard radio.tnfs.remove(model, forKey: id) else { return }
           
           LogProxy.sharedInstance.libMessage("Tnf removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.tnfHasBeenRemoved, object: id as Any?)
@@ -197,7 +191,7 @@ public final class Tnf : NSObject, DynamicModel {
     NC.post(.tnfWillBeRemoved, object: self as Any?)
     
     // remove it immediately (Tnf does not send status on removal)
-    _radio.tnfs[id] = nil
+    _radio.tnfs.remove(self, forKey: id)
 
     _log("Tnf, removed: id = \(id)", .debug, #function, #file, #line)
     NC.post(.tnfHasBeenRemoved, object: id as Any?)

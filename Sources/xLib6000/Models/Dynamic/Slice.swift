@@ -884,32 +884,16 @@ public final class Slice  : NSObject, DynamicModel {
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
-        // YES, does it exist?
-        if radio.slices[id] == nil {
-         // create a new Slice & add it to the Slices collection
-          radio.slices[id] = xLib6000.Slice(radio: radio, id: id)
-          
-          //        // scan the meters
-          //        for (_, meter) in radio.meters {
-          //
-          //          // is this meter associated with this slice?
-          //          if meter.source == Meter.Source.slice.rawValue && meter.number == sliceId {
-          //
-          //            // YES, add it to this Slice
-          //            radio.slices[sliceId]!.addMeter(meter)
-          //          }
-          //        }
-        }
-        // pass the remaining key values to the Slice for parsing
-        radio.slices[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.slices[id] ?? radio.slices.insertIfAbsent(xLib6000.Slice(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // does it exist?
-        if radio.slices[id] != nil {
+        if let model = radio.slices[id] {
           // YES, remove it, notify observers
-          NC.post(.sliceWillBeRemoved, object: radio.slices[id] as Any?)
+          NC.post(.sliceWillBeRemoved, object: model)
 
-          radio.slices[id] = nil
+          guard radio.slices.remove(model, forKey: id) else { return }
           
           LogProxy.sharedInstance.libMessage("Slice removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.sliceHasBeenRemoved, object: id as Any?)

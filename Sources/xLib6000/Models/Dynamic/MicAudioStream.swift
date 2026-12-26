@@ -134,22 +134,18 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
     if let id =  properties[0].key.streamId {
       // is the object in use?
       if inUse {
-        // YES, does it exist?
-        if radio.micAudioStreams[id] == nil {
-          // NO, is it for this client?
-          if !isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) { return }
-
-          // create a new object & add it to the collection
-          radio.micAudioStreams[id] = MicAudioStream(radio: radio, id: id)
+        let model: MicAudioStream
+        if let existing = radio.micAudioStreams[id] {
+          model = existing
+        } else {
+          guard isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) else { return }
+          model = radio.micAudioStreams.insertIfAbsent(MicAudioStream(radio: radio, id: id), forKey: id)
         }
-        // pass the remaining key values for parsing (dropping the Id)
-        radio.micAudioStreams[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // does it exist?
-        if radio.micAudioStreams[id] != nil {
-          // YES, remove it
-          radio.micAudioStreams[id] = nil
+        if radio.micAudioStreams.removeValue(forKey: id) != nil {
           
           LogProxy.sharedInstance.libMessage("MicAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.micAudioStreamHasBeenRemoved, object: id as Any?)

@@ -129,19 +129,12 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
         // YES, is it for this client?
         guard isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) else { return }
 
-        // does it exist?
-        if radio.remoteTxAudioStreams[id] == nil {
-          // create a new object & add it to the collection
-          radio.remoteTxAudioStreams[id] = RemoteTxAudioStream(radio: radio, id: id)
-        }
-        // pass the remaining key values for parsing (dropping the Id)
-        radio.remoteTxAudioStreams[id]!.parseProperties(radio, Array(properties.dropFirst(2)) )
+        let model = radio.remoteTxAudioStreams[id] ?? radio.remoteTxAudioStreams.insertIfAbsent(RemoteTxAudioStream(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(2)) )
         
       } else {
         // NO, does it exist?
-        if radio.remoteTxAudioStreams[id] != nil {
-          // YES, remove it
-          radio.remoteTxAudioStreams[id] = nil
+        if radio.remoteTxAudioStreams.removeValue(forKey: id) != nil {
           
           LogProxy.sharedInstance.libMessage("RemoteTxAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.remoteTxAudioStreamHasBeenRemoved, object: id as Any?)

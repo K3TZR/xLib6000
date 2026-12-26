@@ -100,13 +100,8 @@ public final class Profile                  : NSObject, StaticModel {
     var adjustedProperties = properties
     adjustedProperties[0].key = String(components[1])
     
-    // does the object exist?
-    if  radio.profiles[id] == nil {
-      // NO, create a new Profile & add it to the Profiles collection
-      radio.profiles[id] = Profile(radio: radio, id: id)
-    }
-    // pass the remaining values to Profile for parsing
-    radio.profiles[id]!.parseProperties(radio, adjustedProperties )
+    let model = radio.profiles[id] ?? radio.profiles.insertIfAbsent(Profile(radio: radio, id: id), forKey: id)
+    model.parseProperties(radio, adjustedProperties )
   }
 
   // ------------------------------------------------------------------------------

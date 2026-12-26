@@ -234,21 +234,16 @@ public final class Memory                   : NSObject, DynamicModel {
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
-        // YES, does it exist?
-        if radio.memories[id] == nil {
-          // NO, create a new object & add it to the collection
-          radio.memories[id] = Memory(radio: radio, id: id)
-        }
-        // pass the key values to the Memory for parsing
-        radio.memories[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.memories[id] ?? radio.memories.insertIfAbsent(Memory(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // does it exist?
-        if radio.memories[id] != nil {
+        if let model = radio.memories[id] {
           // YES, remove it, notify observers
-          NC.post(.memoryWillBeRemoved, object: radio.memories[id] as Any?)
+          NC.post(.memoryWillBeRemoved, object: model)
           
-          radio.memories[id] = nil
+          guard radio.memories.remove(model, forKey: id) else { return }
           
           LogProxy.sharedInstance.libMessage("Memory removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.memoryHasBeenRemoved, object: id as Any?)

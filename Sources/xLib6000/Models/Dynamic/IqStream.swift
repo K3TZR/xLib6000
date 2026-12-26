@@ -163,20 +163,12 @@ public final class IqStream : NSObject, DynamicModelWithStream {
     if let id =  properties[0].key.streamId {
       // is the object in use?
       if inUse {
-        // YES, does it exist?
-        if radio.iqStreams[id] == nil {
-
-          // create a new object & add it to the collection
-          radio.iqStreams[id] = IqStream(radio: radio, id: id)
-        }
-        // pass the remaining key values for parsing
-        radio.iqStreams[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.iqStreams[id] ?? radio.iqStreams.insertIfAbsent(IqStream(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // does it exist?
-        if radio.iqStreams[id] != nil {
-          // YES, remove it
-          radio.iqStreams[id] = nil
+        if radio.iqStreams.removeValue(forKey: id) != nil {
           
           LogProxy.sharedInstance.libMessage("IqStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.iqStreamHasBeenRemoved, object: id as Any?)

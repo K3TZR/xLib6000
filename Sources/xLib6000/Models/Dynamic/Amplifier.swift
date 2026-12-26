@@ -133,21 +133,16 @@ public final class Amplifier  : NSObject, DynamicModel {
     if let id = properties[0].key.handle {
       // is the object in use
       if inUse {
-        // YES, does it exist?
-        if radio.amplifiers[id] == nil {
-          // NO, create a new Amplifier & add it to the Amplifiers collection
-          radio.amplifiers[id] = Amplifier(radio: radio, id: id)
-        }
-        // pass the remaining key values to the Amplifier for parsing
-        radio.amplifiers[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.amplifiers[id] ?? radio.amplifiers.insertIfAbsent(Amplifier(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // does it exist?
-        if radio.amplifiers[id] != nil {
+        if let model = radio.amplifiers[id] {
           // YES, remove it, notify observers
-          NC.post(.amplifierWillBeRemoved, object: radio.amplifiers[id] as Any?)
+          NC.post(.amplifierWillBeRemoved, object: model)
           
-          radio.amplifiers[id] = nil
+          guard radio.amplifiers.remove(model, forKey: id) else { return }
           LogProxy.sharedInstance.libMessage("Amplifier removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.amplifierHasBeenRemoved, object: id as Any?)
         }

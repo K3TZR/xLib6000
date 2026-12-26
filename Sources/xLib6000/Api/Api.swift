@@ -29,56 +29,52 @@ public protocol ApiDelegate {
 ///      Radio hardware)
 ///
 public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
-    
+
     public typealias CommandTuple = (command: String, diagnostic: Bool, replyHandler: ReplyHandler?)
-    
+
     // ----------------------------------------------------------------------------
     // MARK: - Static properties
-    
+
     public static let kVersionSupported = Version("3.2.14")
-    
+
     public static let kBundleIdentifier = "net.k3tzr." + Api.kName
     public static let kDaxChannels      = ["None", "1", "2", "3", "4", "5", "6", "7", "8"]
     public static let kDaxIqChannels    = ["None", "1", "2", "3", "4"]
     public static let kName             = "xLib6000"
     public static let kNoError          = "0"
-    
-    static        let objectQ           = DispatchQueue(label: Api.kName + ".objectQ", attributes: [.concurrent])
+
     static        let kTcpTimeout       = 2.0     // seconds
     static        let kNotInUse         = "in_use=0"
     static        let kRemoved          = "removed"
     static        let kConnected        = "connected"
     static        let kDisconnected     = "disconnected"
-    
+
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
-    
-    public var messageLogging           = false
-    public var state                    : State = .clientDisconnected
-    
-    public var nsLogState               : NSLogging = .normal
-    public var connectionHandle         : Handle?
-    public var isGui                    = true
-    public var needsNetCwStream         = false
-    public var reducedDaxBw             = false
-    public var testerDelegate           : ApiDelegate?
-    public var testerModeEnabled        = false                   // FIXME: is this needed ?
-    public var pingerEnabled            = true
-    
-    @objc dynamic public var radio : Radio? {
-        get { Api.objectQ.sync { _radio } }
-        set { Api.objectQ.sync(flags: .barrier) { _radio = newValue }}}
-    public var delegate : ApiDelegate? {
-        get { Api.objectQ.sync { _delegate } }
-        set { Api.objectQ.sync(flags: .barrier) { _delegate = newValue }}}
-    public var localIP : String {
-        get { Api.objectQ.sync { _localIP } }
-        set { Api.objectQ.sync(flags: .barrier) { _localIP  = newValue }}}
-    public var localUDPPort : UInt16 {
-        get { Api.objectQ.sync { _localUDPPort } }
-        set { Api.objectQ.sync(flags: .barrier) { _localUDPPort  = newValue }}}
-    
-    
+
+    @LockedValue public var messageLogging           = false
+    @LockedValue public var state                    : State = .clientDisconnected
+
+    @LockedValue public var nsLogState               : NSLogging = .normal
+    @LockedValue public var connectionHandle         : Handle? = nil
+    @LockedValue public var isGui                    = true
+    @LockedValue public var needsNetCwStream         = false
+    @LockedValue public var reducedDaxBw             = false
+    @LockedValue public var testerDelegate           : ApiDelegate? = nil
+    @LockedValue public var testerModeEnabled        = false                   // FIXME: is this needed ?
+    @LockedValue public var pingerEnabled            = true
+
+    @LockedValue private var currentRadio: Radio? = nil
+    @objc dynamic public var radio: Radio? {
+        get { currentRadio }
+        set { currentRadio = newValue }
+    }
+
+    @LockedValue public var delegate: ApiDelegate? = nil
+    @LockedValue public var localIP = "0.0.0.0"
+    @LockedValue public var localUDPPort: UInt16 = 0
+
+
     public struct ApiConnectionParams {
         public var packet                 : DiscoveryPacket
         public var station                : String
@@ -153,9 +149,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         case newApi (handle: Handle)
     }
     
-    public var guiClients             : [Handle: GuiClient] {
-        get { Api.objectQ.sync { _guiClients } }
-        set { Api.objectQ.sync(flags: .barrier) { _guiClients = newValue }}}
+    @LockedValue public var guiClients: [Handle: GuiClient] = [:]
     
     // ----------------------------------------------------------------------------
     // MARK: - Internal properties
@@ -166,12 +160,12 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
-    private var _clientId               : String?
-    private var _clientStation          = ""
-    private var _lowBandwidthConnect    = false
-    private var _params                 : ApiConnectionParams!
-    private var _pinger                 : Pinger?
-    private var _programName            = ""
+    @LockedValue private var _clientId               : String? = nil
+    @LockedValue private var _clientStation          = ""
+    @LockedValue private var _lowBandwidthConnect    = false
+    @LockedValue private var connectionParams: ApiConnectionParams? = nil
+    @LockedValue private var _pinger                 : Pinger? = nil
+    @LockedValue private var _programName            = ""
     
     // GCD Serial Queues
     private let _parseQ                 = DispatchQueue(label: Api.kName + ".parseQ", qos: .userInteractive)
@@ -190,7 +184,11 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     
     /// Provide access to the API singleton
     ///
-    @objc dynamic public static var sharedInstance = Api()
+    private static let instance = LockedValue(wrappedValue: Api())
+    @objc dynamic public static var sharedInstance: Api {
+        get { instance.wrappedValue }
+        set { instance.wrappedValue = newValue }
+    }
     
     private override init() {
         super.init()
@@ -276,7 +274,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         guard state == .clientDisconnected else { return }
         
         // save the connection parameters
-        _params = ApiConnectionParams(packet            : packet,
+        connectionParams = ApiConnectionParams(packet            : packet,
                                       station           : station,
                                       program           : program,
                                       clientId          : clientId,
@@ -332,7 +330,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         
         state = newState
         
-        switch state {
+        switch newState {
         
         case .clientDisconnected:
             _log("Api client disconnected", .debug, #function, #file, #line)
@@ -361,23 +359,25 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
             
         case .tcpConnected (let host, let port):
             NC.post(.tcpDidConnect, object: nil)
-            let wanStatus = radio!.packet.isWan ? "SMARTLINK" : "LOCAL"
+            guard let packet = radio?.packet else { return }
+            let wanStatus = packet.isWan ? "SMARTLINK" : "LOCAL"
             let guiStatus = isGui ? "(GUI) " : "(NON-GUI)"
             _log("Api TCP connected to: \(host), port \(port) \(guiStatus)(\(wanStatus))", .debug, #function, #file, #line)
             
-            if radio!.packet.isWan {
-                send("wan validate handle=" + radio!.packet.wanHandle, replyTo: wanValidateReplyHandler)
-                _log("Api Validate Wan handle: \(radio!.packet.wanHandle)", .debug, #function, #file, #line)
+            if packet.isWan {
+                send("wan validate handle=" + packet.wanHandle, replyTo: wanValidateReplyHandler)
+                _log("Api Validate Wan handle: \(packet.wanHandle)", .debug, #function, #file, #line)
                 
             } else {
                 // bind a UDP port for the Streams
-                if udp.bind(radio!.packet, clientHandle: connectionHandle) == false { tcp.disconnect() }
+                if udp.bind(packet, clientHandle: connectionHandle) == false { tcp.disconnect() }
             }
             
         case .wanHandleValidated (let success):
             if success {
+                guard let packet = radio?.packet else { return }
                 _log("Api Wan handle validated", .debug, #function, #file, #line)
-                if udp.bind(radio!.packet, clientHandle: connectionHandle) == false { tcp.disconnect() }
+                if udp.bind(packet, clientHandle: connectionHandle) == false { tcp.disconnect() }
             } else {
                 _log("Api Wan handle validation FAILED", .debug, #function, #file, #line)
                 tcp.disconnect()
@@ -387,7 +387,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
             _log("Api UDP bound: receive port \(receivePort), send port \(sendPort)", .debug, #function, #file, #line)
             
             // if a Wan connection, register
-            if radio!.packet.isWan { udp.register(clientHandle: connectionHandle) }
+            if radio?.packet.isWan == true { udp.register(clientHandle: connectionHandle) }
             
             localUDPPort = receivePort
             
@@ -409,10 +409,9 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     ///
     public func disconnect(reason: String = "User Initiated") {
         
-        let name = radio?.packet.nickname ?? "Unknown"
+        guard let current = radio else { return }
+        let name = current.packet.nickname
         _log("Api disconnect initiated:", .debug, #function, #file, #line)
-        
-        guard radio != nil else { return }
         
         // stop all streams
         delegate = nil
@@ -422,7 +421,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         _pinger = nil
         
         // the radio (if any) will be removed, inform observers
-        NC.post(.radioWillBeRemoved, object: radio as Any?)
+        NC.post(.radioWillBeRemoved, object: current)
         
         // disconnect TCP
         tcp.disconnect()
@@ -455,11 +454,14 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     ///
     func send(_ command: String, diagnostic flag: Bool = false, replyTo callback: ReplyHandler? = nil) {
         
-        // tell the TcpManager to send the command
-        let sequenceNumber = tcp.send(command, diagnostic: flag)
-        
-        // register to be notified when reply received
-        delegate?.addReplyHandler( sequenceNumber, replyTuple: (replyTo: callback, command: command) )
+        let recipient = delegate
+        if let radio = recipient as? Radio {
+            radio.sendCommand(command, diagnostic: flag, replyTo: callback)
+        } else {
+            // Custom delegates may reenter the API. Keep them off the send queue.
+            let sequence = tcp.send(command, diagnostic: flag)
+            recipient?.addReplyHandler(sequence, replyTuple: (replyTo: callback, command: command))
+        }
     }
     
     // ----------------------------------------------------------------------------
@@ -469,25 +471,26 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     ///
     private func connectionCompletion(radio: Radio) {
         
-        _log("Api client connected: \(radio.packet.nickname)\(_params.pendingDisconnect != .none ? " (Pending Disconnection)" : "")", .debug, #function, #file, #line)
+        guard let params = connectionParams else { return }
+        _log("Api client connected: \(radio.packet.nickname)\(params.pendingDisconnect != .none ? " (Pending Disconnection)" : "")", .debug, #function, #file, #line)
         
         // send the initial commands if a normal connection
-        if _params.pendingDisconnect == .none { sendCommands() }
+        if params.pendingDisconnect == .none { sendCommands() }
         
         // set the UDP port for a Local connection
         if !radio.packet.isWan { send("client udpport " + "\(localUDPPort)") }
         
         // start pinging (if enabled)
-        if _params.pendingDisconnect == .none { if pingerEnabled { _pinger = Pinger(tcpManager: tcp) }}
+        if params.pendingDisconnect == .none { if pingerEnabled { _pinger = Pinger(tcpManager: tcp) }}
         
         // ask for a CW stream (if requested)
-        if _params.pendingDisconnect == .none { if needsNetCwStream { radio.requestNetCwStream() } }
+        if params.pendingDisconnect == .none { if needsNetCwStream { radio.requestNetCwStream() } }
         
         // TCP & UDP connections established, inform observers
         NC.post(.clientDidConnect, object: radio as Any?)
         
         // handle any required disconnections
-        disconnectAsNeeded(_params)
+        disconnectAsNeeded(params)
     }
     
     /// Perform required disconnections
@@ -517,15 +520,15 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         
         if let radio = radio {
             if isGui {
-                if radio.version.isNewApi && _clientId != nil   {
-                    send("client gui " + _clientId!)
+                if radio.version.isNewApi, let clientId = _clientId   {
+                    send("client gui " + clientId)
                 } else {
                     send("client gui")
                 }
             }
             send("client program " + _programName)
             if radio.version.isNewApi && isGui                       { send("client station " + _clientStation) }
-            if radio.version.isNewApi && !isGui && _clientId != nil  { radio.bindGuiClient(_clientId!) }
+            if radio.version.isNewApi && !isGui, let clientId = _clientId  { radio.bindGuiClient(clientId) }
             if _lowBandwidthConnect           { radio.requestLowBandwidthConnect() }
             radio.requestInfo()
             radio.requestVersion()
@@ -586,7 +589,7 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
             // YES, use the ip of the local interface
             localIP = tcp.interfaceIpAddress
         }
-        connectionCompletion(radio: radio!)
+        if let radio { connectionCompletion(radio: radio) }
     }
     
     // ----------------------------------------------------------------------------
@@ -669,14 +672,4 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         
         delegate?.vitaParser(vitaPacket)
     }
-    
-    // ----------------------------------------------------------------------------
-    // *** Backing properties (Do NOT use) ***
-    
-    private var _delegate      : ApiDelegate? = nil
-    private var _guiClients    = [Handle: GuiClient]()
-    private var _localIP       = "0.0.0.0"
-    private var _localUDPPort  : UInt16 = 0
-    private var _radio         : Radio? = nil
-    
 }

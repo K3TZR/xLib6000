@@ -485,14 +485,19 @@ public func isForThisClient(_ properties: KeyValuesArray, connectionHandle: Hand
 // PropertyWrappers
 
 @propertyWrapper
-/// Protect a property using a concurrent queue and a barrier for writes
-///
+/// Serialize access to the wrapped value without sharing a queue across instances.
 public struct Barrier<Element> {
-    private var _value      : Element
+    private let lock = NSLock()
+    private var _value: Element
     
     public var wrappedValue: Element {
-        get { Api.objectQ.sync { _value }}
-        set { Api.objectQ.sync(flags: .barrier) { _value = newValue }}
+        get { lock.withLock { _value } }
+        set { lock.withLock { _value = newValue } }
+        _modify {
+            lock.lock()
+            defer { lock.unlock() }
+            yield &_value
+        }
     }
     
     public init(wrappedValue: Element) {
@@ -511,7 +516,7 @@ struct BarrierClamped<Element: Comparable> {
     
     var wrappedValue: Element {
         get { _q.sync { _value }}
-        set { Api.objectQ.sync(flags: .barrier) { _value = min( max(_range.lowerBound, newValue), _range.upperBound) }}
+        set { _q.sync(flags: .barrier) { _value = min( max(_range.lowerBound, newValue), _range.upperBound) }}
     }
     
     init(_ value: Element, _ queue: DispatchQueue, range: ClosedRange<Element>) {

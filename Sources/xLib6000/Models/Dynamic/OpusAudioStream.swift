@@ -171,13 +171,8 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
     if let id =  properties[0].key.streamId {
       // is the object in use?
       if inUse {
-        // YES, does the object exist?
-        if  radio.opusAudioStreams[id] == nil {
-          // NO, create a new Opus & add it to the OpusStreams collection
-          radio.opusAudioStreams[id] = OpusAudioStream(radio: radio, id: id)
-        }
-        // pass the remaining values to Opus for parsing
-        radio.opusAudioStreams[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.opusAudioStreams[id] ?? radio.opusAudioStreams.insertIfAbsent(OpusAudioStream(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
       
       } else {
         
@@ -185,12 +180,12 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
         //    OpusAudioStream does not send status on removal
 
         // NO, does it exist?
-        if radio.opusAudioStreams[id] != nil {
+        if let model = radio.opusAudioStreams[id] {
           // YES, remove it, notify observers
-          NC.post(.opusAudioStreamWillBeRemoved, object: radio.opusAudioStreams[id] as Any?)
+          NC.post(.opusAudioStreamWillBeRemoved, object: model)
           
           // remove it immediately
-          radio.opusAudioStreams[id] = nil
+          guard radio.opusAudioStreams.remove(model, forKey: id) else { return }
           
           LogProxy.sharedInstance.libMessage("OpusAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.opusAudioStreamHasBeenRemoved, object: id as Any?)
@@ -302,7 +297,7 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
     NC.post(.opusAudioStreamWillBeRemoved, object: self as Any?)
     
     // remove it immediately (OpusAudioStream does not send status on removal)
-    _radio.opusAudioStreams[id] = nil
+    _radio.opusAudioStreams.remove(self, forKey: id)
     
     LogProxy.sharedInstance.libMessage("OpusAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
     NC.post(.opusAudioStreamHasBeenRemoved, object: id as Any?)

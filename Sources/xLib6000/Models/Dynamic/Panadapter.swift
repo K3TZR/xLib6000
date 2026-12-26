@@ -474,13 +474,8 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         if let id =  properties[1].key.streamId {
             // is the object in use?
             if inUse {
-                // YES, does it exist?
-                if radio.panadapters[id] == nil {
-                    // create a new object & add it to the collection
-                    radio.panadapters[id] = Panadapter(radio: radio, id: id)
-                }
-                // pass the remaining key values for parsing
-                radio.panadapters[id]!.parseProperties(radio, Array(properties.dropFirst(2)) )
+                let model = radio.panadapters[id] ?? radio.panadapters.insertIfAbsent(Panadapter(radio: radio, id: id), forKey: id)
+                model.parseProperties(radio, Array(properties.dropFirst(2)) )
 
             } else {
                 // does it exist?

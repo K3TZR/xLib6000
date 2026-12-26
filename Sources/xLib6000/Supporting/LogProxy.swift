@@ -22,14 +22,19 @@ public final class LogProxy {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
-    public weak var delegate: LogHandler?
+    private let delegateLock = NSLock()
+    private weak var weakDelegate: LogHandler?
+    public var delegate: LogHandler? {
+        get { delegateLock.withLock { weakDelegate } }
+        set { delegateLock.withLock { weakDelegate = newValue } }
+    }
     
     // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
     /// Provide access to the Log singleton
     ///
-    public static var sharedInstance = LogProxy()
+    @LockedValue public static var sharedInstance = LogProxy()
     
     private init() {
         // "private" prevents others from calling init()
@@ -52,8 +57,8 @@ public final class LogProxy {
     ///
     public func logMessage(_ msg: String, _ level: MessageLevel, _ function: StaticString, _ file: StaticString, _ line: Int ) {
         // pass the entry to the delegate (if any)
-        if delegate != nil {
-            delegate!.logMessage(msg, level, function, file, line)
+        if let delegate {
+            delegate.logMessage(msg, level, function, file, line)
             
         } else {
             let state = Api.sharedInstance.nsLogState

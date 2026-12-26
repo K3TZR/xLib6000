@@ -156,19 +156,12 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
         // is it for this client?
         guard isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) else { return }
 
-        // YES, does it exist?
-        if radio.daxRxAudioStreams[id] == nil {
-          // NO, create a new object & add it to the collection
-          radio.daxRxAudioStreams[id] = DaxRxAudioStream(radio: radio, id: id)
-        }
-        // pass the remaining key values for parsing
-        radio.daxRxAudioStreams[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.daxRxAudioStreams[id] ?? radio.daxRxAudioStreams.insertIfAbsent(DaxRxAudioStream(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // NO, does it exist?
-        if radio.daxRxAudioStreams[id] != nil {
-          // YES, remove it
-          radio.daxRxAudioStreams[id] = nil
+        if radio.daxRxAudioStreams.removeValue(forKey: id) != nil {
           
           LogProxy.sharedInstance.libMessage("DaxRxAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.daxRxAudioStreamHasBeenRemoved, object: id as Any?)

@@ -232,7 +232,10 @@ final class TcpManager {
   ///   - diagnostic:     whether to add "D" suffix
   /// - Returns:          the Sequence Number of the Command
   ///
-  func send(_ cmd: String, diagnostic: Bool = false) -> UInt {
+  /// Register the radio's reply before publishing the command to the transport.
+  /// Registration runs on the send queue and must not call out to delegates.
+  @discardableResult
+  func send(_ cmd: String, diagnostic: Bool = false, register: (UInt) -> Void = { _ in }) -> UInt {
     var lastSeqNum : UInt = 0
     var command = ""
 
@@ -242,9 +245,9 @@ final class TcpManager {
 
       // send it, no timeout, tag = segNum
       let data = Data(command.utf8)
-      activeSession?.commands.continuation.yield(data)
-
       lastSeqNum = _seqNum
+      register(lastSeqNum)
+      activeSession?.commands.continuation.yield(data)
 
       // increment the Sequence Number
       _seqNum += 1

@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Synchronization
 
 ///  Pinger Class implementation
 ///
@@ -22,13 +23,16 @@ final class Pinger : NSObject {
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
-    private var _responseCount                = 0
-    private var _lastPingRxTime               : Date!                         // Time of the last ping response
-    private var _pingTimer                    : DispatchSourceTimer!          // periodic timer for ping
-    private var _tcpManager                   : TcpManager                    // a TcpManager instance
-    
+    private struct State {
+        var responses = 0
+        var lastReply = Date()
+        var stopped = false
+    }
+
+    private let state = Mutex(State())
+    private let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: Api.kName + ".pingQ"))
+    private let _tcpManager: TcpManager
     private let _log                          = LogProxy.sharedInstance.libMessage
-    private let _pingQ                        = DispatchQueue(label: Api.kName + ".pingQ")
     private let kResponseCount                = 2
     
     // ----------------------------------------------------------------------------
@@ -54,22 +58,21 @@ final class Pinger : NSObject {
     ///
     func stop() {
         // stop Pinging
-        _pingTimer?.cancel()
-        _responseCount = 0
+        state.withLock { $0.stopped = true }
+        timer.cancel()
         _log("Pinger: stopped", .debug, #function, #file, #line)
     }
     
     /// Process the Response to a Ping
     ///
     func pingReply(_ command: String, seqNum: UInt, responseValue: String, reply: String) {
-        _responseCount += 1
-        // notification can be used to signal that the Radio is now fully initialized
-        if _responseCount == kResponseCount { NC.post(.tcpPingResponse, object: nil) }
-        
-        _pingQ.async { [weak self] in
-            // save the time of the Response
-            self?._lastPingRxTime = Date()
+        let ready = state.withLock { state in
+            guard !state.stopped else { return false }
+            state.lastReply = Date()
+            state.responses += 1
+            return state.responses == kResponseCount
         }
+        if ready { NC.post(.tcpPingResponse, object: nil) }
     }
     
     // ----------------------------------------------------------------------------
@@ -77,47 +80,30 @@ final class Pinger : NSObject {
     
     /// Start the Pinger
     ///
-    func start() {
+    private func start() {
         _log("Pinger: started", .debug, #function, #file, #line)
         
         // tell the Radio to expect pings
         Api.sharedInstance.send("keepalive enable")
         
-        // fake the first response
-        _lastPingRxTime = Date(timeIntervalSinceNow: 0)
-        
-        // create the timer's dispatch source
-//        _pingTimer = DispatchSource.makeTimerSource(flags: [.strict], queue: _pingQ)
-        _pingTimer = DispatchSource.makeTimerSource(queue: _pingQ)
-
-        // Setup the timer
-//        _pingTimer.schedule(deadline: DispatchTime.now(), repeating: .seconds(Pinger.kPingInterval), leeway: .milliseconds(100))      // Every second +/- 10%
-        _pingTimer.schedule(deadline: DispatchTime.now(), repeating: .seconds(Pinger.kPingInterval))
-
-        // inform observers
-        NC.post(.tcpPingStarted, object: nil)
-        
-        // set the event handler
-        _pingTimer.setEventHandler { [ unowned self] in
-            // get current datetime
-            let now = Date()
-            
-            // has it been too long since the last response?
-            if now.timeIntervalSince(self._lastPingRxTime) > Pinger.kTimeoutInterval {
-                // YES, timeout, inform observers
+        timer.schedule(deadline: .now(), repeating: .seconds(Pinger.kPingInterval))
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            let elapsed = state.withLock { state -> TimeInterval? in
+                guard !state.stopped else { return nil }
+                return Date().timeIntervalSince(state.lastReply)
+            }
+            guard let elapsed else { return }
+            if elapsed > Pinger.kTimeoutInterval {
                 NC.post(.tcpPingTimeout, object: nil)
-                
-                // stop the Pinger
-                let interval = String(format: "%02.1f", now.timeIntervalSince(self._lastPingRxTime))
+                let interval = String(format: "%02.1f", elapsed)
                 _log("Pinger: timeout, interval = \(interval)", .debug, #function, #file, #line)
-                self.stop()
-                
+                stop()
             } else {
-                // NO, send another Ping
-                Api.sharedInstance.send("ping", replyTo: self.pingReply)
+                Api.sharedInstance.send("ping", replyTo: pingReply)
             }
         }
-        // start the timer
-        _pingTimer.resume()
+        NC.post(.tcpPingStarted, object: nil)
+        timer.activate()
     }
 }

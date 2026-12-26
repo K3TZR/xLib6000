@@ -27,78 +27,30 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     // MARK: - Public properties
     
     // Object Collections
-    public var amplifiers : [AmplifierId: Amplifier] {
-        get { Api.objectQ.sync { _amplifiers } }
-        set { Api.objectQ.sync(flags: .barrier) { _amplifiers = newValue }}}
-    public var audioStreams : [AudioStreamId: AudioStream] {
-        get { Api.objectQ.sync { _audioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _audioStreams = newValue }}}
-    public var bandSettings : [BandId: BandSetting] {
-        get { Api.objectQ.sync { _bandSettings } }
-        set { Api.objectQ.sync(flags: .barrier) { _bandSettings = newValue }}}
-    public var daxIqStreams           : [DaxIqStreamId: DaxIqStream] {
-        get { Api.objectQ.sync { _daxIqStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _daxIqStreams = newValue }}}
-    public var daxMicAudioStreams     : [DaxMicStreamId: DaxMicAudioStream] {
-        get { Api.objectQ.sync { _daxMicAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _daxMicAudioStreams = newValue }}}
-    public var daxRxAudioStreams      : [DaxRxStreamId: DaxRxAudioStream] {
-        get { Api.objectQ.sync { _daxRxAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _daxRxAudioStreams = newValue }}}
-    public var daxTxAudioStreams      : [DaxTxStreamId: DaxTxAudioStream] {
-        get { Api.objectQ.sync { _daxTxAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _daxTxAudioStreams = newValue }}}
-    public var equalizers             : [Equalizer.EqType: Equalizer] {
-        get { Api.objectQ.sync { _equalizers } }
-        set { Api.objectQ.sync(flags: .barrier) { _equalizers = newValue }}}
-    public var iqStreams              : [DaxIqStreamId: IqStream] {
-        get { Api.objectQ.sync { _iqStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _iqStreams = newValue }}}
-    public var memories               : [MemoryId: Memory] {
-        get { Api.objectQ.sync { _memories } }
-        set { Api.objectQ.sync(flags: .barrier) { _memories = newValue }}}
-    public var meters : [MeterId: Meter] {
-        get { Api.objectQ.sync { _meters } }
-        set { Api.objectQ.sync(flags: .barrier) { _meters = newValue }}}
-    public var micAudioStreams        : [DaxMicStreamId: MicAudioStream] {
-        get { Api.objectQ.sync { _micAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _micAudioStreams = newValue }}}
-    public var opusAudioStreams       : [OpusStreamId: OpusAudioStream] {
-        get { Api.objectQ.sync { _opusAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _opusAudioStreams = newValue }}}
-    public var panadapters            : [PanadapterStreamId: Panadapter] {
-        get { Api.objectQ.sync { _panadapters } }
-        set { Api.objectQ.sync(flags: .barrier) { _panadapters = newValue }}}
-    public var profiles               : [ProfileId: Profile] {
-        get { Api.objectQ.sync { _profiles } }
-        set { Api.objectQ.sync(flags: .barrier) { _profiles = newValue }}}
-    public var remoteRxAudioStreams   : [RemoteRxStreamId: RemoteRxAudioStream] {
-        get { Api.objectQ.sync { _remoteRxAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _remoteRxAudioStreams = newValue }}}
-    public var remoteTxAudioStreams   : [RemoteTxStreamId: RemoteTxAudioStream] {
-        get { Api.objectQ.sync { _remoteTxAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _remoteTxAudioStreams = newValue }}}
-    public var replyHandlers : [SequenceNumber: ReplyTuple] {
-        get { Api.objectQ.sync { _replyHandlers } }
-        set { Api.objectQ.sync(flags: .barrier) { _replyHandlers = newValue }}}
-    public var slices                 : [SliceId: Slice] {
-        get { Api.objectQ.sync { _slices } }
-        set { Api.objectQ.sync(flags: .barrier) { _slices = newValue }}}
-    public var tnfs                   : [TnfId: Tnf] {
-        get { Api.objectQ.sync { _tnfs } }
-        set { Api.objectQ.sync(flags: .barrier) { _tnfs = newValue }}}
-    public var txAudioStreams         : [TxStreamId: TxAudioStream] {
-        get { Api.objectQ.sync { _txAudioStreams } }
-        set { Api.objectQ.sync(flags: .barrier) { _txAudioStreams = newValue }}}
-    public var usbCables              : [UsbCableId: UsbCable] {
-        get { Api.objectQ.sync { _usbCables } }
-        set { Api.objectQ.sync(flags: .barrier) { _usbCables = newValue }}}
-    public var waterfalls             : [WaterfallStreamId: Waterfall] {
-        get { Api.objectQ.sync { _waterfalls } }
-        set { Api.objectQ.sync(flags: .barrier) { _waterfalls = newValue }}}
-    public var xvtrs                  : [XvtrId: Xvtr] {
-        get { Api.objectQ.sync { _xvtrs } }
-        set { Api.objectQ.sync(flags: .barrier) { _xvtrs = newValue }}}
+    @LockedValue public var amplifiers: [AmplifierId: Amplifier] = [:]
+    @LockedValue public var audioStreams: [AudioStreamId: AudioStream] = [:]
+    @LockedValue public var bandSettings: [BandId: BandSetting] = [:]
+    @LockedValue public var daxIqStreams: [DaxIqStreamId: DaxIqStream] = [:]
+    @LockedValue public var daxMicAudioStreams: [DaxMicStreamId: DaxMicAudioStream] = [:]
+    @LockedValue public var daxRxAudioStreams: [DaxRxStreamId: DaxRxAudioStream] = [:]
+    @LockedValue public var daxTxAudioStreams: [DaxTxStreamId: DaxTxAudioStream] = [:]
+    @LockedValue public var equalizers: [Equalizer.EqType: Equalizer] = [:]
+    @LockedValue public var iqStreams: [DaxIqStreamId: IqStream] = [:]
+    @LockedValue public var memories: [MemoryId: Memory] = [:]
+    @LockedValue public var meters: [MeterId: Meter] = [:]
+    @LockedValue public var micAudioStreams: [DaxMicStreamId: MicAudioStream] = [:]
+    @LockedValue public var opusAudioStreams: [OpusStreamId: OpusAudioStream] = [:]
+    @LockedValue public var panadapters: [PanadapterStreamId: Panadapter] = [:]
+    @LockedValue public var profiles: [ProfileId: Profile] = [:]
+    @LockedValue public var remoteRxAudioStreams: [RemoteRxStreamId: RemoteRxAudioStream] = [:]
+    @LockedValue public var remoteTxAudioStreams: [RemoteTxStreamId: RemoteTxAudioStream] = [:]
+    @LockedValue public var replyHandlers: [SequenceNumber: ReplyTuple] = [:]
+    @LockedValue public var slices: [SliceId: Slice] = [:]
+    @LockedValue public var tnfs: [TnfId: Tnf] = [:]
+    @LockedValue public var txAudioStreams: [TxStreamId: TxAudioStream] = [:]
+    @LockedValue public var usbCables: [UsbCableId: UsbCable] = [:]
+    @LockedValue public var waterfalls: [WaterfallStreamId: Waterfall] = [:]
+    @LockedValue public var xvtrs: [XvtrId: Xvtr] = [:]
     
     // Static models
     @objc dynamic public private(set) var atu         : Atu!
@@ -109,96 +61,134 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     @objc dynamic public private(set) var wan         : Wan!
     @objc dynamic public private(set) var waveform    : Waveform!
     
-    @objc dynamic public private(set) var antennaList = [AntennaPort]()
-    @objc dynamic public private(set) var micList     = [MicrophonePort]()
-    @objc dynamic public private(set) var rfGainList  = [RfGainValue]()
-    @objc dynamic public private(set) var sliceList   = [SliceId]()
+    @objc dynamic public private(set) var antennaList: [AntennaPort] {
+        get { storage[\.antennaList] }
+        set { storage.update(self, \.antennaList, \.antennaList, newValue) }
+    }
+    @objc dynamic public private(set) var micList: [MicrophonePort] {
+        get { storage[\.micList] }
+        set { storage.update(self, \.micList, \.micList, newValue) }
+    }
+    @objc dynamic public private(set) var rfGainList: [RfGainValue] {
+        get { storage[\.rfGainList] }
+        set { storage.update(self, \.rfGainList, \.rfGainList, newValue) }
+    }
+    @objc dynamic public private(set) var sliceList: [SliceId] {
+        get { storage[\.sliceList] }
+        set { storage.update(self, \.sliceList, \.sliceList, newValue) }
+    }
     
     @objc dynamic public private(set) var netCwStream : NetCwStream!
     
     // Shadowed properties that send commands
     @objc dynamic public var apfEnabled: Bool {
         get { _apfEnabled }
-        set { if _apfEnabled != newValue { _apfEnabled = newValue ; apfCmd( .mode, newValue.as1or0) }}}
+        set { storage.update(self, \.apfEnabled, \.apfEnabled, newValue) { apfCmd( .mode, newValue.as1or0) } }
+    }
     @objc dynamic public var apfQFactor: Int {
         get { _apfQFactor }
-        set { if _apfQFactor != newValue { _apfQFactor = newValue ; apfCmd( .qFactor, newValue) }}}
+        set { storage.update(self, \.apfQFactor, \.apfQFactor, newValue) { apfCmd( .qFactor, newValue) } }
+    }
     @objc dynamic public var apfGain: Int {
         get { _apfGain }
-        set { if _apfGain != newValue { _apfGain = newValue ; apfCmd( .gain, newValue) }}}
+        set { storage.update(self, \.apfGain, \.apfGain, newValue) { apfCmd( .gain, newValue) } }
+    }
     // FIXME: command for backlight
     @objc dynamic public var backlight: Int {
         get { _backlight }
-        set { if _backlight != newValue { _backlight = newValue  }}}
+        set { storage.update(self, \.backlight, \.backlight, newValue) }
+    }
     @objc dynamic public var bandPersistenceEnabled: Bool {
         get { _bandPersistenceEnabled }
-        set { if _bandPersistenceEnabled != newValue { _bandPersistenceEnabled = newValue ; radioSetCmd( .bandPersistenceEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.bandPersistenceEnabled, \.bandPersistenceEnabled, newValue) { radioSetCmd( .bandPersistenceEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var binauralRxEnabled: Bool {
         get { _binauralRxEnabled }
-        set { if _binauralRxEnabled != newValue { _binauralRxEnabled = newValue ; radioSetCmd( .binauralRxEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.binauralRxEnabled, \.binauralRxEnabled, newValue) { radioSetCmd( .binauralRxEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var boundClientId: String? {
         get { _boundClientId }
-        set { if _boundClientId != newValue { _boundClientId = newValue ; bindGuiClient(_boundClientId!) }}}
+        set { storage.update(self, \.boundClientId, \.boundClientId, newValue) { if let newValue { bindGuiClient(newValue) } } }
+    }
     @objc dynamic public var calFreq: Hz {
         get { _calFreq }
-        set { if _calFreq != newValue { _calFreq = newValue ; radioSetCmd( .calFreq, newValue.hzToMhz) }}}
+        set { storage.update(self, \.calFreq, \.calFreq, newValue) { radioSetCmd( .calFreq, newValue.hzToMhz) } }
+    }
     @objc dynamic public var callsign: String {
         get { _callsign }
-        set { if _callsign != newValue { _callsign = newValue ; radioCmd( .callsign, newValue) }}}
+        set { storage.update(self, \.callsign, \.callsign, newValue) { radioCmd( .callsign, newValue) } }
+    }
     @objc dynamic public var enforcePrivateIpEnabled: Bool {
         get { _enforcePrivateIpEnabled }
-        set { if _enforcePrivateIpEnabled != newValue { _enforcePrivateIpEnabled = newValue ; radioSetCmd( .enforcePrivateIpEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.enforcePrivateIpEnabled, \.enforcePrivateIpEnabled, newValue) { radioSetCmd( .enforcePrivateIpEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var filterCwAutoEnabled: Bool {
         get { _filterCwAutoEnabled }
-        set { if _filterCwAutoEnabled != newValue { _filterCwAutoEnabled = newValue ; radioFilterCmd( .cw, .autoLevel, newValue.as1or0) }}}
+        set { storage.update(self, \.filterCwAutoEnabled, \.filterCwAutoEnabled, newValue) { radioFilterCmd( .cw, .autoLevel, newValue.as1or0) } }
+    }
     @objc dynamic public var filterDigitalAutoEnabled: Bool {
         get { _filterDigitalAutoEnabled }
-        set { if _filterDigitalAutoEnabled != newValue { _filterDigitalAutoEnabled = newValue ; radioFilterCmd( .digital, .autoLevel, newValue.as1or0) }}}
+        set { storage.update(self, \.filterDigitalAutoEnabled, \.filterDigitalAutoEnabled, newValue) { radioFilterCmd( .digital, .autoLevel, newValue.as1or0) } }
+    }
     @objc dynamic public var filterVoiceAutoEnabled: Bool {
         get { _filterVoiceAutoEnabled }
-        set { if _filterVoiceAutoEnabled != newValue { _filterVoiceAutoEnabled = newValue ; radioFilterCmd( .voice, .autoLevel, newValue.as1or0) }}}
+        set { storage.update(self, \.filterVoiceAutoEnabled, \.filterVoiceAutoEnabled, newValue) { radioFilterCmd( .voice, .autoLevel, newValue.as1or0) } }
+    }
     @objc dynamic public var filterCwLevel: Int {
         get { _filterCwLevel }
-        set { if _filterCwLevel != newValue { _filterCwLevel = newValue ; radioFilterCmd( .cw, .level, newValue) }}}
+        set { storage.update(self, \.filterCwLevel, \.filterCwLevel, newValue) { radioFilterCmd( .cw, .level, newValue) } }
+    }
     @objc dynamic public var filterDigitalLevel: Int {
         get { _filterDigitalLevel }
-        set { if _filterDigitalLevel != newValue { _filterDigitalLevel = newValue ; radioFilterCmd( .digital, .level, newValue) }}}
+        set { storage.update(self, \.filterDigitalLevel, \.filterDigitalLevel, newValue) { radioFilterCmd( .digital, .level, newValue) } }
+    }
     @objc dynamic public var filterVoiceLevel: Int {
         get { _filterVoiceLevel }
-        set { if _filterVoiceLevel != newValue { _filterVoiceLevel = newValue ; radioFilterCmd( .voice, .level, newValue) }}}
+        set { storage.update(self, \.filterVoiceLevel, \.filterVoiceLevel, newValue) { radioFilterCmd( .voice, .level, newValue) } }
+    }
     @objc dynamic public var freqErrorPpb: Int {
         get { _freqErrorPpb }
-        set { if _freqErrorPpb != newValue { _freqErrorPpb = newValue ; radioSetCmd( .freqErrorPpb, newValue) }}}
+        set { storage.update(self, \.freqErrorPpb, \.freqErrorPpb, newValue) { radioSetCmd( .freqErrorPpb, newValue) } }
+    }
     @objc dynamic public var frontSpeakerMute: Bool {
         get { _frontSpeakerMute }
-        set { if _frontSpeakerMute != newValue { _frontSpeakerMute = newValue ; radioSetCmd( .frontSpeakerMute, newValue.as1or0) }}}
+        set { storage.update(self, \.frontSpeakerMute, \.frontSpeakerMute, newValue) { radioSetCmd( .frontSpeakerMute, newValue.as1or0) } }
+    }
     @objc dynamic public var fullDuplexEnabled: Bool {
         get { _fullDuplexEnabled }
-        set { if _fullDuplexEnabled != newValue { _fullDuplexEnabled = newValue ; radioSetCmd( .fullDuplexEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.fullDuplexEnabled, \.fullDuplexEnabled, newValue) { radioSetCmd( .fullDuplexEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var headphoneGain: Int {
         get { _headphoneGain }
-        set { if _headphoneGain != newValue { _headphoneGain = newValue ; mixerCmd( "headphone gain", newValue) }}}
+        set { storage.update(self, \.headphoneGain, \.headphoneGain, newValue) { mixerCmd( "headphone gain", newValue) } }
+    }
     @objc dynamic public var headphoneMute: Bool {
         get { _headphoneMute }
-        set { if _headphoneMute != newValue { _headphoneMute = newValue; mixerCmd( "headphone mute", newValue.as1or0) }}}
+        set { storage.update(self, \.headphoneMute, \.headphoneMute, newValue) { mixerCmd( "headphone mute", newValue.as1or0) } }
+    }
     @objc dynamic public var lineoutGain: Int {
         get { _lineoutGain }
-        set { if _lineoutGain != newValue { _lineoutGain = newValue ; mixerCmd( "lineout gain", newValue) }}}
+        set { storage.update(self, \.lineoutGain, \.lineoutGain, newValue) { mixerCmd( "lineout gain", newValue) } }
+    }
     @objc dynamic public var lineoutMute: Bool {
         get { _lineoutMute }
-        set { if _lineoutMute != newValue { _lineoutMute = newValue ; mixerCmd( "lineout mute", newValue.as1or0) }}}
+        set { storage.update(self, \.lineoutMute, \.lineoutMute, newValue) { mixerCmd( "lineout mute", newValue.as1or0) } }
+    }
     @objc dynamic public var localPtt: Bool {
         get { _localPtt }
         set { if _localPtt != newValue { }}}          // FIXME:
     @objc dynamic public var mox: Bool {
         get { _mox }
-        set { if _mox != newValue { _mox = newValue ; xmitCmd( newValue.as1or0) }}}
+        set { storage.update(self, \.mox, \.mox, newValue) { xmitCmd( newValue.as1or0) } }
+    }
     @objc dynamic public var muteLocalAudio: Bool {
         get { _muteLocalAudio }
-        set { if _muteLocalAudio != newValue { _muteLocalAudio = newValue ; radioSetCmd( "mute_local_audio", newValue.as1or0) }}}
+        set { storage.update(self, \.muteLocalAudio, \.muteLocalAudio, newValue) { radioSetCmd( "mute_local_audio", newValue.as1or0) } }
+    }
     @objc dynamic public var nickname: String {
         get { _nickname }
-        set { if _nickname != newValue { _nickname = newValue ; radioCmd("name", newValue) }}}
+        set { storage.update(self, \.nickname, \.nickname, newValue) { radioCmd("name", newValue) } }
+    }
     @objc dynamic public var oscillator: String {
         get { _oscillator }
         set { if _oscillator != newValue {  }}}       // FIXME:
@@ -207,34 +197,43 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         set { if _program != newValue {  }}}        // FIXME:
     @objc dynamic public var radioScreenSaver: String {
         get { _radioScreenSaver }
-        set { if _radioScreenSaver != newValue { _radioScreenSaver = newValue ; radioCmd("screensaver", newValue) }}}
+        set { storage.update(self, \.radioScreenSaver, \.radioScreenSaver, newValue) { radioCmd("screensaver", newValue) } }
+    }
     @objc dynamic public var remoteOnEnabled: Bool {
         get { _remoteOnEnabled }
-        set { if _remoteOnEnabled != newValue { _remoteOnEnabled = newValue ; radioSetCmd( .remoteOnEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.remoteOnEnabled, \.remoteOnEnabled, newValue) { radioSetCmd( .remoteOnEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var rttyMark: Int {
         get { _rttyMark }
-        set { if _rttyMark != newValue { _rttyMark = newValue ; radioSetCmd( .rttyMark, newValue) }}}
+        set { storage.update(self, \.rttyMark, \.rttyMark, newValue) { radioSetCmd( .rttyMark, newValue) } }
+    }
     @objc dynamic public var snapTuneEnabled: Bool {
         get { _snapTuneEnabled }
-        set { if _snapTuneEnabled != newValue { _snapTuneEnabled = newValue ; radioSetCmd( .snapTuneEnabled, newValue.as1or0) }}}
+        set { storage.update(self, \.snapTuneEnabled, \.snapTuneEnabled, newValue) { radioSetCmd( .snapTuneEnabled, newValue.as1or0) } }
+    }
     @objc dynamic public var startCalibration: Bool {
         get { _startCalibration }
-        set { if _startCalibration != newValue { _startCalibration = newValue ; if newValue { radioCmd("pll_start", "") } }}}
+        set { storage.update(self, \.startCalibration, \.startCalibration, newValue) { if newValue { radioCmd("pll_start", "") } } }
+    }
     @objc dynamic public var staticGateway: String {
         get { _staticGateway }
-        set { if _staticGateway != newValue { _staticGateway = newValue }}}
+        set { storage.update(self, \.staticGateway, \.staticGateway, newValue) }
+    }
     @objc dynamic public var staticIp: String {
         get { _staticIp }
-        set { if _staticIp != newValue { _staticIp = newValue }}}
+        set { storage.update(self, \.staticIp, \.staticIp, newValue) }
+    }
     @objc dynamic public var staticNetmask: String {
         get { _staticNetmask }
-        set { if _staticNetmask != newValue { _staticNetmask = newValue }}}
+        set { storage.update(self, \.staticNetmask, \.staticNetmask, newValue) }
+    }
     @objc dynamic public var station: String {
         get { _station }
         set { if _station != newValue {  }}}       // FIXME:
     @objc dynamic public var tnfsEnabled: Bool {
         get { _tnfsEnabled }
-        set { if _tnfsEnabled != newValue { _tnfsEnabled = newValue ; radioSetCmd( .tnfsEnabled, newValue.asTrueFalse) }}}
+        set { storage.update(self, \.tnfsEnabled, \.tnfsEnabled, newValue) { radioSetCmd( .tnfsEnabled, newValue.asTrueFalse) } }
+    }
     
     @objc dynamic public var atuPresent           : Bool    { _atuPresent }
     @objc dynamic public var availablePanadapters : Int     { _availablePanadapters }
@@ -269,11 +268,11 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     @objc dynamic public var softwareVersion      : String  { _softwareVersion }
     @objc dynamic public var tcxoPresent          : Bool    { _tcxoPresent }
     
-    public               var packet               : DiscoveryPacket
+    @LockedValue public var packet: DiscoveryPacket
     public               let version              : Version
-    public private(set)  var sliceErrors          = [String]()  // milliHz
-    public private(set)  var uptime               = 0
-    public private(set)  var radioType            : RadioType? = .flex6700
+    @LockedValue public private(set)  var sliceErrors          = [String]()  // milliHz
+    @LockedValue public private(set)  var uptime               = 0
+    @LockedValue public private(set)  var radioType            : RadioType? = .flex6700
     
     public enum RadioType : String {
         case flex6300   = "flex-6300"
@@ -302,209 +301,277 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     // MARK: - Internal properties
     
     var _apfEnabled: Bool {
-        get { Api.objectQ.sync { __apfEnabled } }
-        set { if newValue != _apfEnabled { willChangeValue(for: \.apfEnabled) ; Api.objectQ.sync(flags: .barrier) { __apfEnabled = newValue } ; didChangeValue(for: \.apfEnabled)}}}
+        get { storage[\.apfEnabled] }
+        set { storage.update(self, \.apfEnabled, \.apfEnabled, newValue) }
+    }
     var _apfQFactor: Int {
-        get { Api.objectQ.sync { __apfQFactor } }
-        set { if newValue != _apfQFactor { willChangeValue(for: \.apfQFactor) ; Api.objectQ.sync(flags: .barrier) { __apfQFactor = newValue } ; didChangeValue(for: \.apfQFactor)}}}
+        get { storage[\.apfQFactor] }
+        set { storage.update(self, \.apfQFactor, \.apfQFactor, newValue) }
+    }
     var _apfGain: Int {
-        get { Api.objectQ.sync { __apfGain } }
-        set { if newValue != _apfGain { willChangeValue(for: \.apfGain) ; Api.objectQ.sync(flags: .barrier) { __apfGain = newValue } ; didChangeValue(for: \.apfGain)}}}
+        get { storage[\.apfGain] }
+        set { storage.update(self, \.apfGain, \.apfGain, newValue) }
+    }
     var _availablePanadapters: Int {
-        get { Api.objectQ.sync { __availablePanadapters } }
-        set { if newValue != _availablePanadapters { willChangeValue(for: \.availablePanadapters) ; Api.objectQ.sync(flags: .barrier) { __availablePanadapters = newValue } ; didChangeValue(for: \.availablePanadapters)}}}
+        get { storage[\.availablePanadapters] }
+        set { storage.update(self, \.availablePanadapters, \.availablePanadapters, newValue) }
+    }
     var _availableSlices: Int {
-        get { Api.objectQ.sync { __availableSlices } }
-        set { if newValue != _availableSlices { willChangeValue(for: \.availableSlices) ; Api.objectQ.sync(flags: .barrier) { __availableSlices = newValue } ; didChangeValue(for: \.availableSlices)}}}
+        get { storage[\.availableSlices] }
+        set { storage.update(self, \.availableSlices, \.availableSlices, newValue) }
+    }
     var _backlight: Int {
-        get { Api.objectQ.sync { __backlight } }
-        set { if newValue != _backlight { willChangeValue(for: \.backlight) ; Api.objectQ.sync(flags: .barrier) { __backlight = newValue } ; didChangeValue(for: \.backlight)}}}
+        get { storage[\.backlight] }
+        set { storage.update(self, \.backlight, \.backlight, newValue) }
+    }
     var _bandPersistenceEnabled: Bool {
-        get { Api.objectQ.sync { __bandPersistenceEnabled } }
-        set { if newValue != _bandPersistenceEnabled { willChangeValue(for: \.bandPersistenceEnabled) ; Api.objectQ.sync(flags: .barrier) { __bandPersistenceEnabled = newValue } ; didChangeValue(for: \.bandPersistenceEnabled)}}}
+        get { storage[\.bandPersistenceEnabled] }
+        set { storage.update(self, \.bandPersistenceEnabled, \.bandPersistenceEnabled, newValue) }
+    }
     var _binauralRxEnabled: Bool {
-        get { Api.objectQ.sync { __binauralRxEnabled } }
-        set { if newValue != _binauralRxEnabled { willChangeValue(for: \.binauralRxEnabled) ; Api.objectQ.sync(flags: .barrier) { __binauralRxEnabled = newValue } ; didChangeValue(for: \.binauralRxEnabled)}}}
+        get { storage[\.binauralRxEnabled] }
+        set { storage.update(self, \.binauralRxEnabled, \.binauralRxEnabled, newValue) }
+    }
     var _boundClientId: String? {                          // (V3 only)
-        get { Api.objectQ.sync { __boundClientId } }
-        set { if newValue != _boundClientId { willChangeValue(for: \.boundClientId) ; Api.objectQ.sync(flags: .barrier) { __boundClientId = newValue } ; didChangeValue(for: \.boundClientId)}}}
+        get { storage[\.boundClientId] }
+        set { storage.update(self, \.boundClientId, \.boundClientId, newValue) }
+    }
     var _calFreq: Int {
-        get { Api.objectQ.sync { __calFreq } }
-        set { if newValue != _calFreq { willChangeValue(for: \.calFreq) ; Api.objectQ.sync(flags: .barrier) { __calFreq = newValue } ; didChangeValue(for: \.calFreq)}}}
+        get { storage[\.calFreq] }
+        set { storage.update(self, \.calFreq, \.calFreq, newValue) }
+    }
     var _callsign: String {
-        get { Api.objectQ.sync { __callsign } }
-        set { if newValue != _callsign { willChangeValue(for: \.callsign) ; Api.objectQ.sync(flags: .barrier) { __callsign = newValue } ; didChangeValue(for: \.callsign)}}}
+        get { storage[\.callsign] }
+        set { storage.update(self, \.callsign, \.callsign, newValue) }
+    }
     var _chassisSerial: String {
-        get { Api.objectQ.sync { __chassisSerial } }
-        set { if newValue != _chassisSerial { willChangeValue(for: \.chassisSerial) ; Api.objectQ.sync(flags: .barrier) { __chassisSerial = newValue } ; didChangeValue(for: \.chassisSerial)}}}
+        get { storage[\.chassisSerial] }
+        set { storage.update(self, \.chassisSerial, \.chassisSerial, newValue) }
+    }
     var _clientIp: String {
-        get { Api.objectQ.sync { __clientIp } }
-        set { if newValue != _clientIp { willChangeValue(for: \.clientIp) ; Api.objectQ.sync(flags: .barrier) { __clientIp = newValue } ; didChangeValue(for: \.clientIp)}}}
+        get { storage[\.clientIp] }
+        set { storage.update(self, \.clientIp, \.clientIp, newValue) }
+    }
     var _daxIqAvailable: Int {
-        get { Api.objectQ.sync { __daxIqAvailable } }
-        set { if newValue != _daxIqAvailable { willChangeValue(for: \.daxIqAvailable) ; Api.objectQ.sync(flags: .barrier) { __daxIqAvailable = newValue } ; didChangeValue(for: \.daxIqAvailable)}}}
+        get { storage[\.daxIqAvailable] }
+        set { storage.update(self, \.daxIqAvailable, \.daxIqAvailable, newValue) }
+    }
     var _daxIqCapacity: Int {
-        get { Api.objectQ.sync { __daxIqCapacity } }
-        set { if newValue != _daxIqCapacity { willChangeValue(for: \.daxIqCapacity) ; Api.objectQ.sync(flags: .barrier) { __daxIqCapacity = newValue } ; didChangeValue(for: \.daxIqCapacity)}}}
+        get { storage[\.daxIqCapacity] }
+        set { storage.update(self, \.daxIqCapacity, \.daxIqCapacity, newValue) }
+    }
     var _enforcePrivateIpEnabled: Bool {
-        get { Api.objectQ.sync { __enforcePrivateIpEnabled } }
-        set { if newValue != _enforcePrivateIpEnabled { willChangeValue(for: \.enforcePrivateIpEnabled) ; Api.objectQ.sync(flags: .barrier) { __enforcePrivateIpEnabled = newValue } ; didChangeValue(for: \.enforcePrivateIpEnabled)}}}
+        get { storage[\.enforcePrivateIpEnabled] }
+        set { storage.update(self, \.enforcePrivateIpEnabled, \.enforcePrivateIpEnabled, newValue) }
+    }
     var _extPresent: Bool {
-        get { Api.objectQ.sync { __extPresent } }
-        set { if newValue != _extPresent { willChangeValue(for: \.extPresent) ; Api.objectQ.sync(flags: .barrier) { __extPresent = newValue } ; didChangeValue(for: \.extPresent)}}}
+        get { storage[\.extPresent] }
+        set { storage.update(self, \.extPresent, \.extPresent, newValue) }
+    }
     var _filterCwAutoEnabled: Bool {
-        get { Api.objectQ.sync { __filterCwAutoEnabled } }
-        set { if newValue != _filterCwAutoEnabled { willChangeValue(for: \.filterCwAutoEnabled) ; Api.objectQ.sync(flags: .barrier) { __filterCwAutoEnabled = newValue } ; didChangeValue(for: \.filterCwAutoEnabled)}}}
+        get { storage[\.filterCwAutoEnabled] }
+        set { storage.update(self, \.filterCwAutoEnabled, \.filterCwAutoEnabled, newValue) }
+    }
     var _filterDigitalAutoEnabled: Bool {
-        get { Api.objectQ.sync { __filterDigitalAutoEnabled } }
-        set { if newValue != _filterDigitalAutoEnabled { willChangeValue(for: \.filterDigitalAutoEnabled) ; Api.objectQ.sync(flags: .barrier) { __filterDigitalAutoEnabled = newValue } ; didChangeValue(for: \.filterDigitalAutoEnabled)}}}
+        get { storage[\.filterDigitalAutoEnabled] }
+        set { storage.update(self, \.filterDigitalAutoEnabled, \.filterDigitalAutoEnabled, newValue) }
+    }
     var _filterVoiceAutoEnabled: Bool {
-        get { Api.objectQ.sync { __filterVoiceAutoEnabled } }
-        set { if newValue != _filterVoiceAutoEnabled { willChangeValue(for: \.filterVoiceAutoEnabled) ; Api.objectQ.sync(flags: .barrier) { __filterVoiceAutoEnabled = newValue } ; didChangeValue(for: \.filterVoiceAutoEnabled)}}}
+        get { storage[\.filterVoiceAutoEnabled] }
+        set { storage.update(self, \.filterVoiceAutoEnabled, \.filterVoiceAutoEnabled, newValue) }
+    }
     var _filterCwLevel: Int {
-        get { Api.objectQ.sync { __filterCwLevel } }
-        set { if newValue != _filterCwLevel { willChangeValue(for: \.filterCwLevel) ; Api.objectQ.sync(flags: .barrier) { __filterCwLevel = newValue } ; didChangeValue(for: \.filterCwLevel)}}}
+        get { storage[\.filterCwLevel] }
+        set { storage.update(self, \.filterCwLevel, \.filterCwLevel, newValue) }
+    }
     var _filterDigitalLevel: Int {
-        get { Api.objectQ.sync { __filterDigitalLevel } }
-        set { if newValue != _filterDigitalLevel { willChangeValue(for: \.filterDigitalLevel) ; Api.objectQ.sync(flags: .barrier) { __filterDigitalLevel = newValue } ; didChangeValue(for: \.filterDigitalLevel)}}}
+        get { storage[\.filterDigitalLevel] }
+        set { storage.update(self, \.filterDigitalLevel, \.filterDigitalLevel, newValue) }
+    }
     var _filterVoiceLevel: Int {
-        get { Api.objectQ.sync { __filterVoiceLevel } }
-        set { if newValue != _filterVoiceLevel { willChangeValue(for: \.filterVoiceLevel) ; Api.objectQ.sync(flags: .barrier) { __filterVoiceLevel = newValue } ; didChangeValue(for: \.filterVoiceLevel)}}}
+        get { storage[\.filterVoiceLevel] }
+        set { storage.update(self, \.filterVoiceLevel, \.filterVoiceLevel, newValue) }
+    }
     var _fpgaMbVersion: String {
-        get { Api.objectQ.sync { __fpgaMbVersion } }
-        set { if newValue != _fpgaMbVersion { willChangeValue(for: \.fpgaMbVersion) ; Api.objectQ.sync(flags: .barrier) { __fpgaMbVersion = newValue } ; didChangeValue(for: \.fpgaMbVersion)}}}
+        get { storage[\.fpgaMbVersion] }
+        set { storage.update(self, \.fpgaMbVersion, \.fpgaMbVersion, newValue) }
+    }
     var _freqErrorPpb: Int {
-        get { Api.objectQ.sync { __freqErrorPpb } }
-        set { if newValue != _freqErrorPpb { willChangeValue(for: \.freqErrorPpb) ; Api.objectQ.sync(flags: .barrier) { __freqErrorPpb = newValue } ; didChangeValue(for: \.freqErrorPpb)}}}
+        get { storage[\.freqErrorPpb] }
+        set { storage.update(self, \.freqErrorPpb, \.freqErrorPpb, newValue) }
+    }
     var _frontSpeakerMute: Bool {
-        get { Api.objectQ.sync { __frontSpeakerMute } }
-        set { if newValue != _frontSpeakerMute { willChangeValue(for: \.frontSpeakerMute) ; Api.objectQ.sync(flags: .barrier) { __frontSpeakerMute = newValue } ; didChangeValue(for: \.frontSpeakerMute)}}}
+        get { storage[\.frontSpeakerMute] }
+        set { storage.update(self, \.frontSpeakerMute, \.frontSpeakerMute, newValue) }
+    }
     var _fullDuplexEnabled: Bool {
-        get { Api.objectQ.sync { __fullDuplexEnabled } }
-        set { if newValue != _fullDuplexEnabled { willChangeValue(for: \.fullDuplexEnabled) ; Api.objectQ.sync(flags: .barrier) { __fullDuplexEnabled = newValue } ; didChangeValue(for: \.fullDuplexEnabled)}}}
+        get { storage[\.fullDuplexEnabled] }
+        set { storage.update(self, \.fullDuplexEnabled, \.fullDuplexEnabled, newValue) }
+    }
     var _gateway: String {
-        get { Api.objectQ.sync { __gateway } }
-        set { if newValue != gateway { willChangeValue(for: \.gateway) ; Api.objectQ.sync(flags: .barrier) { __gateway = newValue } ; didChangeValue(for: \.gateway)}}}
+        get { storage[\.gateway] }
+        set { storage.update(self, \.gateway, \.gateway, newValue) }
+    }
     var _gpsdoPresent: Bool {
-        get { Api.objectQ.sync { __gpsdoPresent } }
-        set { if newValue != _gpsdoPresent { willChangeValue(for: \.gpsdoPresent) ; Api.objectQ.sync(flags: .barrier) { __gpsdoPresent = newValue } ; didChangeValue(for: \.gpsdoPresent)}}}
+        get { storage[\.gpsdoPresent] }
+        set { storage.update(self, \.gpsdoPresent, \.gpsdoPresent, newValue) }
+    }
     var _headphoneGain: Int {
-        get { Api.objectQ.sync { __headphoneGain } }
-        set { if newValue != _headphoneGain { willChangeValue(for: \.headphoneGain) ; Api.objectQ.sync(flags: .barrier) { __headphoneGain = newValue } ; didChangeValue(for: \.headphoneGain)}}}
+        get { storage[\.headphoneGain] }
+        set { storage.update(self, \.headphoneGain, \.headphoneGain, newValue) }
+    }
     var _headphoneMute: Bool {
-        get { Api.objectQ.sync { __headphoneMute } }
-        set { if newValue != _headphoneMute { willChangeValue(for: \.headphoneMute) ; Api.objectQ.sync(flags: .barrier) { __headphoneMute = newValue } ; didChangeValue(for: \.headphoneMute)}}}
+        get { storage[\.headphoneMute] }
+        set { storage.update(self, \.headphoneMute, \.headphoneMute, newValue) }
+    }
     var _ipAddress: String {
-        get { Api.objectQ.sync { __ipAddress } }
-        set { if newValue != _ipAddress { willChangeValue(for: \.ipAddress) ; Api.objectQ.sync(flags: .barrier) { __ipAddress = newValue } ; didChangeValue(for: \.ipAddress)}}}
+        get { storage[\.ipAddress] }
+        set { storage.update(self, \.ipAddress, \.ipAddress, newValue) }
+    }
     var _location: String {
-        get { Api.objectQ.sync { __location } }
-        set { if newValue != _location { willChangeValue(for: \.location) ; Api.objectQ.sync(flags: .barrier) { __location = newValue } ; didChangeValue(for: \.location)}}}
+        get { storage[\.location] }
+        set { storage.update(self, \.location, \.location, newValue) }
+    }
     var _macAddress: String {
-        get { Api.objectQ.sync { __macAddress } }
-        set { if newValue != _macAddress { willChangeValue(for: \.macAddress) ; Api.objectQ.sync(flags: .barrier) { __macAddress = newValue } ; didChangeValue(for: \.macAddress)}}}
+        get { storage[\.macAddress] }
+        set { storage.update(self, \.macAddress, \.macAddress, newValue) }
+    }
     var _lineoutGain: Int {
-        get { Api.objectQ.sync { __lineoutGain } }
-        set { if newValue != _lineoutGain { willChangeValue(for: \.lineoutGain) ; Api.objectQ.sync(flags: .barrier) { __lineoutGain = newValue } ; didChangeValue(for: \.lineoutGain)}}}
+        get { storage[\.lineoutGain] }
+        set { storage.update(self, \.lineoutGain, \.lineoutGain, newValue) }
+    }
     var _lineoutMute: Bool {
-        get { Api.objectQ.sync { __lineoutMute } }
-        set { if newValue != _lineoutMute { willChangeValue(for: \.lineoutMute) ; Api.objectQ.sync(flags: .barrier) { __lineoutMute = newValue } ; didChangeValue(for: \.lineoutMute)}}}
+        get { storage[\.lineoutMute] }
+        set { storage.update(self, \.lineoutMute, \.lineoutMute, newValue) }
+    }
     var _localPtt: Bool {              // (V3 only)
-        get { Api.objectQ.sync { __localPtt } }
-        set { if newValue != _localPtt { willChangeValue(for: \.localPtt) ; Api.objectQ.sync(flags: .barrier) { __localPtt = newValue } ; didChangeValue(for: \.localPtt)}}}
+        get { storage[\.localPtt] }
+        set { storage.update(self, \.localPtt, \.localPtt, newValue) }
+    }
     var _locked: Bool {
-        get { Api.objectQ.sync { __locked } }
-        set { if newValue != _locked { willChangeValue(for: \.locked) ; Api.objectQ.sync(flags: .barrier) { __locked = newValue } ; didChangeValue(for: \.locked)}}}
+        get { storage[\.locked] }
+        set { storage.update(self, \.locked, \.locked, newValue) }
+    }
     var _mox: Bool {
-        get { Api.objectQ.sync { __mox } }
-        set { if newValue != _mox { willChangeValue(for: \.mox) ; Api.objectQ.sync(flags: .barrier) { __mox = newValue } ; didChangeValue(for: \.mox)}}}
+        get { storage[\.mox] }
+        set { storage.update(self, \.mox, \.mox, newValue) }
+    }
     var _muteLocalAudio: Bool {
-        get { Api.objectQ.sync { __muteLocalAudio } }
-        set { if newValue != _muteLocalAudio { willChangeValue(for: \.muteLocalAudio) ; Api.objectQ.sync(flags: .barrier) { __muteLocalAudio = newValue } ; didChangeValue(for: \.muteLocalAudio)}}}
+        get { storage[\.muteLocalAudio] }
+        set { storage.update(self, \.muteLocalAudio, \.muteLocalAudio, newValue) }
+    }
     var _netmask: String {
-        get { Api.objectQ.sync { __netmask } }
-        set { if newValue != _netmask { willChangeValue(for: \.netmask) ; Api.objectQ.sync(flags: .barrier) { __netmask = newValue } ; didChangeValue(for: \.netmask)}}}
+        get { storage[\.netmask] }
+        set { storage.update(self, \.netmask, \.netmask, newValue) }
+    }
     var _nickname: String {
-        get { Api.objectQ.sync { __nickname } }
-        set { if newValue != _nickname { willChangeValue(for: \.nickname) ; Api.objectQ.sync(flags: .barrier) { __nickname = newValue } ; didChangeValue(for: \.nickname)}}}
+        get { storage[\.nickname] }
+        set { storage.update(self, \.nickname, \.nickname, newValue) }
+    }
     var _numberOfScus: Int {
-        get { Api.objectQ.sync { __numberOfScus } }
-        set { if newValue != _numberOfScus { willChangeValue(for: \.numberOfScus) ; Api.objectQ.sync(flags: .barrier) { __numberOfScus = newValue } ; didChangeValue(for: \.numberOfScus)}}}
+        get { storage[\.numberOfScus] }
+        set { storage.update(self, \.numberOfScus, \.numberOfScus, newValue) }
+    }
     var _numberOfSlices: Int {
-        get { Api.objectQ.sync { __numberOfSlices } }
-        set { if newValue != _numberOfSlices { willChangeValue(for: \.numberOfSlices) ; Api.objectQ.sync(flags: .barrier) { __numberOfSlices = newValue } ; didChangeValue(for: \.numberOfSlices)}}}
+        get { storage[\.numberOfSlices] }
+        set { storage.update(self, \.numberOfSlices, \.numberOfSlices, newValue) }
+    }
     var _numberOfTx: Int {
-        get { Api.objectQ.sync { __numberOfTx } }
-        set { if newValue != _numberOfTx { willChangeValue(for: \.numberOfTx) ; Api.objectQ.sync(flags: .barrier) { __numberOfTx = newValue } ; didChangeValue(for: \.numberOfTx)}}}
+        get { storage[\.numberOfTx] }
+        set { storage.update(self, \.numberOfTx, \.numberOfTx, newValue) }
+    }
     var _oscillator: String {
-        get { Api.objectQ.sync { __oscillator } }
-        set { if newValue != _oscillator { willChangeValue(for: \.oscillator) ; Api.objectQ.sync(flags: .barrier) { __oscillator = newValue } ; didChangeValue(for: \.oscillator)}}}
+        get { storage[\.oscillator] }
+        set { storage.update(self, \.oscillator, \.oscillator, newValue) }
+    }
     var _picDecpuVersion: String {
-        get { Api.objectQ.sync { __picDecpuVersion } }
-        set { if newValue != _picDecpuVersion { willChangeValue(for: \.picDecpuVersion) ; Api.objectQ.sync(flags: .barrier) { __picDecpuVersion = newValue } ; didChangeValue(for: \.picDecpuVersion)}}}
+        get { storage[\.picDecpuVersion] }
+        set { storage.update(self, \.picDecpuVersion, \.picDecpuVersion, newValue) }
+    }
     var _program: String {
-        get { Api.objectQ.sync { __program } }
-        set { if newValue != _program { willChangeValue(for: \.program) ; Api.objectQ.sync(flags: .barrier) { __program = newValue } ; didChangeValue(for: \.program)}}}
+        get { storage[\.program] }
+        set { storage.update(self, \.program, \.program, newValue) }
+    }
     var _psocMbPa100Version: String {
-        get { Api.objectQ.sync { __psocMbPa100Version } }
-        set { if newValue != _psocMbPa100Version { willChangeValue(for: \.psocMbPa100Version) ; Api.objectQ.sync(flags: .barrier) { __psocMbPa100Version = newValue } ; didChangeValue(for: \.psocMbPa100Version)}}}
+        get { storage[\.psocMbPa100Version] }
+        set { storage.update(self, \.psocMbPa100Version, \.psocMbPa100Version, newValue) }
+    }
     var _psocMbtrxVersion: String {
-        get { Api.objectQ.sync { __psocMbtrxVersion } }
-        set { if newValue != _psocMbtrxVersion { willChangeValue(for: \.psocMbtrxVersion) ; Api.objectQ.sync(flags: .barrier) { __psocMbtrxVersion = newValue } ; didChangeValue(for: \.psocMbtrxVersion)}}}
+        get { storage[\.psocMbtrxVersion] }
+        set { storage.update(self, \.psocMbtrxVersion, \.psocMbtrxVersion, newValue) }
+    }
     var _radioModel: String {
-        get { Api.objectQ.sync { __radioModel } }
-        set { if newValue != _radioModel { willChangeValue(for: \.radioModel) ; Api.objectQ.sync(flags: .barrier) { __radioModel = newValue } ; didChangeValue(for: \.radioModel)}}}
+        get { storage[\.radioModel] }
+        set { storage.update(self, \.radioModel, \.radioModel, newValue) }
+    }
     var _radioOptions: String {
-        get { Api.objectQ.sync { __radioOptions } }
-        set { if newValue != _radioOptions { willChangeValue(for: \.radioOptions) ; Api.objectQ.sync(flags: .barrier) { __radioOptions = newValue } ; didChangeValue(for: \.radioOptions)}}}
+        get { storage[\.radioOptions] }
+        set { storage.update(self, \.radioOptions, \.radioOptions, newValue) }
+    }
     var _radioScreenSaver: String {
-        get { Api.objectQ.sync { __radioScreenSaver } }
-        set { if newValue != _radioScreenSaver { willChangeValue(for: \.radioScreenSaver) ; Api.objectQ.sync(flags: .barrier) { __radioScreenSaver = newValue } ; didChangeValue(for: \.radioScreenSaver)}}}
+        get { storage[\.radioScreenSaver] }
+        set { storage.update(self, \.radioScreenSaver, \.radioScreenSaver, newValue) }
+    }
     var _region: String {
-        get { Api.objectQ.sync { __region } }
-        set { if newValue != _region { willChangeValue(for: \.region) ; Api.objectQ.sync(flags: .barrier) { __region = newValue } ; didChangeValue(for: \.region)}}}
+        get { storage[\.region] }
+        set { storage.update(self, \.region, \.region, newValue) }
+    }
     var _remoteOnEnabled: Bool {
-        get { Api.objectQ.sync { __remoteOnEnabled } }
-        set { if newValue != _remoteOnEnabled { willChangeValue(for: \.remoteOnEnabled) ; Api.objectQ.sync(flags: .barrier) { __remoteOnEnabled = newValue } ; didChangeValue(for: \.remoteOnEnabled)}}}
+        get { storage[\.remoteOnEnabled] }
+        set { storage.update(self, \.remoteOnEnabled, \.remoteOnEnabled, newValue) }
+    }
     var _rttyMark: Int {
-        get { Api.objectQ.sync { __rttyMark } }
-        set { if newValue != _rttyMark { willChangeValue(for: \.rttyMark) ; Api.objectQ.sync(flags: .barrier) { __rttyMark = newValue } ; didChangeValue(for: \.rttyMark)}}}
+        get { storage[\.rttyMark] }
+        set { storage.update(self, \.rttyMark, \.rttyMark, newValue) }
+    }
     var _setting: String {
-        get { Api.objectQ.sync { __setting } }
-        set { if newValue != _setting { willChangeValue(for: \.setting) ; Api.objectQ.sync(flags: .barrier) { __setting = newValue } ; didChangeValue(for: \.setting)}}}
+        get { storage[\.setting] }
+        set { storage.update(self, \.setting, \.setting, newValue) }
+    }
     var _smartSdrMB: String {
-        get { Api.objectQ.sync { __smartSdrMB } }
-        set { if newValue != _smartSdrMB { willChangeValue(for: \.smartSdrMB) ; Api.objectQ.sync(flags: .barrier) { __smartSdrMB = newValue } ; didChangeValue(for: \.smartSdrMB)}}}
+        get { storage[\.smartSdrMB] }
+        set { storage.update(self, \.smartSdrMB, \.smartSdrMB, newValue) }
+    }
     var _snapTuneEnabled: Bool {
-        get { Api.objectQ.sync { __snapTuneEnabled } }
-        set { if newValue != _snapTuneEnabled { willChangeValue(for: \.snapTuneEnabled) ; Api.objectQ.sync(flags: .barrier) { __snapTuneEnabled = newValue } ; didChangeValue(for: \.snapTuneEnabled)}}}
+        get { storage[\.snapTuneEnabled] }
+        set { storage.update(self, \.snapTuneEnabled, \.snapTuneEnabled, newValue) }
+    }
     var _softwareVersion: String {
-        get { Api.objectQ.sync { __softwareVersion } }
-        set { if newValue != _softwareVersion { willChangeValue(for: \.softwareVersion) ; Api.objectQ.sync(flags: .barrier) { __softwareVersion = newValue } ; didChangeValue(for: \.softwareVersion)}}}
+        get { storage[\.softwareVersion] }
+        set { storage.update(self, \.softwareVersion, \.softwareVersion, newValue) }
+    }
     var _startCalibration: Bool {
-        get { Api.objectQ.sync { __startCalibration } }
-        set { if newValue != _startCalibration { willChangeValue(for: \.startCalibration) ; Api.objectQ.sync(flags: .barrier) { __startCalibration = newValue } ; didChangeValue(for: \.startCalibration)}}}
+        get { storage[\.startCalibration] }
+        set { storage.update(self, \.startCalibration, \.startCalibration, newValue) }
+    }
     var _state: String {
-        get { Api.objectQ.sync { __state } }
-        set { if newValue != _state { willChangeValue(for: \.state) ; Api.objectQ.sync(flags: .barrier) { __state = newValue } ; didChangeValue(for: \.state)}}}
+        get { storage[\.state] }
+        set { storage.update(self, \.state, \.state, newValue) }
+    }
     var _staticGateway: String {
-        get { Api.objectQ.sync { __staticGateway } }
-        set { if newValue != _staticGateway { willChangeValue(for: \.staticGateway) ; Api.objectQ.sync(flags: .barrier) { __staticGateway = newValue } ; didChangeValue(for: \.staticGateway)}}}
+        get { storage[\.staticGateway] }
+        set { storage.update(self, \.staticGateway, \.staticGateway, newValue) }
+    }
     var _staticIp: String {
-        get { Api.objectQ.sync { __staticIp } }
-        set { if newValue != _staticIp { willChangeValue(for: \.staticIp) ; Api.objectQ.sync(flags: .barrier) { __staticIp = newValue } ; didChangeValue(for: \.staticIp)}}}
+        get { storage[\.staticIp] }
+        set { storage.update(self, \.staticIp, \.staticIp, newValue) }
+    }
     var _staticNetmask: String {
-        get { Api.objectQ.sync { __staticNetmask } }
-        set { if newValue != _staticNetmask { willChangeValue(for: \.staticNetmask) ; Api.objectQ.sync(flags: .barrier) { __staticNetmask = newValue } ; didChangeValue(for: \.staticNetmask)}}}
+        get { storage[\.staticNetmask] }
+        set { storage.update(self, \.staticNetmask, \.staticNetmask, newValue) }
+    }
     var _station: String {           // (V3 only)
-        get { Api.objectQ.sync { __station } }
-        set { if newValue != _station { willChangeValue(for: \.station) ; Api.objectQ.sync(flags: .barrier) { __station = newValue } ; didChangeValue(for: \.station)}}}
+        get { storage[\.station] }
+        set { storage.update(self, \.station, \.station, newValue) }
+    }
     var _tcxoPresent: Bool {
-        get { Api.objectQ.sync { __tcxoPresent } }
-        set { if newValue != _tcxoPresent { willChangeValue(for: \.tcxoPresent) ; Api.objectQ.sync(flags: .barrier) { __tcxoPresent = newValue } ; didChangeValue(for: \.tcxoPresent)}}}
+        get { storage[\.tcxoPresent] }
+        set { storage.update(self, \.tcxoPresent, \.tcxoPresent, newValue) }
+    }
     var _tnfsEnabled: Bool {
-        get { Api.objectQ.sync { __tnfsEnabled } }
-        set { if newValue != _tnfsEnabled { willChangeValue(for: \.tnfsEnabled) ; Api.objectQ.sync(flags: .barrier) { __tnfsEnabled = newValue } ; didChangeValue(for: \.tnfsEnabled)}}}
+        get { storage[\.tnfsEnabled] }
+        set { storage.update(self, \.tnfsEnabled, \.tnfsEnabled, newValue) }
+    }
     
     enum ClientToken : String {
         case host
@@ -659,14 +726,120 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
+
+    private struct Storage {
+        var apfEnabled = false
+        var apfGain = 0
+        var apfQFactor = 0
+        var availablePanadapters = 0
+        var availableSlices = 0
+        var backlight = 0
+        var bandPersistenceEnabled = false
+        var binauralRxEnabled = false
+        var boundClientId: String?
+        var calFreq = 0
+        var callsign = ""
+        var chassisSerial = ""
+        var clientIp = ""
+        var daxIqAvailable = 0
+        var daxIqCapacity = 0
+        var enforcePrivateIpEnabled = false
+        var extPresent = false
+        var filterCwAutoEnabled = false
+        var filterCwLevel = 0
+        var filterDigitalAutoEnabled = false
+        var filterDigitalLevel = 0
+        var filterVoiceAutoEnabled = false
+        var filterVoiceLevel = 0
+        var fpgaMbVersion = ""
+        var freqErrorPpb = 0
+        var frontSpeakerMute = false
+        var fullDuplexEnabled = false
+        var gateway = ""
+        var gpsdoPresent = false
+        var headphoneGain = 0
+        var headphoneMute = false
+        var ipAddress = ""
+        var lineoutGain = 0
+        var lineoutMute = false
+        var localPtt = false
+        var location = ""
+        var locked = false
+        var macAddress = ""
+        var mox = false
+        var muteLocalAudio = false
+        var netmask = ""
+        var nickname = ""
+        var numberOfScus = 0
+        var numberOfSlices = 0
+        var numberOfTx = 0
+        var oscillator = ""
+        var picDecpuVersion = ""
+        var program = ""
+        var psocMbPa100Version = ""
+        var psocMbtrxVersion = ""
+        var radioModel = ""
+        var radioOptions = ""
+        var radioScreenSaver = ""
+        var region = ""
+        var remoteOnEnabled = false
+        var rttyMark = 0
+        var setting = ""
+        var smartSdrMB = ""
+        var snapTuneEnabled = false
+        var softwareVersion = ""
+        var startCalibration = false
+        var state = ""
+        var staticGateway = ""
+        var staticIp = ""
+        var staticNetmask = ""
+        var station = ""
+        var tcxoPresent = false
+        var tnfsEnabled = false
+        var antennaList = [AntennaPort]()
+        var micList = [MicrophonePort]()
+        var rfGainList = [RfGainValue]()
+        var sliceList = [SliceId]()
+        var atuPresent = false
+        var gpsPresent = false
+        var clientInitialized = false
+        var radioInitialized = false
+    }
+
+    private let storage = ModelStorage(Storage())
+
+    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+        switch key {
+        case "apfEnabled", "apfQFactor", "apfGain", "availablePanadapters", "availableSlices": return false
+        case "backlight", "bandPersistenceEnabled", "binauralRxEnabled", "boundClientId", "calFreq": return false
+        case "callsign", "chassisSerial", "clientIp", "daxIqAvailable", "daxIqCapacity": return false
+        case "enforcePrivateIpEnabled", "extPresent", "filterCwAutoEnabled", "filterDigitalAutoEnabled", "filterVoiceAutoEnabled": return false
+        case "filterCwLevel", "filterDigitalLevel", "filterVoiceLevel", "fpgaMbVersion", "freqErrorPpb": return false
+        case "frontSpeakerMute", "fullDuplexEnabled", "gateway", "gpsdoPresent", "headphoneGain": return false
+        case "headphoneMute", "ipAddress", "location", "macAddress", "lineoutGain": return false
+        case "lineoutMute", "localPtt", "locked", "mox", "muteLocalAudio": return false
+        case "netmask", "nickname", "numberOfScus", "numberOfSlices", "numberOfTx": return false
+        case "oscillator", "picDecpuVersion", "program", "psocMbPa100Version", "psocMbtrxVersion": return false
+        case "radioModel", "radioOptions", "radioScreenSaver", "region", "remoteOnEnabled": return false
+        case "rttyMark", "setting", "smartSdrMB", "snapTuneEnabled", "softwareVersion": return false
+        case "startCalibration", "state", "staticGateway", "staticIp", "staticNetmask": return false
+        case "station", "tcxoPresent", "tnfsEnabled", "antennaList", "micList": return false
+        case "rfGainList", "sliceList", "atuPresent", "gpsPresent": return false
+        default: return super.automaticallyNotifiesObservers(forKey: key)
+        }
+    }
     
     private let _api                          : Api
-    private var _atuPresent                   = false
-    private var _clientInitialized            = false
-    private var _gpsPresent                   = false
-    private var _hardwareVersion              : String?
+    private var _atuPresent: Bool {
+        get { storage[\.atuPresent] }
+        set { storage.update(self, \.atuPresent, \.atuPresent, newValue) }
+    }
+    private var _gpsPresent: Bool {
+        get { storage[\.gpsPresent] }
+        set { storage.update(self, \.gpsPresent, \.gpsPresent, newValue) }
+    }
+    @LockedValue private var _hardwareVersion: String? = nil
     private let _log                          = LogProxy.sharedInstance.libMessage
-    private var _radioInitialized             = false
     private let _streamQ                      = DispatchQueue(label: Api.kName + ".streamQ", qos: .userInteractive)
     
     // ----------------------------------------------------------------------------
@@ -684,7 +857,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         version = Version(packet.firmwareVersion)
         super.init()
         
-        _api.delegate = self
         radioType = RadioType(rawValue: packet.model.lowercased())
         if radioType == nil { _log("Radio, unknown model: \(packet.model)", .warning, #function, #file, #line) }
         
@@ -701,6 +873,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         // initialize Equalizers (use the newer "sc" type)
         equalizers[.rxsc] = Equalizer(radio: self, id: Equalizer.EqType.rxsc.rawValue)
         equalizers[.txsc] = Equalizer(radio: self, id: Equalizer.EqType.txsc.rawValue)
+        _api.delegate = self
     }
     
     // ----------------------------------------------------------------------------
@@ -714,14 +887,9 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///
     public func sendCommand(_ command: String, diagnostic flag: Bool = false, replyTo callback: ReplyHandler? = nil) {
         
-        // tell the TcpManager to send the command
-        let sequenceNumber = _api.tcp.send(command, diagnostic: flag)
-        
-        // register to be notified when reply received
-        addReplyHandler( sequenceNumber, replyTuple: (replyTo: callback, command: command) )
-        
-        //    // pass it to xAPITester (if present)
-        //    _api.testerDelegate?.addReplyHandler( sequenceNumber, replyTuple: (replyTo: callback, command: command) )
+        _api.tcp.send(command, diagnostic: flag) { sequence in
+            addReplyHandler(sequence, replyTuple: (replyTo: callback, command: command))
+        }
     }
     /// Send Vita UDP data
     /// - Parameter data:   the contents as Data
@@ -820,7 +988,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         rfGainList.removeAll()
         sliceList.removeAll()
         
-        _clientInitialized = false
+        storage.modify { $0.clientInitialized = false }
     }
     
     // ----------------------------------------------------------------------------
@@ -872,37 +1040,17 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             case .station:          station = property.value.replacingOccurrences(of: "\u{007f}", with: "").trimmingCharacters(in: .whitespaces)
             }
         }
-        var handleWasFound = false
-        // find the packet of the currently connected radio
-        for (i, packet) in Discovery.sharedInstance.discoveryPackets.enumerated() where packet == self.packet {
-            
-            // within that packet, find the guiClient with the specified handle
-            for (j, guiClient) in packet.guiClients.enumerated() where guiClient.handle == handle {
-                handleWasFound = true
-                
-                // update any fields that are present
-                if clientId != "" { Discovery.sharedInstance.discoveryPackets[i].guiClients[j].clientId = clientId }
-                if program  != "" { Discovery.sharedInstance.discoveryPackets[i].guiClients[j].program = program }
-                if station  != "" { Discovery.sharedInstance.discoveryPackets[i].guiClients[j].station = station }
-                Discovery.sharedInstance.discoveryPackets[i].guiClients[j].isLocalPtt = isLocalPtt
-                
-                guiClientWasEdited(handle, Discovery.sharedInstance.discoveryPackets[i].guiClients[j], packet)
-            }
-            
-            if handleWasFound == false {
-                // GuiClient with the specified handle was not found, add it
-                let client = GuiClient(handle: handle, station: station, program: program, clientId: clientId, isLocalPtt: isLocalPtt, isThisClient: handle == _api.connectionHandle)
-                Discovery.sharedInstance.discoveryPackets[i].guiClients.append(client)
-                
-                // log and notify of GuiClient update
-                _log("Radio,     guiClient added:   \(handle.hex), \(station), \(program), \(clientId), Packet = \(packet.connectionString)", .info, #function, #file, #line)
-                NC.post(.guiClientHasBeenAdded, object: client as Any?)
-                
-                guiClientWasEdited(handle, client, packet)
-            }
+        let packet = self.packet
+        let client = GuiClient(handle: handle, station: station, program: program, clientId: clientId,
+                               isLocalPtt: isLocalPtt, isThisClient: handle == _api.connectionHandle)
+        guard let result = Discovery.sharedInstance.updateClient(client, in: packet) else { return }
+        if result.added {
+            _log("Radio, guiClient added: \(handle.hex), \(station), \(program), \(clientId), Packet = \(packet.connectionString)", .info, #function, #file, #line)
+            NC.post(.guiClientHasBeenAdded, object: result.client)
         }
+        guiClientWasEdited(handle, result.client, packet)
     }
-    
+
     private func guiClientWasEdited(_ handle: Handle, _ client: GuiClient, _ packet: DiscoveryPacket) {
         // log & notify if all essential properties are present
         if client.handle != 0 && client.clientId != nil && client.program != "" && client.station != "" {
@@ -992,7 +1140,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             return
         }
         // is there an Object expecting to be notified?
-        if let replyTuple = replyHandlers[ components[0].uValue ] {
+        if let replyTuple = replyHandlers.removeValue(forKey: components[0].uValue) {
             
             // YES, an Object is waiting for this reply, send the Command to the Handler on that Object
             
@@ -1008,8 +1156,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                 // send it to the default reply handler
                 defaultReplyHandler(replyTuple.command, sequenceNumber: components[0].sequenceNumber, responseValue: components[1], reply: (components.count == 3) ? components[2] : "")
             }
-            // Remove the object from the notification list
-            replyHandlers[components[0].sequenceNumber] = nil
             
         } else {
             
@@ -1084,10 +1230,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
         if version.isNewApi {
             // check if we received a status message for our handle to see if our client is connected now
-            if !_clientInitialized && components[0].handle == _api.connectionHandle {
-                
-                // YES
-                _clientInitialized = true
+            if components[0].handle == _api.connectionHandle, storage.markInitialized(\.clientInitialized) {
                 
                 // set the API state to finish the UDP initialization
                 _api.updateState(to: .clientConnected(radio: self))
@@ -1536,9 +1679,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             }
         }
         // is the Radio initialized?
-        if !_radioInitialized {
-            // YES, the Radio (hardware) has acknowledged this Radio
-            _radioInitialized = true
+        if storage.markInitialized(\.radioInitialized) {
             
             // notify all observers
             NC.post(.radioHasBeenAdded, object: self as Any?)
@@ -1799,119 +1940,4 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func xmitCmd(_ value: Any) {
         sendCommand("xmit " + "\(value)")
     }
-    
-    // ----------------------------------------------------------------------------
-    // *** Backing properties (Do NOT use) ***
-    
-    // A
-    private var __apfEnabled                  = false                         // auto-peaking filter enable
-    private var __apfGain                     = 0                             // auto-peaking gain (0 - 100)
-    private var __apfQFactor                  = 0                             // auto-peaking filter Q factor (0 - 33)
-    private var __availablePanadapters        = 0                             // (read only)
-    private var __availableSlices             = 0                             // (read only)
-    // B
-    private var __backlight                   = 0                             //
-    private var __bandPersistenceEnabled      = false                         //
-    private var __binauralRxEnabled           = false                         // Binaural enable
-    private var __boundClientId               : String?                         // The Client Id of this client's GUI (V3 only)
-    // C
-    private var __calFreq                     = 0                             // Calibration frequency
-    private var __callsign                    = ""                            // Callsign
-    private var __chassisSerial               = ""                            // Radio serial number (read only)
-    private var __clientIp                    = ""                            // Ip address returned by "client ip" command
-    // D
-    private var __daxIqAvailable              = 0                             //
-    private var __daxIqCapacity               = 0                             //
-    // E
-    private var __enforcePrivateIpEnabled     = false                         //
-    private var __extPresent                  = false                         //
-    // F
-    private var __filterCwAutoEnabled         = false                         //
-    private var __filterCwLevel               = 0                             //
-    private var __filterDigitalAutoEnabled    = false                         //
-    private var __filterDigitalLevel          = 0                             //
-    private var __filterVoiceAutoEnabled      = false                         //
-    private var __filterVoiceLevel            = 0                             //
-    private var __fpgaMbVersion               = ""                            // FPGA version (read only)
-    private var __freqErrorPpb                = 0                             // Calibration error (Hz)
-    private var __frontSpeakerMute            = false                         //
-    private var __fullDuplexEnabled           = false                         // Full duplex enable
-    // G
-    private var __gateway                     = ""                            // (read only)
-    private var __gpsdoPresent                = false                         //
-    // H
-    private var __headphoneGain               = 0                             // Headset gain (1-100)
-    private var __headphoneMute               = false                         // Headset muted
-    // I
-    private var __ipAddress                   = ""                            // IP Address (dotted decimal) (read only)
-    // L
-    private var __lineoutGain                 = 0                             // Speaker gain (1-100)
-    private var __lineoutMute                 = false                         // Speaker muted
-    private var __localPtt                    = false                         // PTT usage (V3 only)
-    private var __location                    = ""                            // (read only)
-    private var __locked                      = false                         //
-    // M
-    private var __macAddress                  = ""                            // Radio Mac Address (read only)
-    private var __mox                         = false                         // manual Transmit
-    private var __muteLocalAudio              = false                         // mute local audio when remote
-    // N
-    private var __netmask                     = ""                            //
-    private var __nickname                    = ""                            // User assigned name
-    private var __numberOfScus                = 0                             // NUmber of SCU's (read only)
-    private var __numberOfSlices              = 0                             // Number of Slices (read only)
-    private var __numberOfTx                  = 0                             // Number of TX (read only)
-    // O
-    private var __oscillator                  = ""                            //
-    // P
-    private var __picDecpuVersion             = ""                            //
-    private var __program                     = ""                            // Client program
-    private var __psocMbPa100Version          = ""                            // Power amplifier software version
-    private var __psocMbtrxVersion            = ""                            // System supervisor software version
-    // R
-    private var __radioModel                  = ""                            // Radio Model (e.g. FLEX-6500) (read only)
-    private var __radioOptions                = ""                            // (read only)
-    private var __radioScreenSaver            = ""                            // (read only)
-    private var __region                      = ""                            // (read only)
-    private var __remoteOnEnabled             = false                         // Remote Power On enable
-    private var __rttyMark                    = 0                             // RTTY mark default
-    // S
-    private var __setting                     = ""                            //
-    private var __smartSdrMB                  = ""                            // Microburst main CPU software version
-    private var __snapTuneEnabled             = false                         // Snap tune enable
-    private var __softwareVersion             = ""                            // (read only)
-    private var __startCalibration            = false                         // true if a Calibration is in progress
-    private var __state                       = ""                            //
-    private var __staticGateway               = ""                            // Static Gateway address
-    private var __staticIp                    = ""                            // Static IpAddress
-    private var __staticNetmask               = ""                            // Static Netmask
-    private var __station                     = ""                            // Station name (V3 only)
-    // T
-    private var __tcxoPresent                 = false                         //
-    private var __tnfsEnabled                 = false                         // TNF's enable
-    
-    // object collections
-    private var _amplifiers             = [AmplifierId: Amplifier]()
-    private var _audioStreams           = [AudioStreamId: AudioStream]()
-    private var _bandSettings           = [BandId: BandSetting]()
-    private var _daxIqStreams           = [DaxIqStreamId: DaxIqStream]()
-    private var _daxMicAudioStreams     = [DaxMicStreamId: DaxMicAudioStream]()
-    private var _daxRxAudioStreams      = [DaxRxStreamId: DaxRxAudioStream]()
-    private var _daxTxAudioStreams      = [DaxTxStreamId: DaxTxAudioStream]()
-    private var _equalizers             = [Equalizer.EqType: Equalizer]()
-    private var _iqStreams              = [DaxIqStreamId: IqStream]()
-    private var _memories               = [MemoryId: Memory]()
-    private var _meters                 = [MeterId: Meter]()
-    private var _micAudioStreams        = [DaxMicStreamId: MicAudioStream]()
-    private var _opusAudioStreams       = [OpusStreamId: OpusAudioStream]()
-    private var _panadapters            = [PanadapterStreamId: Panadapter]()
-    private var _profiles               = [ProfileId: Profile]()
-    private var _remoteRxAudioStreams   = [RemoteRxStreamId: RemoteRxAudioStream]()
-    private var _remoteTxAudioStreams   = [RemoteTxStreamId: RemoteTxAudioStream]()
-    private var _replyHandlers          = [SequenceNumber: ReplyTuple]()
-    private var _slices                 = [SliceId: Slice]()
-    private var _tnfs                   = [TnfId: Tnf]()
-    private var _txAudioStreams         = [TxStreamId: TxAudioStream]()
-    private var _usbCables              = [UsbCableId: UsbCable]()
-    private var _waterfalls             = [WaterfallStreamId: Waterfall]()
-    private var _xvtrs                  = [XvtrId: Xvtr]()
 }

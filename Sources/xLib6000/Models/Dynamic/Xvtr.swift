@@ -146,21 +146,16 @@ public final class Xvtr : NSObject, DynamicModel {
     if let id = properties[0].key.objectId {
       // isthe Xvtr in use?
       if inUse {
-        // YES, does the object exist?
-        if radio.xvtrs[id] == nil {
-          // NO, create a new Xvtr & add it to the Xvtrs collection
-          radio.xvtrs[id] = Xvtr(radio: radio, id: id)
-        }
-        // pass the remaining key values to the Xvtr for parsing
-        radio.xvtrs[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.xvtrs[id] ?? radio.xvtrs.insertIfAbsent(Xvtr(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
         
       } else {
         // does it exist?
-        if radio.xvtrs[id] != nil {
+        if let model = radio.xvtrs[id] {
           // YES, remove it, notify all observers
-          NC.post(.xvtrWillBeRemoved, object: radio.xvtrs[id] as Any?)
+          NC.post(.xvtrWillBeRemoved, object: model)
 
-          radio.xvtrs[id] = nil
+          guard radio.xvtrs.remove(model, forKey: id) else { return }
           
           LogProxy.sharedInstance.libMessage("Xvtr, removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.xvtrHasBeenRemoved, object: id as Any?)

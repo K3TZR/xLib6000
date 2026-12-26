@@ -154,21 +154,16 @@ public final class BandSetting  : NSObject, DynamicModel {
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
-        // YES, does it exist?
-        if radio.bandSettings[id] == nil {
-          // NO, create a new BandSetting & add it to the BandSettings collection
-          radio.bandSettings[id] = BandSetting(radio: radio, id: id)
-        }
-        // pass the remaining key values to the BandSetting for parsing
-        radio.bandSettings[id]!.parseProperties(radio, Array(properties.dropFirst(1)) )
+        let model = radio.bandSettings[id] ?? radio.bandSettings.insertIfAbsent(BandSetting(radio: radio, id: id), forKey: id)
+        model.parseProperties(radio, Array(properties.dropFirst(1)) )
       
       } else {
         // does it exist?
-        if radio.bandSettings[id] != nil {
+        if let model = radio.bandSettings[id] {
           // YES, remove it, notify observers
-          NC.post(.bandSettingWillBeRemoved, object: radio.bandSettings[id] as Any?)
+          NC.post(.bandSettingWillBeRemoved, object: model)
           
-          radio.bandSettings[id] = nil
+          guard radio.bandSettings.remove(model, forKey: id) else { return }
           
           LogProxy.sharedInstance.libMessage("BandSetting removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.bandSettingHasBeenRemoved, object: id as Any?)
