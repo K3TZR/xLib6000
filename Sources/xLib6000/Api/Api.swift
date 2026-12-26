@@ -60,7 +60,10 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     @LockedValue public var isGui                    = true
     @LockedValue public var needsNetCwStream         = false
     @LockedValue public var reducedDaxBw             = false
-    @LockedValue public var testerDelegate           : ApiDelegate? = nil
+    public var testerDelegate: ApiDelegate? {
+        get { recipients.tester }
+        set { recipients.tester = newValue }
+    }
     @LockedValue public var testerModeEnabled        = false                   // FIXME: is this needed ?
     @LockedValue public var pingerEnabled            = true
 
@@ -70,7 +73,10 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         set { currentRadio = newValue }
     }
 
-    @LockedValue public var delegate: ApiDelegate? = nil
+    public var delegate: ApiDelegate? {
+        get { recipients.primary }
+        set { recipients.primary = newValue }
+    }
     @LockedValue public var localIP = "0.0.0.0"
     @LockedValue public var localUDPPort: UInt16 = 0
 
@@ -154,8 +160,8 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
-    internal var tcp                    : TcpManager!  // commands
-    internal var udp                    : UdpManager!  // streams
+    private(set) var tcp                : TcpManager!  // commands
+    private(set) var udp                : UdpManager!  // streams
     
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
@@ -168,6 +174,19 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     @LockedValue private var _programName            = ""
     
     // GCD Serial Queues
+    // Only the parse queue delivers incoming messages. The delegate slots may
+    // change concurrently, so resolve them at delivery time and call outside locks.
+    private final class MessageRecipients: @unchecked Sendable {
+        @LockedValue var primary: ApiDelegate? = nil
+        @LockedValue var tester: ApiDelegate? = nil
+
+        func deliver(_ text: String) {
+            primary?.receivedMessage(text)
+            tester?.receivedMessage(text)
+        }
+    }
+
+    private let recipients = MessageRecipients()
     private let _parseQ                 = DispatchQueue(label: Api.kName + ".parseQ", qos: .userInteractive)
     private let _tcpReceiveQ            = DispatchQueue(label: Api.kName + ".tcpReceiveQ")
     private let _tcpSendQ               = DispatchQueue(label: Api.kName + ".tcpSendQ")
@@ -606,14 +625,12 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         if msg.count > 1 {
             
             // YES, pass it to any delegates (async on the parseQ)
-            _parseQ.async { [ unowned self ] in
-                
-                self.delegate?.receivedMessage( String(msg.dropLast()) )
-                
-                // pass it to xAPITester (if present)
-                self.testerDelegate?.receivedMessage( String(msg.dropLast()) )
-                
-                if messageLogging { _log("<<<<---- " + msg, .debug, #function, #file, #line) }
+            _parseQ.async { [weak recipients, logging = _messageLogging] in
+                guard let recipients else { return }
+                recipients.deliver(String(msg.dropLast()))
+                if logging.wrappedValue {
+                    LogProxy.sharedInstance.libMessage("<<<<---- " + msg, .debug, #function, #file, #line)
+                }
             }
         }
     }

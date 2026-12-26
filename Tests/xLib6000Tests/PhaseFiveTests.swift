@@ -52,6 +52,22 @@ struct PhaseFiveTests {
         #expect(meter.value == -10)
     }
 
+    // Exercise the synchronized properties concurrently without serializing
+    // the workers or declaring the production model classes Sendable.
+    private struct ModelFixture: @unchecked Sendable {
+        let slice: xLib6000.Slice
+        let pan: Panadapter
+        let waterfall: Waterfall
+        let stream: DaxRxAudioStream
+
+        init(radio: Radio) {
+            slice = xLib6000.Slice(radio: radio, id: 1)
+            pan = Panadapter(radio: radio, id: 2)
+            waterfall = Waterfall(radio: radio, id: 3)
+            stream = DaxRxAudioStream(radio: radio, id: 4)
+        }
+    }
+
     @Test func concurrentModelUpdates() {
         let radio = makeRadio()
 
@@ -59,32 +75,29 @@ struct PhaseFiveTests {
         cw.updateStreamId("stream create netcw", 0, "0", "0x40000001")
         #expect(cw.isActive)
         #expect(cw.id == 0x40000001)
-        let slice = xLib6000.Slice(radio: radio, id: 1)
-        let pan = Panadapter(radio: radio, id: 2)
-        let waterfall = Waterfall(radio: radio, id: 3)
-        let stream = DaxRxAudioStream(radio: radio, id: 4)
+        let models = ModelFixture(radio: radio)
         let changes = Mutex<[Int]>([])
-        let observer = pan.observe(\.average, options: [.new]) { model, _ in
+        let observer = models.pan.observe(\.average, options: [.new]) { model, _ in
             let value = model.average
             changes.withLock { $0.append(value) }
         }
         defer { observer.invalidate() }
 
         DispatchQueue.concurrentPerform(iterations: 100) { _ in
-            pan._average = 17
-            slice._locked = true
-            waterfall._blackLevel = 42
-            stream.slice = slice
-            stream.isStreaming = true
+            models.pan._average = 17
+            models.slice._locked = true
+            models.waterfall._blackLevel = 42
+            models.stream.slice = models.slice
+            models.stream.isStreaming = true
         }
         let values = changes.withLock { $0 }
         #expect(values == [17])
-        #expect(waterfall.blackLevel == 42)
-        #expect(stream.slice === slice)
-        #expect(stream.isStreaming)
-        slice._frequency = 14_100_000
-        slice.frequency = 14_200_000
-        #expect(slice.frequency == 14_100_000)
+        #expect(models.waterfall.blackLevel == 42)
+        #expect(models.stream.slice === models.slice)
+        #expect(models.stream.isStreaming)
+        models.slice._frequency = 14_100_000
+        models.slice.frequency = 14_200_000
+        #expect(models.slice.frequency == 14_100_000)
 
         let mic = DaxMicAudioStream(radio: radio, id: 5)
         mic.micGain = -5

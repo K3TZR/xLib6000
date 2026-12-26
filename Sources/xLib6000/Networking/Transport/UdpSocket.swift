@@ -129,7 +129,8 @@ final class UdpSocket {
         guard inet_ntop(AF_INET, &address.sin_addr, &host, socklen_t(INET_ADDRSTRLEN)) != nil else {
             throw Self.socketError()
         }
-        let sender = Endpoint(host: String(cString: host), port: UInt16(bigEndian: address.sin_port))
+        let bytes = host.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        let sender = Endpoint(host: String(decoding: bytes, as: UTF8.self), port: UInt16(bigEndian: address.sin_port))
         return Datagram(data: Data(buffer.prefix(count)), sender: sender)
     }
 

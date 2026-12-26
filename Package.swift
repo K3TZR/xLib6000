@@ -23,5 +23,5 @@ let package = Package(
             name: "xLib6000Tests",
             dependencies: ["xLib6000"]),
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

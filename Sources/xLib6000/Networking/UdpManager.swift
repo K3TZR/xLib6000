@@ -43,7 +43,9 @@ protocol UdpManagerDelegate                 : AnyObject {
 ///
 ///      manages all Udp communication between the API and the Radio (hardware)
 ///
-final class UdpManager {
+// Session access is mutex-protected. The weak delegate is assigned only at
+// initialization and receives packets serially, outside the session lock.
+final class UdpManager: @unchecked Sendable {
     static let kUdpSendPort: UInt16 = 4991
 
     private struct Session {
@@ -79,13 +81,18 @@ final class UdpManager {
     }
 
     func sendData(_ data: Data) {
-        guard let current = session.withLock({ $0 }) else { return }
-        send(data, through: current)
+        send(data, registrationFor: nil)
     }
 
-    private func send(_ data: Data, through current: Session) {
+    private func send(_ data: Data, registrationFor id: UUID?) {
         do {
-            try current.socket.send(data, to: current.destination)
+            // Keep the socket and registration timer inside their owning session.
+            // A pending retry must never send through a replacement binding.
+            try session.withLock { current in
+                guard let current else { return }
+                if let id, current.id != id || current.registered { return }
+                try current.socket.send(data, to: current.destination)
+            }
         } catch {
             log("UdpManager, send failed: \(error.localizedDescription)", .error, #function, #file, #line)
         }
@@ -158,9 +165,7 @@ final class UdpManager {
             let timer = DispatchSource.makeTimerSource(queue: registrationQueue)
             timer.schedule(deadline: .now(), repeating: .milliseconds(50))
             timer.setEventHandler { [weak self] in
-                guard let self, let active = self.session.withLock({ $0 }),
-                      active.id == id, !active.registered else { return }
-                self.send(command, through: active)
+                self?.send(command, registrationFor: id)
             }
             current?.registration = timer
             timer.activate()

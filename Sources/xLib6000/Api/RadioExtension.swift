@@ -350,7 +350,7 @@ extension Radio {
     public func requestPanadapter(_ dimensions: CGSize = CGSize(width: 100, height: 100), callback: ReplyHandler? = nil) {
         // tell the Radio to create a Panafall (if any available)
         if availablePanadapters > 0 {
-            sendCommand("display panafall create x=\(dimensions.width) y=\(dimensions.height)", replyTo: callback == nil ? Api.sharedInstance.radio!.defaultReplyHandler : callback)
+            sendCommand("display panafall create x=\(dimensions.width) y=\(dimensions.height)", replyTo: callback)
         }
     }
     /// Find the active Panadapter

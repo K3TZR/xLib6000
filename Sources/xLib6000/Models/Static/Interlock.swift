@@ -429,29 +429,24 @@ public final class Interlock : NSObject, StaticModel {
       var _tx3Delay          : Int
       var _tx3Enabled        : Bool
     }
-    var _values : Values!
+    let values = try JSONDecoder().decode(Values.self, from: Data(json.utf8))
 
-    // decode the JSON (may fail & throw)
-    let decoder = JSONDecoder()
-    _values = try decoder.decode(Values.self, from: json.data(using: .utf8)!)
-
-    // restore the properties
-    let model = Api.sharedInstance.radio!.interlock!
-    model._accTxEnabled = _values._accTxEnabled
-    model._accTxDelay = _values._accTxDelay
-    model._accTxReqEnabled = _values._accTxReqEnabled
-    model._accTxReqPolarity = _values._accTxReqPolarity
-    model._rcaTxReqEnabled = _values._rcaTxReqEnabled
-    model._rcaTxReqPolarity = _values._rcaTxReqPolarity
-    model._timeout = _values._timeout
-    model._txAllowed = _values._txAllowed
-    model._txDelay = _values._txDelay
-    model._tx1Delay = _values._tx1Delay
-    model._tx1Enabled = _values._tx1Enabled
-    model._tx2Delay = _values._tx2Delay
-    model._tx2Enabled = _values._tx2Enabled
-    model._tx3Delay = _values._tx3Delay
-    model._tx3Enabled = _values._tx3Enabled
+    // Restore this instance even if the active radio changed during decoding.
+    self._accTxEnabled = values._accTxEnabled
+    self._accTxDelay = values._accTxDelay
+    self._accTxReqEnabled = values._accTxReqEnabled
+    self._accTxReqPolarity = values._accTxReqPolarity
+    self._rcaTxReqEnabled = values._rcaTxReqEnabled
+    self._rcaTxReqPolarity = values._rcaTxReqPolarity
+    self._timeout = values._timeout
+    self._txAllowed = values._txAllowed
+    self._txDelay = values._txDelay
+    self._tx1Delay = values._tx1Delay
+    self._tx1Enabled = values._tx1Enabled
+    self._tx2Delay = values._tx2Delay
+    self._tx2Enabled = values._tx2Enabled
+    self._tx3Delay = values._tx3Delay
+    self._tx3Enabled = values._tx3Enabled
   }
 
   // ----------------------------------------------------------------------------

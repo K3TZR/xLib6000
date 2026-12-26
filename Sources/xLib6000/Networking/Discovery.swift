@@ -15,7 +15,7 @@ public typealias GuiClientId = String
 ///      listens for the udp broadcasts announcing the presence of a Flex-6000
 ///      Radio, reports changes to the list of available radios
 ///
-public final class Discovery: NSObject {
+public final class Discovery: NSObject, Sendable {
     
     // ----------------------------------------------------------------------------
     // MARK: - Static properties
@@ -26,27 +26,36 @@ public final class Discovery: NSObject {
     // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
-    @LockedValue public var discoveryPackets = [DiscoveryPacket]()
+    private let _discoveryPackets = LockedValue(wrappedValue: [DiscoveryPacket]())
+    public var discoveryPackets: [DiscoveryPacket] {
+        get { _discoveryPackets.wrappedValue }
+        set { _discoveryPackets.wrappedValue = newValue }
+        _modify { yield &_discoveryPackets.wrappedValue }
+    }
 
     // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
-    private let _api                          = Api.sharedInstance
-    private let _log                          = LogProxy.sharedInstance.libMessage
-    private let _timeoutTimer = DispatchSource.makeTimerSource(queue: Discovery.udpQ)
-    private var _udpSocket: UdpSocket?
+    // Keep the socket and timer private to their owner. Only the port
+    // number crosses the lock boundary.
+    private struct Resources {
+        let socket: UdpSocket
+        let timer: DispatchSourceTimer
+    }
+
+    private let resources = Mutex<Resources?>(nil)
     private let paused = Mutex(false)
 
-    var localPort: UInt16? { _udpSocket?.localPort }
-    
+    var localPort: UInt16? { resources.withLock { $0?.socket.localPort } }
+
     // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
-    private static let sharedStorage = SingletonStorage(Discovery())
+    private static let sharedStorage = LockedValue(wrappedValue: Discovery())
 
     public static var sharedInstance: Discovery {
-        get { sharedStorage.instance }
-        set { sharedStorage.instance = newValue }
+        get { sharedStorage.wrappedValue }
+        set { sharedStorage.wrappedValue = newValue }
     }
     
     /// Initialize Discovery
@@ -59,36 +68,43 @@ public final class Discovery: NSObject {
     init(discoveryPort: UInt16 = 4992, checkInterval: TimeInterval = 1.0, notSeenInterval: TimeInterval = 10.0) {
         super.init()
         
-        do {
-            _udpSocket = try UdpSocket(port: discoveryPort, reusePort: true, queue: Discovery.udpQ) { [weak self] result in
-                guard let self, !self.paused.withLock({ $0 }) else { return }
-                switch result {
-                case .success(let datagram):
-                    self.receive(datagram.data)
-                case .failure(let error):
-                    self._log("Discovery, receive error: \(error.localizedDescription)", .error, #function, #file, #line)
+        resources.withLock { current in
+            let socket: UdpSocket
+            do {
+                socket = try UdpSocket(port: discoveryPort, reusePort: true, queue: Discovery.udpQ) { [weak self] result in
+                    guard let self, !self.paused.withLock({ $0 }) else { return }
+                    switch result {
+                    case .success(let datagram):
+                        self.receive(datagram.data)
+                    case .failure(let error):
+                        LogProxy.sharedInstance.libMessage("Discovery, receive error: \(error.localizedDescription)", .error, #function, #file, #line)
+                    }
                 }
+            } catch {
+                LogProxy.sharedInstance.libMessage("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)", .error, #function, #file, #line)
+                fatalError("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)")
             }
-        } catch {
-            _log("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)", .error, #function, #file, #line)
-            fatalError("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)")
-        }
 
-        // Serialize expiration with incoming announcements so local updates cannot shift removal indices.
-        _timeoutTimer.schedule(deadline: .now(), repeating: checkInterval, leeway: .milliseconds(250))
-        _timeoutTimer.setEventHandler { [weak self] in
-            guard let self, !self.paused.withLock({ $0 }) else { return }
-            let removed = self.removePackets {
-                !$0.isWan && abs($0.lastSeen.timeIntervalSinceNow) > notSeenInterval
+            // Serialize expiration with incoming announcements so local updates cannot shift removal indices.
+            let timer = DispatchSource.makeTimerSource(queue: Discovery.udpQ)
+            timer.schedule(deadline: .now(), repeating: checkInterval, leeway: .milliseconds(250))
+            timer.setEventHandler { [weak self] in
+                guard let self, !self.paused.withLock({ $0 }) else { return }
+                let removed = self.removePackets {
+                    !$0.isWan && abs($0.lastSeen.timeIntervalSinceNow) > notSeenInterval
+                }
+                if !removed.isEmpty { self.updateDiscoveredRadios() }
             }
-            if !removed.isEmpty { self.updateDiscoveredRadios() }
+            timer.activate()
+            current = Resources(socket: socket, timer: timer)
         }
-        _timeoutTimer.activate()
     }
     
     deinit {
-        _timeoutTimer.cancel()
-        _udpSocket?.close()
+        resources.withLock {
+            $0?.timer.cancel()
+            $0?.socket.close()
+        }
     }
     
     // ----------------------------------------------------------------------------
@@ -135,7 +151,7 @@ public final class Discovery: NSObject {
             }
         }
         for packet in removed {
-            _log("Discovery, radio removed: \(packet.nickname) v\(packet.firmwareVersion) \(packet.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage("Discovery, radio removed: \(packet.nickname) v\(packet.firmwareVersion) \(packet.connectionString)", .info, #function, #file, #line)
         }
         return removed
     }
@@ -222,15 +238,15 @@ public final class Discovery: NSObject {
         }
 
         for client in added {
-            _log("Discovery, guiClient added: \(client.handle.hex), \(client.station), \(newPacket.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage("Discovery, guiClient added: \(client.handle.hex), \(client.station), \(newPacket.connectionString)", .info, #function, #file, #line)
             NC.post(.guiClientHasBeenAdded, object: client)
         }
         for client in removed.reversed() {
-            _log("Discovery, guiClient removed: \(client.handle.hex), \(client.station), \(newPacket.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage("Discovery, guiClient removed: \(client.handle.hex), \(client.station), \(newPacket.connectionString)", .info, #function, #file, #line)
             NC.post(.guiClientHasBeenRemoved, object: client)
         }
         if isNew {
-            _log("Discovery, radio added: \(newPacket.nickname) v\(newPacket.firmwareVersion) \(newPacket.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage("Discovery, radio added: \(newPacket.nickname) v\(newPacket.firmwareVersion) \(newPacket.connectionString)", .info, #function, #file, #line)
             updateDiscoveredRadios()
         }
     }

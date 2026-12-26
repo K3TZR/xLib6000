@@ -1152,14 +1152,14 @@ public final class Slice  : NSObject, DynamicModel {
   ///   - callback:           ReplyHandler (optional)
   ///
   public func errorRequest(_ id: SliceId, callback: ReplyHandler? = nil) {
-    _radio.sendCommand("slice " + "get_error" + " \(id)", replyTo: callback == nil ? Api.sharedInstance.radio!.defaultReplyHandler : callback)
+    _radio.sendCommand("slice " + "get_error" + " \(id)", replyTo: callback)
   }
   /// Request a list of slice Stream Id's
   ///
   /// - Parameter callback:   ReplyHandler (optional)
   ///
   public func listRequest(callback: ReplyHandler? = nil) {
-    _radio.sendCommand("slice " + "list", replyTo: callback == nil ? Api.sharedInstance.radio!.defaultReplyHandler : callback)
+    _radio.sendCommand("slice " + "list", replyTo: callback)
   }
   public func setRecord(_ value: Bool) {
     _radio.sendCommand("slice set " + "\(id) record=\(value.as1or0)")

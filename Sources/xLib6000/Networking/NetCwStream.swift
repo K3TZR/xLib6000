@@ -110,19 +110,7 @@ public final class NetCwStream : NSObject {
   func cwKey(state: Bool, timestamp: String, guiClientHandle: Handle) -> Void {
     let cmd = "cw key " + state.as1or0 + " time=0x" + timestamp + " index=\(nextIndex()) client_handle=" + guiClientHandle.hex
     
-    sendVitaCommand(cmd)
-    
-    retryQueue.async {
-      // brute force (as in FlexLib): send UDP VITA command again 3 times every 5 ms
-      usleep(5_000)
-      self.sendVitaCommand(cmd)
-      usleep(5_000)
-      self.sendVitaCommand(cmd)
-      usleep(5_000)
-      self.sendVitaCommand(cmd)
-    }
-    // send command via TCP also
-    _radio.sendCommand(cmd)
+    sendWithRetries(cmd)
   }
   /// <#Description#>Send the Cw PTT command
   /// - Parameters:
@@ -133,20 +121,30 @@ public final class NetCwStream : NSObject {
   func cwPTT(state: Bool, timestamp: String, guiClientHandle: Handle) -> Void {
     let cmd = "cw ptt " + state.as1or0 + " time=" + timestamp + " index=\(nextIndex()) client_handle=" + guiClientHandle.hex
       
-    sendVitaCommand(cmd)
-    
-    retryQueue.async {
-      // brute force (as in FlexLib): send UDP VITA command again 3 times every 5 ms
-      usleep(5_000)
-      self.sendVitaCommand(cmd)
-      usleep(5_000)
-      self.sendVitaCommand(cmd)
-      usleep(5_000)
-      self.sendVitaCommand(cmd)
-    }
-    // send command via TCP also
-    _radio.sendCommand(cmd)
+    sendWithRetries(cmd)
   }
+
+  // Only the immutable command and stream are retained for retries. All
+  // packet sequencing, transmission and accounting go through the same writer.
+  private struct Retry: @unchecked Sendable {
+    let stream: NetCwStream
+    let command: String
+
+    func run() {
+      for _ in 0..<3 {
+        usleep(5_000)
+        stream.sendVitaCommand(command)
+      }
+    }
+  }
+
+  private func sendWithRetries(_ command: String) {
+    sendVitaCommand(command)
+    let retry = Retry(stream: self, command: command)
+    retryQueue.async { retry.run() }
+    _radio.sendCommand(command)
+  }
+
   /// Receive the Reply to a "stream create netcw" command
   /// - Parameters:
   ///   - command:        the command sent

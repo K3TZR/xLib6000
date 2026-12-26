@@ -105,7 +105,7 @@ struct TcpConnectionTests {
 }
 
 extension TcpConnectionTests {
-    private final class Delegate: TcpManagerDelegate {
+    private final class Delegate: TcpManagerDelegate, Sendable {
         let events = AsyncStream<String>.makeStream()
 
         func didConnect(host: String, port: UInt16) {

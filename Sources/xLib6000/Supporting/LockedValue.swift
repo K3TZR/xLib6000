@@ -13,9 +13,17 @@ public final class LockedValue<Value> {
 
     public var wrappedValue: Value {
         get { lock.withLock { value } }
-        set { lock.withLock { value = newValue } }
+        set {
+            // A deinitializer can reenter this storage or acquire another lock.
+            // Retain the old value until the assignment and unlock are complete.
+            var previous = newValue
+            lock.withLock { swap(&value, &previous) }
+            withExtendedLifetime(previous) {}
+        }
 
         // Keep a subscript assignment or mutating method under one lock.
+        // The yielded value is exclusively borrowed. Do not reenter this
+        // property from a callback during an in-place mutation.
         _modify {
             lock.lock()
             defer { lock.unlock() }
@@ -29,6 +37,10 @@ public final class LockedValue<Value> {
     }
 }
 
+// All accesses to value are locked, including the full duration of _modify.
+// Copies returned to callers must themselves be safe to share.
+extension LockedValue: @unchecked Sendable where Value: Sendable {}
+
 /// Synchronous storage for a replaceable singleton. Only the reference slot is
 /// shared here. Its owner remains responsible for synchronizing instance state.
 /// Keep this internal so arbitrary LockedValue payloads do not become Sendable.
@@ -41,15 +53,7 @@ final class SingletonStorage<Instance: AnyObject>: @unchecked Sendable {
 
     var instance: Instance {
         get { slot.wrappedValue }
-        set {
-            // Release the old instance after unlocking, as deinit may call back.
-            let previous = slot.modify { current in
-                let previous = current
-                current = newValue
-                return previous
-            }
-            withExtendedLifetime(previous) {}
-        }
+        set { slot.wrappedValue = newValue }
     }
 }
 

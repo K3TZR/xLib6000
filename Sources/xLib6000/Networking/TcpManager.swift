@@ -52,7 +52,9 @@ protocol TcpManagerDelegate: AnyObject {
 ///
 ///      manages all TCP communication between the API and the Radio (hardware)
 ///
-final class TcpManager {
+// The serial send queue owns all mutable connection state. The weak delegate
+// is assigned only during initialization and callbacks run outside that queue.
+final class TcpManager: @unchecked Sendable {
 
   private var interfaceAddress = "0.0.0.0"
   var interfaceIpAddress: String { _tcpSendQ.sync { interfaceAddress } }
@@ -61,15 +63,13 @@ final class TcpManager {
   // MARK: - Internal properties
 
   var isConnected: Bool {
-    _tcpSendQ.sync { activeSession?.connected ?? false }
+    _tcpSendQ.sync { connected }
   }
 
   // The send queue owns session state and orders commands with their sequence numbers.
-  private final class Session {
+  private final class Session: Sendable {
     let connection: TcpConnection
     let commands = AsyncStream<Data>.makeStream()
-    var connected = false
-    var reading = false
 
     init(remote: NWEndpoint, tls: Bool, local: NWEndpoint?) {
       connection = TcpConnection(to: remote, tls: tls ? NWProtocolTLS.Options() : nil, local: local)
@@ -82,6 +82,8 @@ final class TcpManager {
   }
 
   private var activeSession: Session?
+  private var connected = false
+  private var reading = false
 
   deinit {
     activeSession?.stop()
@@ -168,7 +170,7 @@ final class TcpManager {
 
   func sendSmartLink(_ command: String) {
     _tcpSendQ.sync {
-      guard let session = activeSession, session.connected else { return }
+      guard let session = activeSession, connected else { return }
       session.commands.continuation.yield(Data((command + "\n").utf8))
     }
   }
@@ -187,7 +189,7 @@ final class TcpManager {
           let active = self._tcpSendQ.sync {
             guard self.activeSession === session else { return false }
             self.interfaceAddress = ip
-            session.connected = true
+            self.connected = true
             return true
           }
           if active { self._delegate?.didConnect(host: host, port: port) }
@@ -212,6 +214,8 @@ final class TcpManager {
       // Only the first of EOF, write failure, or explicit shutdown owns teardown.
       guard activeSession === session else { return }
       activeSession = nil
+      connected = false
+      reading = false
       session.stop()
       _tcpReceiveQ.async { [weak self] in
         self?._delegate?.didDisconnect(reason: reason)
@@ -262,8 +266,8 @@ final class TcpManager {
   func readNext() {
     _tcpSendQ.sync {
       guard let session = activeSession else { return }
-      guard session.connected, !session.reading else { return }
-      session.reading = true
+      guard connected, !reading else { return }
+      reading = true
       Task { [weak self] in
         do {
           while let line = try await session.connection.receiveLine() {
