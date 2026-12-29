@@ -1,0 +1,15 @@
+{
+  "originHash" : "efbe0a99295eb7d4fda842dc945d44be4413345716d51d8ceb921e0dc72baeeb",
+  "pins" : [
+    {
+      "identity" : "audiopackage",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/K3TZR/AudioPackage.git",
+      "state" : {
+        "revision" : "04397dfb2664fbbc0bc9e1754360f60419952be9",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
