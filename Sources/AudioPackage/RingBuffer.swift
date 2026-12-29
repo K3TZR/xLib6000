@@ -10,7 +10,7 @@ import AVFoundation
 import Foundation
 import os
 
-import CircularBuffer
+import BufferPackage
 
 
 // Serialize the two decoder actors. The render callback is the sole consumer.

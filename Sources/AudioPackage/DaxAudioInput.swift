@@ -9,7 +9,7 @@
 import Accelerate
 import AVFoundation
 
-import CircularBuffer
+import BufferPackage
 
 
 @Observable
