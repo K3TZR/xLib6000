@@ -20,7 +20,6 @@ public typealias MemoryId = ObjectId
 
 public final class Memory                   : NSObject, DynamicModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id                             : MemoryId
@@ -177,7 +176,6 @@ public final class Memory                   : NSObject, DynamicModel {
     case off
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _name: String {
@@ -409,7 +407,6 @@ public final class Memory                   : NSObject, DynamicModel {
 //    NC.post(.memoryWillBeRemoved, object: self as Any?)
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Set a Memory property on the Radio
@@ -422,7 +419,6 @@ public final class Memory                   : NSObject, DynamicModel {
     _radio.sendCommand("memory set " + "\(id) " + token.rawValue + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

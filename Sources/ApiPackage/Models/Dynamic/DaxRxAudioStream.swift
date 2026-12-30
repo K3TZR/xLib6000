@@ -279,7 +279,6 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Send a command to Set an Audio Stream property
@@ -299,7 +298,6 @@ public final class DaxRxAudioStream : NSObject, DynamicModelWithStream {
 ///
 public struct DaxRxAudioFrame: Sendable {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public var numberOfSamples  : Int
@@ -307,7 +305,6 @@ public struct DaxRxAudioFrame: Sendable {
   public var leftAudio        = [Float]()
   public var rightAudio       = [Float]()                     
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a DaxRxAudioFrame
@@ -350,7 +347,6 @@ public struct DaxRxAudioFrame: Sendable {
 ///
 public struct DaxRxReducedAudioFrame: Sendable {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public var numberOfSamples  : Int
@@ -358,7 +354,6 @@ public struct DaxRxReducedAudioFrame: Sendable {
   public var leftAudio        = [Float]()
   public var rightAudio       = [Float]()                     
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a DaxRxReducedAudioFrame

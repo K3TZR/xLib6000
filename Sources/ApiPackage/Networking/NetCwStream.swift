@@ -16,7 +16,6 @@ public typealias NetCwId = StreamId
 ///
 public final class NetCwStream : NSObject {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   @objc dynamic public private(set) var id: NetCwId {

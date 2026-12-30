@@ -177,7 +177,6 @@ public final class IqStream : NSObject, DynamicModelWithStream {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize an IQ Stream
@@ -278,7 +277,6 @@ public final class IqStream : NSObject, DynamicModelWithStream {
     delegate?.streamHandler( IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: daxIqChannel ))
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Set an IQ Stream property on the Radio
@@ -299,7 +297,6 @@ public final class IqStream : NSObject, DynamicModelWithStream {
 ///
 public struct IqStreamFrame: Sendable {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public var daxIqChannel                   = -1
@@ -307,12 +304,10 @@ public struct IqStreamFrame: Sendable {
   public var realSamples                    = [Float]()
   public var imagSamples                    = [Float]()
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
     private var _kOneOverZeroDBfs  : Float = 1.0 / pow(2.0, 15.0)
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize an IqStreamFrame

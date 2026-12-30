@@ -103,7 +103,6 @@ public final class BandSetting  : NSObject, DynamicModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _bandName: String {
@@ -126,7 +125,6 @@ public final class BandSetting  : NSObject, DynamicModel {
     case tx3Enabled               = "tx3_enabled"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _api                          = Api.sharedInstance
@@ -248,7 +246,6 @@ public final class BandSetting  : NSObject, DynamicModel {
 //    NC.post(.bandSettingWillBeRemoved, object: self as Any?)
   }
   
-  // ----------------------------------------------------------------------------
   // Mark: - Private methods
   
   /// Set a Transmit property on the Radio
@@ -270,7 +267,6 @@ public final class BandSetting  : NSObject, DynamicModel {
     _radio.sendCommand("interlock bandset \(id) " + token.rawValue + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

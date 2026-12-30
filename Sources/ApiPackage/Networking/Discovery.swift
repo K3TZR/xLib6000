@@ -17,13 +17,11 @@ public typealias GuiClientId = String
 ///
 public final class Discovery: NSObject, Sendable {
     
-    // ----------------------------------------------------------------------------
     // MARK: - Static properties
     
     // GCD Queues
     static let udpQ                           = DispatchQueue(label: "Discovery" + ".udpQ")
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     private let _discoveryPackets = LockedValue(wrappedValue: [DiscoveryPacket]())
@@ -33,7 +31,6 @@ public final class Discovery: NSObject, Sendable {
         _modify { yield &_discoveryPackets.wrappedValue }
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
     // Keep the socket and timer private to their owner. Only the port
@@ -48,7 +45,6 @@ public final class Discovery: NSObject, Sendable {
 
     var localPort: UInt16? { resources.withLock { $0?.socket.localPort } }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
     private static let sharedStorage = LockedValue(wrappedValue: Discovery())
@@ -107,7 +103,6 @@ public final class Discovery: NSObject, Sendable {
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public methods
     
     /// Keep the shared port bound, discarding announcements and skipping expiration while paused.
@@ -156,7 +151,6 @@ public final class Discovery: NSObject, Sendable {
         return removed
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
     
     /// Parse the csv fields in a Discovery packet
@@ -280,7 +274,6 @@ public struct DiscoveryPacket: Equatable, Hashable, Sendable {
         hasher.combine(isWan)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     public var lastSeen = Date()

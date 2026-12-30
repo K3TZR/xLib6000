@@ -62,12 +62,10 @@ public struct WanTestConnectionResults: Sendable {
 ///
 public final class WanServer : NSObject, TcpManagerDelegate {
 
-    // ----------------------------------------------------------------------------
     // MARK: - Static properties
 
     static let socketQ  = DispatchQueue(label: Api.kName + ".WanServer.socketQ")
 
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
     private let delegateLock = NSLock()
@@ -82,7 +80,6 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     @objc dynamic public var isConnected        : Bool    { _isConnected }
     @objc dynamic public var sslClientPublicIp  : String  { _sslClientPublicIp }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
 
     var _isConnected : Bool {
@@ -94,7 +91,6 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         set { storage.update(self, \.sslClientPublicIp, \.sslClientPublicIp, newValue) }
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
 
     private struct Storage {
@@ -181,7 +177,6 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         pingTimer?.cancel()
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Public methods
 
     /// Initiate a connection to the SmartLink server

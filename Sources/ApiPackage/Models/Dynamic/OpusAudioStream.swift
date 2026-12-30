@@ -116,7 +116,6 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
     case rxStopped            = "opus_rx_stream_stopped"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private struct Storage {
@@ -194,7 +193,6 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize Opus
@@ -329,7 +327,6 @@ public final class OpusAudioStream                     : NSObject, DynamicModelW
     delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: vita.payloadSize) )
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
   
   /// Set an Opus property on the Radio

@@ -23,12 +23,10 @@ public typealias PanadapterStreamId = StreamId
 
 public final class Panadapter               : NSObject, DynamicModelWithStream {
 
-    // ----------------------------------------------------------------------------
     // MARK: - Static properties
 
     static let kMaxBins                       = 5120
 
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
     public let id  : PanadapterStreamId
@@ -171,7 +169,6 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
 
     @objc dynamic public  let daxIqChoices      = Api.kDaxIqChannels
 
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
 
     var _antList: [String] {
@@ -375,7 +372,6 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         var frameIndex: UInt32
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
 
     private struct Storage {
@@ -519,7 +515,6 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         isStreaming = false
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Instance methods
 
     /// Process the Reply to an Rf Gain Info command, reply format: <value>,<value>,...<value>
@@ -767,7 +762,6 @@ private var _previous: [Previous] = [
         _radio.sendCommand("display pan " + "rf_gain_info " + "\(id.hex)", replyTo: rfGainReplyHandler)
     }
 
-    // ----------------------------------------------------------------------------
     // Mark: - Private methods
 
     /// Set a Panadapter property on the Radio
@@ -796,7 +790,6 @@ private var _previous: [Previous] = [
 /// Class containing Panadapter Stream data
 ///   populated by the Panadapter vitaHandler
 public struct PanadapterFrame: Sendable {
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
     public var startingBin       = 0           // Index of first bin
@@ -806,7 +799,6 @@ public struct PanadapterFrame: Sendable {
     public var receivedFrame     = 0           // Frame number
     public var bins              = [UInt16]()  // Array of bin values
 
-    // ----------------------------------------------------------------------------
     // MARK: - Initialization
 
     /// Initialize a PanadapterFrame

@@ -41,7 +41,6 @@ public struct VitaHeader: Sendable {
 ///     Vita Data packet into a Vita struct.
 public class Vita {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Static properties
   
 //  static let DiscoveryStreamId              : UInt32 = 0x00000800
@@ -52,7 +51,6 @@ public class Vita {
   static let kClassIdPresentMask            : UInt8 = 0x08
   static let kTrailerPresentMask            : UInt8 = 0x04
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   // filled with defaults, values are changed when created
@@ -78,7 +76,6 @@ public class Vita {
   var trailer                               : UInt32 = 0                          // Trailer, 4 bytes (if used)
   var headerSize                            : Int = MemoryLayout<VitaHeader>.size // Header size (bytes)
   
-  // ----------------------------------------------------------------------------
   // MARK: - Class methods
 
 //  /// Create a Data type containing a Vita Discovery stream
@@ -371,7 +368,6 @@ public class Vita {
     return nil
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize Vita struct with the defaults above
@@ -418,7 +414,6 @@ public class Vita {
     self.tsfType = tsf
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
   
   /// Return a String description of a Vita class
@@ -472,7 +467,6 @@ public class Vita {
 
 extension Vita {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Tokens
   
   /// Types

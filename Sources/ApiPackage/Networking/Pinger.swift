@@ -20,7 +20,6 @@ final class Pinger : NSObject {
     private static let kPingInterval              = 1
     private static let kTimeoutInterval           = 30.0
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
     private struct State {
@@ -35,7 +34,6 @@ final class Pinger : NSObject {
     private let _log                          = LogProxy.sharedInstance.libMessage
     private let kResponseCount                = 2
     
-    // ----------------------------------------------------------------------------
     // MARK: - Initialization
     
     /// Initialize a Pinger
@@ -51,7 +49,6 @@ final class Pinger : NSObject {
         start()
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Internal methods
     
     /// Stop the Pinger
@@ -75,7 +72,6 @@ final class Pinger : NSObject {
         if ready { NC.post(.tcpPingResponse, object: nil) }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
     
     /// Start the Pinger

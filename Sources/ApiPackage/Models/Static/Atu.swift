@@ -16,7 +16,6 @@ import Foundation
 ///
 public final class Atu : NSObject, StaticModel {
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     public enum Status: String, Sendable {
@@ -58,7 +57,6 @@ public final class Atu : NSObject, StaticModel {
     @objc dynamic public var enabled            : Bool { storage[\.enabled] }
     @objc dynamic public var usingMemory        : Bool { storage[\.usingMemory] }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
     var _status: String {
@@ -73,7 +71,6 @@ public final class Atu : NSObject, StaticModel {
         case usingMemory        = "using_mem"
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
     private let _radio                        : Radio
@@ -152,7 +149,6 @@ public final class Atu : NSObject, StaticModel {
         _radio.sendCommand("atu set memories_enabled=\(state.as1or0)", replyTo: callback)
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
     
     /// Set an ATU property on the Radio
@@ -165,7 +161,6 @@ public final class Atu : NSObject, StaticModel {
         _radio.sendCommand("atu " + token.rawValue + "=\(value)")
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Synchronized storage
 
     private struct Storage {

@@ -162,7 +162,6 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a DaxIqStream

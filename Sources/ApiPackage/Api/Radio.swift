@@ -23,7 +23,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     public typealias MicrophonePort           = String
     public typealias RfGainValue              = String
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     // Object Collections
@@ -311,7 +310,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         var low      = 0
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
     var _apfEnabled: Bool {
@@ -750,7 +748,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case txAudio
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
 
     private struct Storage {
@@ -883,7 +880,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private let _log                          = LogProxy.sharedInstance.libMessage
     private let _streamQ                      = DispatchQueue(label: Api.kName + ".streamQ", qos: .userInteractive)
     
-    // ----------------------------------------------------------------------------
     // MARK: - Initialization
     
     /// Initialize a Radio Class
@@ -917,7 +913,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         _api.delegate = self
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public methods
     
     /// Send a TCP Command
@@ -1032,7 +1027,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         storage.modify { $0.clientInitialized = false }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Internal methods
     
     /// Change the MOX property when an Interlock state change occurs
@@ -1054,7 +1048,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
     
     private func parseV3Connection(properties: KeyValuesArray, handle: Handle) {
@@ -1739,7 +1732,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Api delegate methods
     
     /// Parse inbound Tcp messages
@@ -1930,7 +1922,6 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods (send commands)
     
     /// Set an Apf property on the Radio

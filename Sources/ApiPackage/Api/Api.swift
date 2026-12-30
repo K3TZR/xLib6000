@@ -8,7 +8,6 @@
 
 import Foundation
 
-// ----------------------------------------------------------------------------
 // MARK: - Delegate protocols
 
 public protocol ApiDelegate {
@@ -19,7 +18,6 @@ public protocol ApiDelegate {
     func vitaParser(_ vitaPacket: Vita)
 }
 
-// ----------------------------------------------------------------------------
 // MARK: - Class implementation
 
 /// API Class implementation
@@ -32,7 +30,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
 
     public typealias CommandTuple = (command: String, diagnostic: Bool, replyHandler: ReplyHandler?)
 
-    // ----------------------------------------------------------------------------
     // MARK: - Static properties
 
     public static let kVersionSupported = Version("4.3.19")
@@ -49,7 +46,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     static        let kConnected        = "connected"
     static        let kDisconnected     = "disconnected"
 
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
     @LockedValue public var messageLogging           = false
@@ -157,13 +153,11 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     
     @LockedValue public var guiClients: [Handle: GuiClient] = [:]
     
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
     private(set) var tcp                : TcpManager!  // commands
     private(set) var udp                : UdpManager!  // streams
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
     @LockedValue private var _clientId               : String? = nil
@@ -198,7 +192,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
     private let _isTnfSubscribed        = true // TODO:
     private let _log                    = LogProxy.sharedInstance.libMessage
     
-    // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
     private static let sharedStorage = SingletonStorage(Api())
@@ -220,7 +213,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         udp = UdpManager(udpReceiveQ: _udpReceiveQ, udpRegisterQ: _udpRegisterQ, delegate: self)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public methods
     
     /// Connect to a Radio
@@ -460,7 +452,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Internal methods
     
     /// Send a command to the Radio (hardware)
@@ -482,7 +473,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
     
     /// executed after an IP Address has been obtained
@@ -610,7 +600,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         if let radio { connectionCompletion(radio: radio) }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - TcpManagerDelegate methods
     
     /// Process a received message
@@ -656,7 +645,6 @@ public final class Api : NSObject, TcpManagerDelegate, UdpManagerDelegate {
         updateState(to: .tcpDisconnected(reason: reason))
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - UdpManagerDelegate methods
     
     /// Respond to a UDP bind event

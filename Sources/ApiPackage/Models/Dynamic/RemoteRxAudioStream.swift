@@ -83,7 +83,6 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
     case ip
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private struct Storage {
@@ -148,7 +147,6 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize RemoteRxAudioStream
@@ -255,7 +253,6 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
 ///
 public struct RemoteRxAudioFrame: Sendable {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public var samples: [UInt8]                     // array of samples
@@ -263,7 +260,6 @@ public struct RemoteRxAudioFrame: Sendable {
 //  public var duration: Float                     // frame duration (ms)
 //  public var channels: Int                       // number of channels (1 or 2)
   
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a RemoteRxAudioFrame

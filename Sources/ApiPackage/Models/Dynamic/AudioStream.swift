@@ -282,7 +282,6 @@ public final class AudioStream : NSObject, DynamicModelWithStream {
     delegate?.streamHandler( DaxRxAudioFrame(payload: vita.payloadData, numberOfSamples: vita.payloadSize / (4 * 2), daxChannel: daxChannel ))
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Set an Audio Stream property on the Radio

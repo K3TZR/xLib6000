@@ -22,7 +22,6 @@ public typealias WaterfallStreamId = StreamId
 
 public final class Waterfall : NSObject, DynamicModelWithStream {
 
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     public let id : WaterfallStreamId
@@ -63,7 +62,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
 
     private var packetFrame = -1
 
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
     var _autoBlackEnabled: Bool {
@@ -141,7 +139,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         var firstBin: UInt16        // 2 bytes
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
 
     private struct Storage {
@@ -177,7 +174,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     private let _numberOfFrames = 10
     private let _radio: Radio
 
-    // ----------------------------------------------------------------------------
     // MARK: - Initialization
 
     /// Initialize a Waterfall
@@ -199,7 +195,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         isStreaming = false
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Class methods
 
     /// Parse a Waterfall status message
@@ -253,7 +248,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         }
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Instance methods
 
     /// Parse Waterfall key/value pairs
@@ -294,7 +288,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         }
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Stream methods
 
     /// Process the Waterfall Vita struct
@@ -371,7 +364,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         return frame
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
 
     /// Send a command to Set a Waterfall property
@@ -390,7 +382,6 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
 ///
 ///   populated by the Waterfall vitaHandler
 public struct WaterfallFrame: Sendable {
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
 
     public var firstBinFreq: CGFloat = 0.0  // Frequency of first Bin (Hz)
@@ -404,7 +395,6 @@ public struct WaterfallFrame: Sendable {
     public var startingBin = 0              //
     public var bins = [UInt16]()            // Array of bin values
 
-    // ----------------------------------------------------------------------------
     // MARK: - Initialization
 
     /// Initialize a WaterfallFrame

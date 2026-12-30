@@ -16,13 +16,11 @@ import Foundation
 ///
 public final class Wan : NSObject, StaticModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   @objc dynamic public var radioAuthenticated : Bool { _radioAuthenticated }
   @objc dynamic public var serverConnected    : Bool { _serverConnected }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _radioAuthenticated: Bool {
@@ -39,7 +37,6 @@ public final class Wan : NSObject, StaticModel {
     case radioAuthenticated = "radio_authenticated"
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _log          = LogProxy.sharedInstance.libMessage
@@ -92,7 +89,6 @@ public final class Wan : NSObject, StaticModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

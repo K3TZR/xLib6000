@@ -8,18 +8,15 @@
 
 import Foundation
 
-// ----------------------------------------------------------------------------
 // MARK: - LogProxy implementation
 //
 //      provides a singleton Log instance which optionally, given a delegate,
 //      forwards log messages to the Client for processing by the Client's
 //      choice (if any) of logging software
 //
-// ----------------------------------------------------------------------------
 
 public final class LogProxy {
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     private let delegateLock = NSLock()
@@ -29,7 +26,6 @@ public final class LogProxy {
         set { delegateLock.withLock { weakDelegate = newValue } }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Singleton
     
     private static let sharedStorage = SingletonStorage(LogProxy())
@@ -43,7 +39,6 @@ public final class LogProxy {
         // "private" prevents others from calling init()
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public methods
     
     public func libMessage(_ msg: String, _ level: MessageLevel, _ function: StaticString, _ file: StaticString, _ line: Int ) {

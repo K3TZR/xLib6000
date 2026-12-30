@@ -20,14 +20,12 @@ public typealias ProfileName                 = String
 ///
 public final class Profile                  : NSObject, StaticModel {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Static properties
   
   public static let kGlobal                 = "global"
   public static let kMic                    = "mic"
   public static let kTx                     = "tx"
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id                             : ProfileId
@@ -51,7 +49,6 @@ public final class Profile                  : NSObject, StaticModel {
     case selection  = "current"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _list: [ProfileName] {
@@ -59,7 +56,6 @@ public final class Profile                  : NSObject, StaticModel {
       set { storage.update(self, \.list, \.list, newValue) }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _log                          = LogProxy.sharedInstance.libMessage
@@ -181,7 +177,6 @@ public final class Profile                  : NSObject, StaticModel {
     _radio.sendCommand("profile "  + "\(id)" + " save \"" + name + "\"", replyTo: callback)
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Set a Profile property on the Radio
@@ -194,7 +189,6 @@ public final class Profile                  : NSObject, StaticModel {
     _radio.sendCommand("profile "  + id + " load \"\(value)\"")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

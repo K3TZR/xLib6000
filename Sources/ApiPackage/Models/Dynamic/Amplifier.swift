@@ -20,7 +20,6 @@ public typealias AmplifierId = Handle
 
 public final class Amplifier  : NSObject, DynamicModel {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id               : AmplifierId
@@ -89,7 +88,6 @@ public final class Amplifier  : NSObject, DynamicModel {
     case unknown              = "UNKNOWN"
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private struct Storage {
@@ -247,7 +245,6 @@ public final class Amplifier  : NSObject, DynamicModel {
     // TODO: add code
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
 

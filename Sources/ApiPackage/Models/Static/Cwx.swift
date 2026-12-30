@@ -16,7 +16,6 @@ import Foundation
 ///
 public final class Cwx : NSObject, StaticModel {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   // Keep the existing non-Sendable callback API. Copy handlers under the lock and invoke outside it.
@@ -320,7 +319,6 @@ public final class Cwx : NSObject, StaticModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Set a Cwx property on the Radio
@@ -342,7 +340,6 @@ public final class Cwx : NSObject, StaticModel {
     _radio.sendCommand("cwx " + token + " \(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

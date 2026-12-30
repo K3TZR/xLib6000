@@ -374,7 +374,6 @@ public extension CGFloat {
     }
 }
 
-// ----------------------------------------------------------------------------
 
 /// Struct to hold a Semantic Version number
 ///     with provision for a Build Number
@@ -439,7 +438,6 @@ public struct Version: Sendable {
     }
 }
 
-// ----------------------------------------------------------------------------
 
 /// Create a String representing a Hex Dump of a UInt8 array
 ///
@@ -481,7 +479,6 @@ public func isForThisClient(_ properties: KeyValuesArray, connectionHandle: Hand
 }
 
 
-// ----------------------------------------------------------------------------
 // PropertyWrappers
 
 @propertyWrapper
@@ -550,7 +547,6 @@ class Atomic {
     }
 }
 
-// ----------------------------------------------------------------------------
 
 /// Compare the properties of two instances of the same class
 /// - Parameters:

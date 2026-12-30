@@ -20,14 +20,12 @@ public typealias TnfId = ObjectId
 
 public final class Tnf : NSObject, DynamicModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Static properties
   
   static let kWidthMin      : Hz = 5
   static let kWidthDefault  : Hz = 100
   static let kWidthMax      : Hz = 6_000
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
 
   public let id : TnfId
@@ -66,7 +64,6 @@ public final class Tnf : NSObject, DynamicModel {
     case veryDeep       = 3
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
   var _frequency: Hz {
@@ -81,13 +78,11 @@ public final class Tnf : NSObject, DynamicModel {
     case width
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private let _log          = LogProxy.sharedInstance.libMessage
   private let _radio        : Radio
     
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Initialize a Tnf
@@ -103,7 +98,6 @@ public final class Tnf : NSObject, DynamicModel {
     super.init()
   }
     
-  // ----------------------------------------------------------------------------
   // MARK: - Class methods
 
   /// Parse a Tnf status message
@@ -143,7 +137,6 @@ public final class Tnf : NSObject, DynamicModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Instance methods
 
   /// Parse Tnf key/value pairs
@@ -275,7 +268,6 @@ public final class Tnf : NSObject, DynamicModel {
 //    return tnfFreq
 //  }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Send a command to Set a Tnf property
@@ -288,7 +280,6 @@ public final class Tnf : NSObject, DynamicModel {
     _radio.sendCommand("tnf set " + "\(id) " + token.rawValue + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

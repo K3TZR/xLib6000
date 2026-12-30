@@ -19,7 +19,6 @@ import Foundation
 ///
 public final class Xvtr : NSObject, DynamicModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id : XvtrId
@@ -84,7 +83,6 @@ public final class Xvtr : NSObject, DynamicModel {
 
   @objc dynamic public var twoMeterInt: Int { storage[\.twoMeterInt] }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
   enum Token : String {
@@ -101,13 +99,11 @@ public final class Xvtr : NSObject, DynamicModel {
     case twoMeterInt        = "two_meter_int"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private let _log         = LogProxy.sharedInstance.libMessage
   private let _radio       : Radio
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize an Xvtr
@@ -122,7 +118,6 @@ public final class Xvtr : NSObject, DynamicModel {
     super.init()
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Class methods
 
   /// Parse an Xvtr status message
@@ -164,7 +159,6 @@ public final class Xvtr : NSObject, DynamicModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Instance methods
   
   /// Parse Xvtr key/value pairs
@@ -218,7 +212,6 @@ public final class Xvtr : NSObject, DynamicModel {
 //    NC.post(.xvtrWillBeRemoved, object: self as Any?)
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
   
   /// Set an Xvtr property on the Radio
@@ -231,7 +224,6 @@ public final class Xvtr : NSObject, DynamicModel {
     _radio.sendCommand("xvtr set " + "\(id) " + token.rawValue + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

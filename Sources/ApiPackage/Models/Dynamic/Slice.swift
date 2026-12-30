@@ -21,13 +21,11 @@ public typealias Hz       = Int
 public final class Slice  : NSObject, DynamicModel {
   
   
-  // ----------------------------------------------------------------------------
   // MARK: - Static properties
   
   static let kMinOffset                     = -99_999      // frequency offset range
   static let kMaxOffset                     = 99_999
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public                let id              : SliceId
@@ -403,7 +401,6 @@ public final class Slice  : NSObject, DynamicModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _active : Bool {
@@ -818,7 +815,6 @@ public final class Slice  : NSObject, DynamicModel {
     case xitOffset                  = "xit_freq"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private struct Storage {
@@ -1007,7 +1003,6 @@ public final class Slice  : NSObject, DynamicModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a Slice
@@ -1030,7 +1025,6 @@ public final class Slice  : NSObject, DynamicModel {
     setupDefaultFilters(_mode)
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Instance methods
   
   /// Set the default Filter widths
@@ -1322,7 +1316,6 @@ public final class Slice  : NSObject, DynamicModel {
     _radio.sendCommand("slice " + value + " \(id)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
   
   private func sliceCmd(_ token: Token, _ value: Any) {

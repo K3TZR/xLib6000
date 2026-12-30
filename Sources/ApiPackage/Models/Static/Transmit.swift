@@ -34,7 +34,6 @@ import Foundation
 ///
 public final class Transmit : NSObject, StaticModel {
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public properties
     
     @objc dynamic public var tuneMode: String { storage[\.tuneMode] }
@@ -345,7 +344,6 @@ public final class Transmit : NSObject, StaticModel {
         }
     }
 
-    // ----------------------------------------------------------------------------
     // MARK: - Internal properties
     
     var _hwAlcEnabled: Bool {
@@ -413,7 +411,6 @@ public final class Transmit : NSObject, StaticModel {
         case voxLevel                 = "vox_level"
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private properties
     
     private let _log                          = LogProxy.sharedInstance.libMessage
@@ -527,7 +524,6 @@ public final class Transmit : NSObject, StaticModel {
         return newValue < 0 ? 0 : newValue
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Public methods
     
     // FUTURE:
@@ -566,7 +562,6 @@ public final class Transmit : NSObject, StaticModel {
     //    model._rfPower      = _values._rfPower
     //  }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Private methods
     
     /// Set the Tune property on the Radio
@@ -626,7 +621,6 @@ public final class Transmit : NSObject, StaticModel {
         Api.sharedInstance.send("mic " + token + " \(value)")
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Synchronized storage
 
     private struct Storage {

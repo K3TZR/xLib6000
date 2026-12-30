@@ -9,7 +9,6 @@ import Foundation
 
 public struct GuiClient: Sendable {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
     
   public var clientId: String?
@@ -21,7 +20,6 @@ public struct GuiClient: Sendable {
   public var program: String
   public var station: String
   
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a GuiClient

@@ -19,7 +19,6 @@ public typealias UsbCableId = String
 ///
 public final class UsbCable : NSObject, DynamicModel {
     
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id                             : UsbCableId
@@ -154,7 +153,6 @@ public final class UsbCable : NSObject, DynamicModel {
     case ldpa
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
   enum Token : String {
@@ -179,7 +177,6 @@ public final class UsbCable : NSObject, DynamicModel {
     //        case usbLogLine = "log_line"
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _log                          = LogProxy.sharedInstance.libMessage
@@ -332,7 +329,6 @@ public final class UsbCable : NSObject, DynamicModel {
 //    NC.post(.usbCableWillBeRemoved, object: self as Any?)
   }
   
-  // ----------------------------------------------------------------------------
   // Private methods
 
   /// Send a command to Set a USB Cable property
@@ -345,7 +341,6 @@ public final class UsbCable : NSObject, DynamicModel {
     _radio.sendCommand("usb_cable set " + "\(id) " + token.rawValue + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

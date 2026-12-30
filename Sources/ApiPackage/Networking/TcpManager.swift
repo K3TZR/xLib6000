@@ -59,7 +59,6 @@ final class TcpManager: @unchecked Sendable {
   private var interfaceAddress = "0.0.0.0"
   var interfaceIpAddress: String { _tcpSendQ.sync { interfaceAddress } }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
   var isConnected: Bool {
@@ -89,7 +88,6 @@ final class TcpManager: @unchecked Sendable {
     activeSession?.stop()
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private weak var _delegate    : TcpManagerDelegate?
@@ -99,7 +97,6 @@ final class TcpManager: @unchecked Sendable {
   private let _timeout: Double
   private var _seqNum: UInt = 0
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
 
   /// Initialize a TcpManager
@@ -117,7 +114,6 @@ final class TcpManager: @unchecked Sendable {
     _timeout = timeout
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal methods
 
   /// Attempt to connect to the Radio (hardware)

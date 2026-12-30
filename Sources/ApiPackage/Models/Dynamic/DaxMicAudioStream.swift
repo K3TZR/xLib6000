@@ -146,7 +146,6 @@ public final class DaxMicAudioStream    : NSObject, DynamicModelWithStream {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a DaxMicAudioStream

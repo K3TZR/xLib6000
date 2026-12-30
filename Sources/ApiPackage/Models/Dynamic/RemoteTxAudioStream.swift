@@ -78,7 +78,6 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
     case ip
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
 
   private struct Storage {
@@ -143,7 +142,6 @@ public final class RemoteTxAudioStream  : NSObject, DynamicModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize RemoteTxAudioStream

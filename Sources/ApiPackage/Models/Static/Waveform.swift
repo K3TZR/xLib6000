@@ -16,19 +16,16 @@ import Foundation
 ///
 public final class Waveform : NSObject, StaticModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   @objc dynamic public var waveformList: String { storage[\.waveformList] }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
   enum Token: String {
     case waveformList = "installed_list"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _log           = LogProxy.sharedInstance.libMessage
@@ -74,7 +71,6 @@ public final class Waveform : NSObject, StaticModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

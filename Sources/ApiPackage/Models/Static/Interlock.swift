@@ -73,7 +73,6 @@ extension Interlock : Encodable {
 ///
 public final class Interlock : NSObject, StaticModel {
     
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   @objc dynamic public var tuneTxSuppress: Bool { storage[\.tuneTxSuppress] }
@@ -183,7 +182,6 @@ public final class Interlock : NSObject, StaticModel {
   @objc dynamic public var txAllowed      : Bool    { _txAllowed }
   @objc dynamic public var txClientHandle : Handle    { _txClientHandle }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   var _accTxEnabled: Bool {
@@ -318,7 +316,6 @@ public final class Interlock : NSObject, StaticModel {
     case xvtrRxOnly         = "XVTR_RX_OLY"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _radio        : Radio
@@ -397,7 +394,6 @@ public final class Interlock : NSObject, StaticModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public methods
   
   /// Export model properties as a JSON String
@@ -453,7 +449,6 @@ public final class Interlock : NSObject, StaticModel {
     self._tx3Enabled = values._tx3Enabled
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
 
   /// Send a command to Set a Interlock property
@@ -466,7 +461,6 @@ public final class Interlock : NSObject, StaticModel {
     _radio.sendCommand("interlock " + token.rawValue + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

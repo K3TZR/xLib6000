@@ -16,12 +16,10 @@ import Foundation
 ///
 public final class Gps : NSObject, StaticModel {
 
-  // ----------------------------------------------------------------------------
   // MARK: - Static properties
   
   static let kGpsCmd                        = "radio gps "
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   @objc dynamic public var altitude       : String  { storage[\.altitude] }
@@ -36,7 +34,6 @@ public final class Gps : NSObject, StaticModel {
   @objc dynamic public var tracked        : Bool    { storage[\.tracked] }
   @objc dynamic public var visible        : Bool    { storage[\.visible] }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
 
   enum Token: String {
@@ -53,13 +50,11 @@ public final class Gps : NSObject, StaticModel {
     case visible
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private let _log        = LogProxy.sharedInstance.libMessage
   private let _radio      : Radio
 
-  // ----------------------------------------------------------------------------
   // MARK: - Class methods
   
   /// Gps Install
@@ -129,7 +124,6 @@ public final class Gps : NSObject, StaticModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {

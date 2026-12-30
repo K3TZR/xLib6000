@@ -154,7 +154,6 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize an Mic Audio Stream

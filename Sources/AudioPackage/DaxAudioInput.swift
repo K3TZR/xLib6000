@@ -19,7 +19,6 @@ import BufferPackage
     lhs === rhs
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
 //  public var active = false

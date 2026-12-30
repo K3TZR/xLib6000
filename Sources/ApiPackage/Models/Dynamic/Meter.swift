@@ -21,13 +21,11 @@ public typealias MeterName = String
 ///
 public final class Meter : NSObject, DynamicModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Static properties
   
   static let kDbDbmDbfsSwrDenom   : Float = 128.0  // denominator for Db, Dbm, Dbfs, Swr
   static let kDegDenom            : Float = 64.0   // denominator for Degc, Degf
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id : MeterId
@@ -121,7 +119,6 @@ public final class Meter : NSObject, DynamicModel {
     case voltageHwAlc           = "hwalc"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Internal properties
   
   enum Token : String {
@@ -135,7 +132,6 @@ public final class Meter : NSObject, DynamicModel {
     case units      = "unit"
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Private properties
   
   private struct Storage {
@@ -302,7 +298,6 @@ public final class Meter : NSObject, DynamicModel {
     }
   }
 
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize a Meter

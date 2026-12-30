@@ -163,7 +163,6 @@ public final class TxAudioStream : NSObject, DynamicModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Initialization
   
   /// Initialize an TX Audio Stream
@@ -225,7 +224,6 @@ public final class TxAudioStream : NSObject, DynamicModel {
     NC.post(.txAudioStreamWillBeRemoved, object: self as Any?)
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Stream methods
   
   private var _vita: Vita?
@@ -294,7 +292,6 @@ public final class TxAudioStream : NSObject, DynamicModel {
     return true
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private methods
   
   /// Send a command to Set a TxAudioStream property

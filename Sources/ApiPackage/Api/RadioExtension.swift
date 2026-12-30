@@ -10,7 +10,6 @@ import CoreGraphics
 
 extension Radio {
     
-    // ----------------------------------------------------------------------------
     // MARK: - Amplifier methods
     
     /// Create an Amplifier record
@@ -27,7 +26,6 @@ extension Radio {
         // TODO: add code
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - AudioStream methods
     
     /// Create an Audio Stream
@@ -55,7 +53,6 @@ extension Radio {
         return streams[0]
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - BandSetting methods
     
     /// Create an Audio Stream
@@ -68,7 +65,6 @@ extension Radio {
         // FIXME: need information
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - NetCwStream methods
     
     public func requestNetCwStream() -> Void {
@@ -102,7 +98,6 @@ extension Radio {
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - DaxIqStream methods
     
     /// Create a DaxIQStream
@@ -130,7 +125,6 @@ extension Radio {
         return selectedStreams[0]
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - DaxMicAudioStream methods
     
     /// Create a DaxMicAudioStream
@@ -142,7 +136,6 @@ extension Radio {
         sendCommand("stream create type=dax_mic", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - DaxRxAudioStream methods
     
     /// Create a DaxRxAudioStream
@@ -169,7 +162,6 @@ extension Radio {
         return streams[0]
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - DaxTxAudioStream methods
     
     /// Create a DaxTxAudioStream
@@ -181,7 +173,6 @@ extension Radio {
         sendCommand("stream create type=dax_tx", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Equalizer methods
     
     /// Return a list of Equalizer values
@@ -195,7 +186,6 @@ extension Radio {
         sendCommand("eq " + eqType + " info", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Binding to gui clients methods
     
     /// Binds non-gui client (user of the API) to gui client
@@ -211,7 +201,6 @@ extension Radio {
         _boundClientId = clientId
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - IQ Stream methods
     
     /// Create an IQ Stream
@@ -249,7 +238,6 @@ extension Radio {
         return selectedStreams[0]
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Meter methods
     
     /// Find Meters by a Slice Id
@@ -299,7 +287,6 @@ extension Radio {
         sendCommand("meter list", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Memory methods
     
     /// Create a Memory
@@ -311,7 +298,6 @@ extension Radio {
         sendCommand("memory create", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - MicAudioStream methods
     
     /// Create a Mic Audio Stream
@@ -324,7 +310,6 @@ extension Radio {
         sendCommand("stream create daxmic", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Opus methods
     
     /// Turn Opus Rx On/Off
@@ -338,7 +323,6 @@ extension Radio {
         Api.sharedInstance.send("remote_audio rx_on \(state.as1or0)", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Panadapter methods
     
     /// Create a Panafall
@@ -381,7 +365,6 @@ extension Radio {
         return nil
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Radio methods
     
     /// Request all subscriptions
@@ -538,7 +521,6 @@ extension Radio {
         sendCommand("radio static_net_params" + " " + RadioStaticNet.ip.rawValue + "=\(staticIp) " + RadioStaticNet.gateway.rawValue + "=\(staticGateway) " + RadioStaticNet.netmask.rawValue + "=\(staticNetmask)")
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Slice methods
     
     /// Create a new Slice on a new Panadapter
@@ -725,7 +707,6 @@ extension Radio {
         return nil
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: -  GuiClient methods
     
     /// Find a GuiClient handle by Client Id
@@ -753,7 +734,6 @@ extension Radio {
         return nil
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: -  RemoteRxAudioStream methods
     
     /// Request a RemoteRxAudioStream
@@ -775,7 +755,6 @@ extension Radio {
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: -  RemoteTxAudioStream methods
     
     /// Request a RemoteTxAudioStream
@@ -794,7 +773,6 @@ extension Radio {
         }
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Tnf methods
     
     /// Request a Tnf
@@ -821,7 +799,6 @@ extension Radio {
         return filteredTnfs[0]
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - TxAudioStream methods
     
     /// Request a Tx Audio Stream
@@ -831,7 +808,6 @@ extension Radio {
         sendCommand("stream create daxtx", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - WanServer methods
     
     /// Setup SmartLink ports
@@ -844,7 +820,6 @@ extension Radio {
         sendCommand("wan set " + "public_tls_port" + "=\(tcpPort)" + " public_udp_port" + "=\(udpPort)", replyTo: callback)
     }
     
-    // ----------------------------------------------------------------------------
     // MARK: - Xvtr methods
     
     /// Create an Xvtr

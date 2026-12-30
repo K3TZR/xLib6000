@@ -23,7 +23,6 @@ public typealias EqualizerId = String
 
 public final class Equalizer : NSObject, DynamicModel {
   
-  // ----------------------------------------------------------------------------
   // MARK: - Public properties
   
   public let id             : EqualizerId
@@ -212,7 +211,6 @@ public final class Equalizer : NSObject, DynamicModel {
     }
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Private  methods
 
   /// Set an Equalizer property on the Radio
@@ -236,7 +234,6 @@ public final class Equalizer : NSObject, DynamicModel {
     _radio.sendCommand("eq " + id + " " + token + "=\(value)")
   }
   
-  // ----------------------------------------------------------------------------
   // MARK: - Synchronized storage
 
   private struct Storage {
