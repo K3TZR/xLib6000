@@ -27,9 +27,12 @@ final class ReceiveSequence: Sendable {
             if state.expected == nil { state.lost = 0 }
             let expected = state.expected ?? received
             state.packets += 1
-            guard received >= expected else { return .delayed(expected: expected) }
+            // Compare on the four-bit sequence ring. At exactly half a cycle,
+            // favor resynchronizing because neither direction is closer.
+            let distance = (received - expected) & 0x0F
+            guard distance <= 8 else { return .delayed(expected: expected) }
             state.expected = (received + 1) % 16
-            guard received > expected else { return .accepted }
+            guard distance != 0 else { return .accepted }
 
             // Preserve the existing count of gap events, regardless of gap width.
             state.lost += 1

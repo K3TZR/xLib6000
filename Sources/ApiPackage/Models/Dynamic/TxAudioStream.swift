@@ -240,7 +240,7 @@ public final class TxAudioStream: NSObject, DynamicModel {
     defer { transmitLock.unlock() }
     let gainScalar = _txGainScalar
     // skip this if we are not the DAX TX Client
-    guard _transmit else { return false }
+    guard _transmit, samples >= 0, samples <= left.count, samples <= right.count else { return false }
 
     // get a TxAudio Vita
     if _vita == nil { _vita = Vita(type: .txAudio, streamId: id) }
@@ -260,7 +260,7 @@ public final class TxAudioStream: NSObject, DynamicModel {
       // interleave the payload & scale with tx gain
       for i in 0..<samplesToSend {
         floatArray[2 * i] = left[i + samplesSent] * gainScalar
-        floatArray[(2 * i) + 1] = left[i + samplesSent] * gainScalar
+        floatArray[(2 * i) + 1] = right[i + samplesSent] * gainScalar
       }
 
       floatArray.withUnsafeMutableBytes { bytePtr in

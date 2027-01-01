@@ -178,13 +178,21 @@ public final class Tnf: NSObject, DynamicModel {
   ///   - callback:           ReplyHandler (optional)
   ///
   public func remove(callback: ReplyHandler? = nil) {
-    _radio.sendCommand("tnf remove " + " \(id)", replyTo: callback)
+    // Claim removal before notifying observers, which can call remove again.
+    guard _radio.tnfs[id] === self else { return }
+    let claimed = storage.modify { state in
+        guard !state.removalStarted else { return false }
+        state.removalStarted = true
+        return true
+    }
+    guard claimed else { return }
 
     // notify all observers
     NC.post(.tnfWillBeRemoved, object: self as Any?)
 
     // remove it immediately (Tnf does not send status on removal)
-    _radio.tnfs.remove(self, forKey: id)
+    guard _radio.tnfs.remove(self, forKey: id) else { return }
+    _radio.sendCommand("tnf remove \(id)", replyTo: callback)
 
     _log("Tnf, removed: id = \(id)", .debug, #function, #file, #line)
     NC.post(.tnfHasBeenRemoved, object: id as Any?)
@@ -289,6 +297,7 @@ public final class Tnf: NSObject, DynamicModel {
       var permanent = false
       var width: Hz = kWidthDefault
       var initialized = false
+      var removalStarted = false
   }
 
   private let storage = ModelStorage(Storage())

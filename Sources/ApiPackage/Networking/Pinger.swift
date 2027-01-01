@@ -22,17 +22,45 @@ final class Pinger: NSObject {
 
     // MARK: - Private properties
 
-    private struct State {
-        var responses = 0
-        var lastReply = Date()
-        var stopped = false
+    struct State {
+        enum Action: Equatable {
+            case ping
+            case timeout(TimeInterval)
+            case none
+        }
+
+        private var responses = 0
+        private var lastReply: Date
+        private var stopped = false
+
+        init(now: Date = Date()) {
+            lastReply = now
+        }
+
+        mutating func stop() {
+            stopped = true
+        }
+
+        mutating func recordReply(at now: Date) -> Bool {
+            guard !stopped else { return false }
+            lastReply = now
+            responses += 1
+            return responses == 2
+        }
+
+        mutating func tick(at now: Date) -> Action {
+            guard !stopped else { return .none }
+            let elapsed = now.timeIntervalSince(lastReply)
+            guard elapsed > Pinger.kTimeoutInterval else { return .ping }
+            stopped = true
+            return .timeout(elapsed)
+        }
     }
 
     private let state = Mutex(State())
     private let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: Api.kName + ".pingQ"))
     private let _tcpManager: TcpManager
     private let _log                          = LogProxy.sharedInstance.libMessage
-    private let kResponseCount                = 2
 
     // MARK: - Initialization
 
@@ -55,7 +83,7 @@ final class Pinger: NSObject {
     ///
     func stop() {
         // stop Pinging
-        state.withLock { $0.stopped = true }
+        state.withLock { $0.stop() }
         timer.cancel()
         _log("Pinger: stopped", .debug, #function, #file, #line)
     }
@@ -63,12 +91,7 @@ final class Pinger: NSObject {
     /// Process the Response to a Ping
     ///
     func pingReply(_ command: String, seqNum: UInt, responseValue: String, reply: String) {
-        let ready = state.withLock { state in
-            guard !state.stopped else { return false }
-            state.lastReply = Date()
-            state.responses += 1
-            return state.responses == kResponseCount
-        }
+        let ready = state.withLock { $0.recordReply(at: Date()) }
         if ready { NC.post(.tcpPingResponse, object: nil) }
     }
 
@@ -85,17 +108,15 @@ final class Pinger: NSObject {
         timer.schedule(deadline: .now(), repeating: .seconds(Pinger.kPingInterval))
         timer.setEventHandler { [weak self] in
             guard let self else { return }
-            let elapsed = state.withLock { state -> TimeInterval? in
-                guard !state.stopped else { return nil }
-                return Date().timeIntervalSince(state.lastReply)
-            }
-            guard let elapsed else { return }
-            if elapsed > Pinger.kTimeoutInterval {
+            switch state.withLock({ $0.tick(at: Date()) }) {
+            case .none:
+                return
+            case .timeout(let elapsed):
                 NC.post(.tcpPingTimeout, object: nil)
                 let interval = String(format: "%02.1f", elapsed)
                 _log("Pinger: timeout, interval = \(interval)", .debug, #function, #file, #line)
                 stop()
-            } else {
+            case .ping:
                 Api.sharedInstance.send("ping", replyTo: pingReply)
             }
         }

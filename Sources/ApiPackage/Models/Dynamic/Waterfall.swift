@@ -73,7 +73,7 @@ public final class Waterfall: NSObject, DynamicModelWithStream {
     }
     @objc dynamic public var panadapterId: PanadapterStreamId { _panadapterId }
 
-    private var packetFrame = -1
+    private var coverage = DisplayFrameCoverage()
 
     // MARK: - Internal properties
 
@@ -329,63 +329,39 @@ public final class Waterfall: NSObject, DynamicModelWithStream {
     private func assembleFrame(_ vita: Vita) -> WaterfallFrame? {
         receiveLock.lock()
         defer { receiveLock.unlock() }
-        // Bins are just beyond the payload
         let byteOffsetToBins = MemoryLayout<PayloadHeader>.size
+        let available = min(vita.payloadSize, vita.payloadData.count)
+        guard available >= byteOffsetToBins else { return nil }
 
         vita.payloadData.withUnsafeBytes { ptr in
-
-            // map the payload to the New Payload struct
-            let hdr = ptr.bindMemory(to: PayloadHeader.self)
-
-            // byte swap and convert each payload component
-            _frames[index].firstBinFreq = CGFloat(CFSwapInt64BigToHost(hdr[0].firstBinFreq)) / 1.048576E6
-            _frames[index].binBandwidth = CGFloat(CFSwapInt64BigToHost(hdr[0].binBandwidth)) / 1.048576E6
-            _frames[index].lineDuration = Int( CFSwapInt32BigToHost(hdr[0].lineDuration) )
-            _frames[index].binsInThisFrame = Int( CFSwapInt16BigToHost(hdr[0].numberOfBins) )
-            _frames[index].height = Int( CFSwapInt16BigToHost(hdr[0].height) )
-            _frames[index].receivedFrame = Int( CFSwapInt32BigToHost(hdr[0].receivedFrame) )
-            _frames[index].autoBlackLevel = CFSwapInt32BigToHost(hdr[0].autoBlackLevel)
-            _frames[index].totalBins = Int( CFSwapInt16BigToHost(hdr[0].totalBins) )
-            _frames[index].startingBin = Int( CFSwapInt16BigToHost(hdr[0].firstBin) )
+            let hdr = ptr.loadUnaligned(as: PayloadHeader.self)
+            _frames[index].firstBinFreq = CGFloat(CFSwapInt64BigToHost(hdr.firstBinFreq)) / 1.048576E6
+            _frames[index].binBandwidth = CGFloat(CFSwapInt64BigToHost(hdr.binBandwidth)) / 1.048576E6
+            _frames[index].lineDuration = Int( CFSwapInt32BigToHost(hdr.lineDuration) )
+            _frames[index].binsInThisFrame = Int( CFSwapInt16BigToHost(hdr.numberOfBins) )
+            _frames[index].height = Int( CFSwapInt16BigToHost(hdr.height) )
+            _frames[index].receivedFrame = Int( CFSwapInt32BigToHost(hdr.receivedFrame) )
+            _frames[index].autoBlackLevel = CFSwapInt32BigToHost(hdr.autoBlackLevel)
+            _frames[index].totalBins = Int( CFSwapInt16BigToHost(hdr.totalBins) )
+            _frames[index].startingBin = Int( CFSwapInt16BigToHost(hdr.firstBin) )
         }
 
-        // validate the packet (could be incomplete at startup)
-        if _frames[index].totalBins == 0 { return nil }
-        if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return nil }
+        let start = _frames[index].startingBin
+        let count = _frames[index].binsInThisFrame
+        let total = _frames[index].totalBins
+        guard coverage.accept(frame: UInt32(_frames[index].receivedFrame), start: start, count: count,
+                              total: total, capacity: _frames[index].bins.count,
+                              availableBytes: available - byteOffsetToBins) else { return nil }
 
-        // initial frame?
-        if packetFrame == -1 { packetFrame = _frames[index].receivedFrame }
-
-        switch (packetFrame, _frames[index].receivedFrame) {
-
-        case (let expected, let received) where received < expected:
-            // from a previous group, ignore it
-            _log(
-                "Waterfall delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning,
-                #function, #file, #line)
-            return nil
-
-        case (let expected, let received) where received > expected:
-            // from a later group, jump forward
-            _log(
-                "Waterfall missing frame(s) skipped: expected = \(expected), received = \(received)", .warning,
-                #function, #file, #line)
-            packetFrame = received
-            fallthrough
-
-        default:
-            // received == expected
-            vita.payloadData.withUnsafeBytes { ptr in
-                // Swap the byte ordering of the data & place it in the bins
-                for i in 0..<_frames[index].binsInThisFrame {
-                    _frames[index].bins[i + _frames[index].startingBin] = CFSwapInt16BigToHost(
-                        ptr.load(fromByteOffset: byteOffsetToBins + (2 * i), as: UInt16.self))
-                }
+        vita.payloadData.withUnsafeBytes { bytes in
+            for offset in 0..<count {
+                let value = bytes.loadUnaligned(fromByteOffset: byteOffsetToBins + 2 * offset, as: UInt16.self)
+                _frames[index].bins[start + offset] = UInt16(bigEndian: value)
             }
-            _frames[index].binsInThisFrame += _frames[index].startingBin
         }
-        guard _frames[index].binsInThisFrame == _frames[index].totalBins else { return nil }
-        packetFrame += 1
+        guard coverage.finishIfComplete() else { return nil }
+        _frames[index].binsInThisFrame = total
+        _frames[index].startingBin = 0
         let frame = _frames[index]
         index = (index + 1) % _numberOfFrames
         return frame

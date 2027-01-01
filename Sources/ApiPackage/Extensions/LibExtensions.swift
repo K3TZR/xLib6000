@@ -129,7 +129,11 @@ public extension String {
     }
     var iValue: Int { Int(self) ?? 0 }
     var list: [String] { self.components(separatedBy: ",") }
-    var mhzToHz: Hz { Hz( (Double(self) ?? 0) * 1_000_000 ) }
+    var mhzToHz: Hz {
+        guard let mhz = Double(self) else { return 0 }
+        // Decimal MHz can land just below a whole hertz in binary floating point.
+        return Hz(exactly: (mhz * 1_000_000).rounded()) ?? 0
+    }
     var objectId: ObjectId? { UInt16(self, radix: 10) }
     var sequenceNumber: SequenceNumber { UInt(self, radix: 10) ?? 0 }
     var streamId: StreamId? {
@@ -432,7 +436,7 @@ public struct Version: Sendable {
 
     public var isV3: Bool { major >= 3 }
     public var isV2NewApi: Bool { major == 2 && minor >= 5 }
-    public var isGreaterThanV22: Bool { major >= 2 && minor >= 2 }
+    public var isGreaterThanV22: Bool { major > 2 || (major == 2 && minor >= 2) }
     public var isV2: Bool { major == 2 && minor < 5 }
     public var isV1: Bool { major == 1 }
 

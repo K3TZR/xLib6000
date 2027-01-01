@@ -91,11 +91,7 @@ public final class Discovery: NSObject, Sendable {
             let timer = DispatchSource.makeTimerSource(queue: Discovery.udpQ)
             timer.schedule(deadline: .now(), repeating: checkInterval, leeway: .milliseconds(250))
             timer.setEventHandler { [weak self] in
-                guard let self, !self.paused.withLock({ $0 }) else { return }
-                let removed = self.removePackets {
-                    !$0.isWan && abs($0.lastSeen.timeIntervalSinceNow) > notSeenInterval
-                }
-                if !removed.isEmpty { self.updateDiscoveredRadios() }
+                self?.expireRadios(at: Date(), after: notSeenInterval)
             }
             timer.activate()
             current = Resources(socket: socket, timer: timer)
@@ -121,12 +117,14 @@ public final class Discovery: NSObject, Sendable {
     }
 
     public func defaultFound(_ defaultString: String?) -> DiscoveryPacket? {
-        let components = defaultString!.split(separator: ".")
-        if components.count == 2 {
-            let isWan = (components[0] == "wan")
-            return discoveryPackets.first(where: { $0.serialNumber == components[1] && $0.isWan == isWan})
-        }
-        return nil
+        guard let defaultString else { return nil }
+        return discoveryPackets.first { !$0.serialNumber.isEmpty && $0.connectionString == defaultString }
+    }
+
+    func expireRadios(at now: Date, after interval: TimeInterval) {
+        guard !paused.withLock({ $0 }) else { return }
+        let removed = removePackets { !$0.isWan && now.timeIntervalSince($0.lastSeen) > interval }
+        if !removed.isEmpty { updateDiscoveredRadios() }
     }
     /// force a Notification containing a list of current radios
     ///

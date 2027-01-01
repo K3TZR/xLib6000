@@ -206,13 +206,8 @@ public final class Meter: NSObject, DynamicModel {
             //          meter.streamHandler( value)
             let newValue = Int16(bitPattern: value)
 
-            // check for unknown Units
-            guard let token = Units(rawValue: meter.units) else {
-              //      // log it and ignore it
-              //      _log("Meter \(desc) \(description) \(group) \(name) \(source): unknown units - \(units))",
-              //    .warning, #function, #file, #line)
-              return
-            }
+            // An unknown unit affects only this reading, not the rest of the datagram.
+            guard let token = Units(rawValue: meter.units) else { continue }
             var adjNewValue: Float = 0.0
             switch token {
 

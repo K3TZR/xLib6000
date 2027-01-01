@@ -23,7 +23,7 @@ struct TcpConnectionTests {
         }
     }
 
-    private func startListener(on queue: DispatchQueue, accept: @escaping @Sendable (NWConnection) -> Void)
+    func startListener(on queue: DispatchQueue, accept: @escaping @Sendable (NWConnection) -> Void)
         async throws -> (NWListener, NWEndpoint.Port) {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -106,7 +106,7 @@ struct TcpConnectionTests {
 }
 
 extension TcpConnectionTests {
-    private final class Delegate: TcpManagerDelegate, Sendable {
+    final class Delegate: TcpManagerDelegate, Sendable {
         let events = AsyncStream<String>.makeStream()
 
         func didConnect(host: String, port: UInt16) {

@@ -234,10 +234,13 @@ public final class DaxTxAudioStream: NSObject, DynamicModel {
     var samplesToSend = 0
 
     // skip this if we are not the DAX TX Client
-    guard _isTransmitChannel else { return false }
+    guard _isTransmitChannel, samples >= 0, samples <= left.count,
+          sendReducedBW || samples <= right.count else { return false }
 
     // get a TxAudio Vita
-    if _vita == nil { _vita = Vita(type: .txAudio, streamId: id, reducedBW: sendReducedBW) }
+    if _vita?.classCode != (sendReducedBW ? .daxReducedBw : .daxAudio) {
+        _vita = Vita(type: .txAudio, streamId: id, reducedBW: sendReducedBW)
+    }
 
     let kMaxSamplesToSend = 128     // maximum packet samples (per channel)
     let kNumberOfChannels = 2       // 2 channels
@@ -295,7 +298,7 @@ public final class DaxTxAudioStream: NSObject, DynamicModel {
         // interleave the payload & scale with tx gain
         for i in 0..<samplesToSend {
           floatArray[2 * i] = left[i + samplesSent] * gainScalar
-          floatArray[(2 * i) + 1] = left[i + samplesSent] * gainScalar
+          floatArray[(2 * i) + 1] = right[i + samplesSent] * gainScalar
         }
         floatArray.withUnsafeMutableBytes { bytePtr in
           let uint32Ptr = bytePtr.bindMemory(to: UInt32.self)

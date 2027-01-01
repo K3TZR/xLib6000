@@ -956,6 +956,8 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
     }
 
     private let _api: Api
+    private let sendTCP: (String, Bool, (UInt) -> Void) -> Void
+    private let sendUDP: (Data) -> Void
     private var _atuPresent: Bool {
         get { storage[\.atuPresent] }
         set { storage.update(self, \.atuPresent, \.atuPresent, newValue) }
@@ -975,7 +977,18 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
     /// - Parameters:
     ///   - api:        an Api instance
     ///
-    public init(_ packet: DiscoveryPacket, api: Api) {
+    public convenience init(_ packet: DiscoveryPacket, api: Api) {
+        self.init(packet, api: api) { command, diagnostic, register in
+            api.tcp.send(command, diagnostic: diagnostic, register: register)
+        }
+        api.delegate = self
+    }
+
+    // An isolated transport can exercise command and reply handling without taking over the API delegate.
+    init(_ packet: DiscoveryPacket, api: Api, sendUDP: ((Data) -> Void)? = nil,
+         sendTCP: @escaping (String, Bool, (UInt) -> Void) -> Void) {
+        self.sendUDP = sendUDP ?? { api.udp.sendData($0) }
+        self.sendTCP = sendTCP
 
         self.packet = packet
         _api = api
@@ -998,7 +1011,6 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
         // initialize Equalizers (use the newer "sc" type)
         equalizers[.rxsc] = Equalizer(radio: self, id: Equalizer.EqType.rxsc.rawValue)
         equalizers[.txsc] = Equalizer(radio: self, id: Equalizer.EqType.txsc.rawValue)
-        _api.delegate = self
     }
 
     // MARK: - Public methods
@@ -1011,7 +1023,7 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
     ///
     public func sendCommand(_ command: String, diagnostic flag: Bool = false, replyTo callback: ReplyHandler? = nil) {
 
-        _api.tcp.send(command, diagnostic: flag) { sequence in
+        sendTCP(command, flag) { sequence in
             addReplyHandler(sequence, replyTuple: (replyTo: callback, command: command))
         }
     }
@@ -1024,7 +1036,7 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
         if let dataToSend = data {
 
             // send it (no validity checks are performed)
-            _api.udp.sendData(dataToSend)
+            sendUDP(dataToSend)
         }
     }
     // swiftlint:disable function_body_length - Preserve removal and notification ordering.
@@ -1070,6 +1082,12 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
 
         remoteTxAudioStreams.forEach( { NC.post(.remoteTxAudioStreamWillBeRemoved, object: $0.value as Any?) })
         remoteTxAudioStreams.removeAll()
+
+        amplifiers.forEach { NC.post(.amplifierWillBeRemoved, object: $0.value) }
+        amplifiers.removeAll()
+
+        bandSettings.forEach { NC.post(.bandSettingWillBeRemoved, object: $0.value) }
+        bandSettings.removeAll()
 
         tnfs.forEach( { NC.post(.tnfWillBeRemoved, object: $0.value as Any?) })
         tnfs.removeAll()
@@ -1275,12 +1293,12 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
         let components = replySuffix.components(separatedBy: "|")
 
         // ignore incorrectly formatted replies
-        if components.count < 2 {
+        guard components.count >= 2, let sequence = UInt(components[0]), !components[1].isEmpty else {
             _log("Radio, incomplete reply: r\(replySuffix)", .warning, #function, #file, #line)
             return
         }
         // is there an Object expecting to be notified?
-        if let replyTuple = replyHandlers.removeValue(forKey: components[0].uValue) {
+        if let replyTuple = replyHandlers.removeValue(forKey: sequence) {
 
             // YES, an Object is waiting for this reply, send the Command to the Handler on that Object
 
@@ -1290,15 +1308,15 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
 
                 // YES, call the Handler
                 handler(
-                    command, components[0].sequenceNumber, components[1],
-                    (components.count == 3) ? components[2] : "")
+                    command, sequence, components[1],
+                    (components.count >= 3) ? components[2] : "")
 
             } else {
 
                 // send it to the default reply handler
                 defaultReplyHandler(
-                    replyTuple.command, sequenceNumber: components[0].sequenceNumber, responseValue: components[1],
-                    reply: (components.count == 3) ? components[2] : "")
+                    replyTuple.command, sequenceNumber: sequence, responseValue: components[1],
+                    reply: (components.count >= 3) ? components[2] : "")
             }
 
         } else {
@@ -1332,12 +1350,13 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
             return
         }
         // find the space & get the msgType
-        let spaceIndex = components[1].firstIndex(of: " ")!
+        guard let spaceIndex = components[1].firstIndex(of: " ") else { return }
         let msgType = String(components[1][..<spaceIndex])
 
         // everything past the msgType is in the remainder
         let remainderIndex = components[1].index(after: spaceIndex)
         let remainder = String(components[1][remainderIndex...])
+        guard !remainder.trimmingCharacters(in: .whitespaces).isEmpty else { return }
 
         // Check for unknown Message Types
         guard let token = StatusToken(rawValue: msgType)  else {
@@ -1478,7 +1497,7 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
         let properties = remainder.keyValuesArray()
 
         // is the 1st KeyValue a StreamId?
-        if let id = properties[0].key.streamId {
+        if let id = properties.first?.key.streamId {
 
             // YES, is it a removal?
             if radio.version.isNewApi && remainder.contains(Api.kRemoved) {
@@ -1507,6 +1526,7 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
 
             } else {
                 // NOT a removal
+                guard properties.count > 1 else { return }
 
                 // What version of the Api?
                 if radio.version.isNewApi {
@@ -1888,7 +1908,8 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
         let suffix = String(msg.dropFirst())
 
         // switch on the first character
-        switch msg[msg.startIndex] {
+        guard let prefix = msg.first else { return }
+        switch prefix {
 
         case "H", "h":  _api.connectionHandle = suffix.handle
         case "M", "m":  parseMessage(suffix)
@@ -2067,7 +2088,7 @@ public final class Radio: NSObject, StaticModel, ApiDelegate {
             if let object = micAudioStreams[vitaPacket.streamId] { procesStream( object, "MicAudio (reduced BW)") }
 
         case .daxIq24, .daxIq48, .daxIq96, .daxIq192:
-            if let object = daxIqStreams[vitaPacket.streamId] { procesStream(object, "DaxIq") }
+            if let object = iqStreams[vitaPacket.streamId] { procesStream(object, "Iq") }
 
         case .opus:
             if let object = opusAudioStreams[vitaPacket.streamId] { procesStream( object, "Opus") }

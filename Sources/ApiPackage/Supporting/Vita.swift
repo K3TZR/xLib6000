@@ -165,6 +165,8 @@ public class Vita {
     // capture PacketCount & PacketSize
     vita.sequence = Int((vitaHeader.pointee.timeStampDesc & kPacketSequenceMask))
     vita.packetSize = Int(CFSwapInt16BigToHost(vitaHeader.pointee.packetSize)) * 4
+    // The wire length counts words, including a possible partial final word.
+    guard vita.packetSize == ((data.count + 3) / 4) * 4 else { return nil }
 
     // create an UnsafePointer<UInt32> to the optional words of the packet
     let vitaOptionals = (data as NSData).bytes.advanced(by: kOffsetOptionals).bindMemory(to: UInt32.self, capacity: 6)
@@ -215,6 +217,7 @@ public class Vita {
     // calculate the payload size (bytes)
     // NOTE: The data payload size is NOT necessarily a multiple of 4 bytes (it can be any number of bytes)
     vita.payloadSize = data.count - vita.headerSize - (vita.trailerPresent ? kTrailerSize : 0)
+    guard vita.payloadSize >= 0 else { return nil }
 
     // initialize the payload array & copy the payload data into it
     vita.payloadData = [UInt8](repeating: 0x00, count: vita.payloadSize)
@@ -282,7 +285,8 @@ public class Vita {
     // is there a Trailer?
     if vita.trailerPresent {
       // YES, append the trailer bytes
-      data.append( Data(bytes: &vita.trailer, count: MemoryLayout<UInt32>.size) )
+      var trailer = vita.trailer.bigEndian
+      data.append(Data(bytes: &trailer, count: MemoryLayout<UInt32>.size))
     }
     // return the Data type
     return data

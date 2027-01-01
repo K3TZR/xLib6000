@@ -13,6 +13,17 @@ struct ReceiveTests {
         return (RingBuffer(format.streamDescription.pointee), buffer)
     }
 
+    @Test func opusConverterAvailability() throws {
+        let (ring, buffer) = try setup()
+        var created = false
+        _ = OpusProcessor.Decoder(buffer.format.streamDescription.pointee, ring) { input, output in
+            let converter = AVAudioConverter(from: input, to: output)
+            created = converter != nil
+            return converter
+        }
+        #expect(created, "AVAudioConverter could not create the 24 kHz stereo Opus-to-PCM decoder.")
+    }
+
     @Test(arguments: [0, 3, 2048])
     func packetDurationAndUnderrun(size: Int) throws {
         let packet: [UInt8] = size == 3 ? [0xf0, 0xff, 0xfe] : Array(repeating: 1, count: size)
@@ -42,6 +53,30 @@ struct ReceiveTests {
             ring.deque(buffer.mutableAudioBufferList, buffer.frameLength)
             #expect(channels[0][240] == 1 && channels[1][240] == 1)
         }
+    }
+
+    @Test func unavailableOpusPreservesPCMAndRetriesOnReset() throws {
+        let (ring, buffer) = try setup()
+        let format = buffer.format.streamDescription.pointee
+        var attempts = 0
+        let opus = OpusProcessor.Decoder(format, ring) { _, _ in
+            attempts += 1
+            return nil
+        }
+        let pcm = PcmProcessor.Decoder(format, ring)
+        let channels = try #require(buffer.floatChannelData)
+        for _ in 0..<2 {
+            opus.process([0xf0, 0xff, 0xfe])
+            pcm.process([0x7f, 0xff], reducedBandwidth: true)
+            ring.deque(buffer.mutableAudioBufferList, buffer.frameLength)
+            for channel in 0..<2 {
+                #expect((0..<240).allSatisfy { channels[channel][$0] == 0 })
+                #expect(channels[channel][240] == 1)
+            }
+        }
+        #expect(attempts == 1)
+        opus.reset()
+        #expect(attempts == 2)
     }
 
     @Test func stereoAndMalformedPCM() throws {

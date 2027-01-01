@@ -215,7 +215,7 @@ public final class Panadapter: NSObject, DynamicModelWithStream {
     @objc dynamic public var wnbUpdating: Bool { _wnbUpdating }
     @objc dynamic public var xvtrLabel: String { _xvtrLabel }
 
-    private var packetFrame = -1
+    private var coverage = DisplayFrameCoverage()
 
     @objc dynamic public  let daxIqChoices      = Api.kDaxIqChannels
 
@@ -738,78 +738,36 @@ private var _previous: [Previous] = [
     private func assembleFrame(_ vita: Vita) -> PanadapterFrame? {
         receiveLock.lock()
         defer { receiveLock.unlock() }
-        var _byteOffsetToBins = 0
-
-        if isStreaming == false {
-            isStreaming = true
-            // log the start of the stream
-            _log("Panadapter Stream started: \(id.hex)", .info, #function, #file, #line)
-        }
-
-        // Bins are just beyond the payload
-        _byteOffsetToBins = MemoryLayout<PayloadHeader>.size
+        let byteOffsetToBins = MemoryLayout<PayloadHeader>.size
+        let available = min(vita.payloadSize, vita.payloadData.count)
+        guard available >= byteOffsetToBins else { return nil }
 
         vita.payloadData.withUnsafeBytes { ptr in
-            // map the payload to the Payload struct
-            let hdr = ptr.bindMemory(to: PayloadHeader.self)
-
-            _frames[index].startingBin = Int(CFSwapInt16BigToHost(hdr[0].startingBin))
-            _frames[index].binsInThisFrame = Int(CFSwapInt16BigToHost(hdr[0].numberOfBins))
-            _frames[index].binSize = Int(CFSwapInt16BigToHost(hdr[0].binSize))
-            _frames[index].totalBins = Int(CFSwapInt16BigToHost(hdr[0].totalBins))
-            _frames[index].receivedFrame = Int(CFSwapInt32BigToHost(hdr[0].frameIndex))
-
-//          print(_frames[index].startingBin, _frames[index].binsInThisFrame, _frames[index].totalBins,
-//    _frames[index].receivedFrame)
-
-//          for i in 0...18 {
-//            _previous[i+1] = _previous[i]
-//          }
-//          _previous[0] = Previous(_frames[index].startingBin,
-//                                  _frames[index].binsInThisFrame ,
-//                                  _frames[index].binSize,
-//                                  _frames[index].totalBins,
-//                                  _frames[index].receivedFrame)
+            let hdr = ptr.loadUnaligned(as: PayloadHeader.self)
+            _frames[index].startingBin = Int(CFSwapInt16BigToHost(hdr.startingBin))
+            _frames[index].binsInThisFrame = Int(CFSwapInt16BigToHost(hdr.numberOfBins))
+            _frames[index].binSize = Int(CFSwapInt16BigToHost(hdr.binSize))
+            _frames[index].totalBins = Int(CFSwapInt16BigToHost(hdr.totalBins))
+            _frames[index].receivedFrame = Int(CFSwapInt32BigToHost(hdr.frameIndex))
         }
 
-      // print(_frames[index].receivedFrame, _frames[index].startingBin, _frames[index].binsInThisFrame,
-      //    _frames[index].totalBins)
+        let start = _frames[index].startingBin
+        let count = _frames[index].binsInThisFrame
+        let total = _frames[index].totalBins
+        guard coverage.accept(frame: UInt32(_frames[index].receivedFrame), start: start, count: count,
+                              total: total, capacity: _frames[index].bins.count,
+                              availableBytes: available - byteOffsetToBins) else { return nil }
 
-      // validate the packet (could be incomplete at startup)
-        if _frames[index].totalBins == 0 { return nil }
-        if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return nil }
-
-        // initial frame?
-        if packetFrame == -1 { packetFrame = _frames[index].receivedFrame }
-
-        switch (packetFrame, _frames[index].receivedFrame) {
-
-        case (let expected, let received) where received < expected:
-            // from a previous group, ignore it
-            _log(
-                "Panadapter, delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning,
-                #function, #file, #line)
-            return nil
-        case (let expected, let received) where received > expected:
-            // from a later group, jump forward
-            _log(
-                "Panadapter, missing frame(s) skipped: expected = \(expected), received = \(received)", .warning,
-                #function, #file, #line)
-            packetFrame = received
-            fallthrough
-        default:
-            // received == expected
-            vita.payloadData.withUnsafeBytes { ptr in
-                // Swap the byte ordering of the data & place it in the bins
-                for i in 0..<_frames[index].binsInThisFrame {
-                    _frames[index].bins[i + _frames[index].startingBin] = CFSwapInt16BigToHost(
-                        ptr.load(fromByteOffset: _byteOffsetToBins + (2 * i), as: UInt16.self))
-                }
+        if !isStreaming { isStreaming = true }
+        vita.payloadData.withUnsafeBytes { bytes in
+            for offset in 0..<count {
+                let value = bytes.loadUnaligned(fromByteOffset: byteOffsetToBins + 2 * offset, as: UInt16.self)
+                _frames[index].bins[start + offset] = UInt16(bigEndian: value)
             }
-            _frames[index].binsInThisFrame += _frames[index].startingBin
         }
-        guard _frames[index].binsInThisFrame == _frames[index].totalBins else { return nil }
-        packetFrame += 1
+        guard coverage.finishIfComplete() else { return nil }
+        _frames[index].binsInThisFrame = total
+        _frames[index].startingBin = 0
         let frame = _frames[index]
         index = (index + 1) % _numberOfFrames
         return frame
