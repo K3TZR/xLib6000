@@ -9,13 +9,12 @@
 import Foundation
 import Synchronization
 
-
 /// Delegate protocol for the UdpManager class
 ///
-protocol UdpManagerDelegate                 : AnyObject {
-  
+protocol UdpManagerDelegate: AnyObject {
+
   // if any of theses are not needed, implement a stub in the delegate that does nothing
-  
+
   /// Process a Udp bind
   ///
   /// - Parameters:
@@ -23,7 +22,7 @@ protocol UdpManagerDelegate                 : AnyObject {
   ///   - sendPort:                 Port for UDP send
   ///
   func didBind(receivePort: UInt16, sendPort: UInt16)
-  
+
   /// Process a Udp unbind
   ///
   /// - Parameters:
@@ -38,11 +37,10 @@ protocol UdpManagerDelegate                 : AnyObject {
   func udpStreamHandler(_ vita: Vita)
 }
 
-
-///  UDP Manager Class implementation
-///
-///      manages all Udp communication between the API and the Radio (hardware)
-///
+//  UDP Manager Class implementation
+//
+//      manages all Udp communication between the API and the Radio (hardware)
+//
 // Session access is mutex-protected. The weak delegate is assigned only at
 // initialization and receives packets serially, outside the session lock.
 final class UdpManager: @unchecked Sendable {
@@ -118,7 +116,9 @@ final class UdpManager: @unchecked Sendable {
                         case .success(let datagram):
                             self?.receive(datagram.data, sessionID: id)
                         case .failure(let error):
-                            self?.log("UdpManager, receive failed: \(error.localizedDescription)", .error, #function, #file, #line)
+                            self?.log(
+                                "UdpManager, receive failed: \(error.localizedDescription)", .error, #function,
+                                #file, #line)
                         }
                     }
                     current = Session(id: id, socket: socket, destination: destination)
@@ -190,7 +190,9 @@ final class UdpManager: @unchecked Sendable {
             case .ifDataWithStream, .extDataWithStream:
                 self.delegate?.udpStreamHandler(vita)
             case .ifData, .extData, .ifContext, .extContext:
-                self.log("UdpManager, unexpected VITA packet type: \(vita.packetType.rawValue)", .warning, #function, #file, #line)
+                self.log(
+                    "UdpManager, unexpected VITA packet type: \(vita.packetType.rawValue)", .warning, #function,
+                    #file, #line)
             }
         }
     }

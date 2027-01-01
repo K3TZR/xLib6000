@@ -19,26 +19,26 @@ import Accelerate
 ///      objects periodically receive IQ data in a UDP stream. They are collected
 ///      in the daxIqStreams collection on the Radio object.
 ///
-public final class DaxIqStream : NSObject, DynamicModelWithStream {
+public final class DaxIqStream: NSObject, DynamicModelWithStream {
 
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
-  
-  public let id           : DaxIqStreamId
 
-  public var isStreaming  : Bool {
+  public let id: DaxIqStreamId
+
+  public var isStreaming: Bool {
     get { storage[\.isStreaming] }
     set { storage.modify { $0.isStreaming = newValue } }
   }
-  public var delegate : StreamHandler? {
+  public var delegate: StreamHandler? {
     get { storage.withWriter { _delegate } }
     set { storage.withWriter { _delegate = newValue } }
   }
-  @objc dynamic public var ip : String {
+  @objc dynamic public var ip: String {
     get { _ip  }
     set { storage.update(self, \.ip, \.ip, newValue) }
   }
-  @objc dynamic public  var rate        : Int {
+  @objc dynamic public  var rate: Int {
     get { _rate }
     set {
       guard [24000, 48000, 96000, 192000].contains(newValue) else { return }
@@ -47,10 +47,10 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
       }
     }
   }
-  @objc dynamic public var channel      : Int     { _channel }
-  @objc dynamic public var clientHandle : Handle  { _clientHandle }
-  @objc dynamic public var pan          : PanadapterStreamId { _pan }
-  @objc dynamic public var isActive     : Bool    { _isActive  }
+  @objc dynamic public var channel: Int { _channel }
+  @objc dynamic public var clientHandle: Handle { _clientHandle }
+  @objc dynamic public var pan: PanadapterStreamId { _pan }
+  @objc dynamic public var isActive: Bool { _isActive  }
   public private(set) var rxLostPacketCount: Int {
     get { receiveSequence.lost }
     set { receiveSequence.lost = newValue }
@@ -58,32 +58,32 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _channel : Int {
+
+  var _channel: Int {
     get { storage[\.channel] }
     set { storage.update(self, \.channel, \.channel, newValue) }
   }
-  var _clientHandle : Handle {
+  var _clientHandle: Handle {
     get { storage[\.clientHandle] }
     set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
   }
-  var _ip : String {
+  var _ip: String {
     get { storage[\.ip] }
     set { storage.update(self, \.ip, \.ip, newValue) }
   }
-  var _pan : PanadapterStreamId {
+  var _pan: PanadapterStreamId {
     get { storage[\.pan] }
     set { storage.update(self, \.pan, \.pan, newValue) }
   }
-  var _rate : Int {
+  var _rate: Int {
     get { storage[\.rate] }
     set { storage.update(self, \.rate, \.rate, newValue) }
   }
-  var _isActive : Bool {
+  var _isActive: Bool {
     get { storage[\.isActive] }
     set { storage.update(self, \.isActive, \.isActive, newValue) }
   }
-  
+
   enum Token: String {
     case channel              = "daxiq_channel"
     case clientHandle         = "client_handle"
@@ -93,7 +93,7 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
     case rate                 = "daxiq_rate"
     case type
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
 
@@ -113,18 +113,18 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   private var _delegate: StreamHandler?
   private let receiveSequence = ReceiveSequence()
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "channel", "clientHandle", "ip", "pan", "rate": return false
     case "isActive": return false
     default: return super.automaticallyNotifiesObservers(forKey: key)
     }
   }
-  
+
   private let _log                = LogProxy.sharedInstance.libMessage
-  public  let _radio              : Radio
+  public  let _radio: Radio
   private var _txSampleCount      = 0
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
 
@@ -138,8 +138,9 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-    // Format:  <streamId, > <"type", "dax_iq"> <"daxiq_channel", channel> <"pan", panStreamId> <"daxiq_rate", rate> <"client_handle", handle>
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+    // Format:  <streamId, > <"type", "dax_iq"> <"daxiq_channel", channel> <"pan", panStreamId> <"daxiq_rate", rate>
+    //    <"client_handle", handle>
 
     // get the Id
     if let id =  properties[0].key.streamId {
@@ -148,13 +149,15 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
         // YES, is it for this client?
         guard isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) else { return }
 
-        let model = radio.daxIqStreams[id] ?? radio.daxIqStreams.insertIfAbsent(DaxIqStream(radio: radio, id: id), forKey: id)
+                let model =
+                    radio.daxIqStreams[id]
+                    ?? radio.daxIqStreams.insertIfAbsent(DaxIqStream(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // NO, does it exist?
         if radio.daxIqStreams.removeValue(forKey: id) != nil {
-          
+
           LogProxy.sharedInstance.libMessage("DaxIqStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.daxIqStreamHasBeenRemoved, object: id as Any?)
         }
@@ -163,7 +166,7 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   }
 
   // MARK: - Initialization
-  
+
   /// Initialize a DaxIqStream
   ///
   /// - Parameters:
@@ -188,7 +191,7 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
-      
+
       guard let token = Token(rawValue: property.key) else {
         // unknown Key, log it and ignore the Key
         _log("DaxIqStream, unknown token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
@@ -196,13 +199,13 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
       }
       // known keys, in alphabetical order
       switch token {
-        
+
       case .clientHandle: _clientHandle = property.value.handle ?? 0
       case .channel:      _channel = property.value.iValue
       case .ip:           _ip = property.value
       case .isActive:     _isActive = property.value.bValue
       case .pan:          _pan = property.value.streamId ?? 0
-      case .rate:         _rate = property.value.iValue               
+      case .rate:         _rate = property.value.iValue
       case .type:         break  // included to inhibit unknown token warnings
       }
     }
@@ -251,18 +254,23 @@ public final class DaxIqStream : NSObject, DynamicModelWithStream {
     let received = vita.sequence
     switch receiveSequence.record(received) {
     case .delayed(let expected):
-      _log("DaxIqStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
+            _log(
+                "DaxIqStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning,
+                #function, #file, #line)
       return
     case .gap(let expected, let percent):
       let lossPercent = String(format: "%04.2f", percent)
-      _log("DaxIqStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
+            _log(
+                "DaxIqStream, missing frame(s) skipped: expected \(expected), received \(received), loss ="
+                    + " \(lossPercent) %",
+                .warning, #function, #file, #line)
     case .accepted:
       break
     }
 
     // Pass the data frame to the Opus delegate
-    delegate?.streamHandler( IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: channel ))
+        delegate?.streamHandler(
+            IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: channel))
   }
 
 }
-

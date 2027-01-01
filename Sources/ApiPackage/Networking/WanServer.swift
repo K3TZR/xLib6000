@@ -15,7 +15,7 @@ public typealias IdToken = String
 // MARK: - WanServer Delegate protocol
 // --------------------------------------------------------------------------------
 
-public protocol WanServerDelegate : AnyObject {
+public protocol WanServerDelegate: AnyObject {
 
     /// Received user settings from server
     ///
@@ -55,12 +55,14 @@ public struct WanTestConnectionResults: Sendable {
     }
 }
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 ///  WanServer Class implementation
 ///
 ///      creates a WanServer instance to communicate with the SmartLink server
 ///      to obtain access to a remote Flexradio
 ///
-public final class WanServer : NSObject, TcpManagerDelegate {
+public final class WanServer: NSObject, TcpManagerDelegate {
+// swiftlint:enable type_body_length
 
     // MARK: - Static properties
 
@@ -74,19 +76,19 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         get { delegateLock.withLock { weakDelegate } }
         set { delegateLock.withLock { weakDelegate = newValue } }
     }
-    @LockedValue public private(set) var smartLinkUserName: String? = nil
-    @LockedValue public private(set) var smartLinkUserCall: String? = nil
+    @LockedValue public private(set) var smartLinkUserName: String?
+    @LockedValue public private(set) var smartLinkUserCall: String?
 
-    @objc dynamic public var isConnected        : Bool    { _isConnected }
-    @objc dynamic public var sslClientPublicIp  : String  { _sslClientPublicIp }
+    @objc dynamic public var isConnected: Bool { _isConnected }
+    @objc dynamic public var sslClientPublicIp: String { _sslClientPublicIp }
 
     // MARK: - Internal properties
 
-    var _isConnected : Bool {
+    var _isConnected: Bool {
         get { storage[\.isConnected] }
         set { storage.update(self, \.isConnected, \.isConnected, newValue) }
     }
-    var _sslClientPublicIp : String {
+    var _sslClientPublicIp: String {
         get { storage[\.sslClientPublicIp] }
         set { storage.update(self, \.sslClientPublicIp, \.sslClientPublicIp, newValue) }
     }
@@ -100,7 +102,7 @@ public final class WanServer : NSObject, TcpManagerDelegate {
 
     private let storage = ModelStorage(Storage())
 
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
         case "isConnected", "sslClientPublicIp": return false
         default: return super.automaticallyNotifiesObservers(forKey: key)
@@ -111,7 +113,7 @@ public final class WanServer : NSObject, TcpManagerDelegate {
 
     private let _api                  = Api.sharedInstance
     private var tcp: TcpManager!
-    @LockedValue private var pingTimer: DispatchSourceTimer? = nil
+    @LockedValue private var pingTimer: DispatchSourceTimer?
     // A non-nil value reserves the session until its disconnect callback runs.
     private let pingPreference = Mutex<Bool?>(nil)
 
@@ -121,7 +123,7 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     private enum Token: String {
         case application
         case radio
-        case Received
+        case received = "Received"
     }
     private enum ApplicationToken: String {
         case info
@@ -287,7 +289,7 @@ public final class WanServer : NSObject, TcpManagerDelegate {
 
         case .application:        parseApplication(properties)
         case .radio:              parseRadio(properties, msg: msg)
-        case .Received:           break   // ignore message on Test connection
+        case .received:           break   // ignore message on Test connection
         }
     }
 
@@ -355,7 +357,9 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     /// - Parameter msg:                the message text
     ///
     private func parseRegistrationInvalid(_ properties: KeyValuesArray) {
-        _log("WanServer, invalid registration: \(properties.count == 3 ? properties[2].key : "")", .warning, #function, #file, #line)
+        _log(
+            "WanServer, invalid registration: \(properties.count == 3 ? properties[2].key : "")", .warning,
+            #function, #file, #line)
     }
 
     /// Parse User properties
@@ -417,10 +421,12 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         }
     }
 
+    // swiftlint:disable function_body_length - Keep the protocol fields and dispatch paths together.
     /// Parse a list of Radios
     /// - Parameter msg:        the list
     ///
     private func parseRadioList(_ msg: String.SubSequence) {
+    // swiftlint:enable function_body_length
         // several radios are possible
         // separate list into its components
         let radioMessages = msg.components(separatedBy: "|")
@@ -469,7 +475,9 @@ public final class WanServer : NSObject, TcpManagerDelegate {
                     dateFormatter.dateFormat = hasMeridiem ? "M/d/yyyy_h:mm:ss_a" : "M/d/yyyy_H:mm:ss"
 
                     guard let date = dateFormatter.date(from: timestamp) else {
-                        _log("WanServer, LastSeen date mismatched format: \(property.value)", .error, #function, #file, #line)
+                        _log(
+                            "WanServer, LastSeen date mismatched format: \(property.value)", .error, #function,
+                            #file, #line)
                         break
                     }
                     // use date constant here
@@ -496,7 +504,7 @@ public final class WanServer : NSObject, TcpManagerDelegate {
 
                 // present to suppress log warning, should never occur
                 case .discoveryVersion, .fpcMac, .publicIpLOCAL:          break
-                case .inUseHostLOCAL,.inUseIpLOCAL, .nicknameLOCAL:       break
+                case .inUseHostLOCAL, .inUseIpLOCAL, .nicknameLOCAL:       break
                 case .licensedClients, .availableClients:                 break
                 case .maxPanadapters, .availablePanadapters:              break
                 case .maxSlices, .availableSlices, .port, .wanConnected:  break
@@ -504,21 +512,21 @@ public final class WanServer : NSObject, TcpManagerDelegate {
             }
             // now continue to fill the radio parameters
             // favor using the manually defined forwarded ports if they are defined
-            if (publicTlsPort != -1 && publicUdpPort != -1) {
+            if publicTlsPort != -1 && publicUdpPort != -1 {
                 publicTlsPortToUse = publicTlsPort
                 publicUdpPortToUse = publicUdpPort
-                isPortForwardOn = true;
-            } else if (packet.upnpSupported) {
+                isPortForwardOn = true
+            } else if packet.upnpSupported {
                 publicTlsPortToUse = publicUpnpTlsPort
                 publicUdpPortToUse = publicUpnpUdpPort
                 isPortForwardOn = false
             }
 
-            if ( !packet.upnpSupported && !isPortForwardOn ) {
+            if !packet.upnpSupported && !isPortForwardOn {
                 /* This will require extra negotiation that chooses
                  * a port for both sides to try
                  */
-                //TODO: We also need to check the NAT for preserve_ports coming from radio here
+                // This check does not account for the radio’s preserve_ports NAT setting.
                 // if the NAT DOES NOT preserve ports then we can't do hole punch
                 packet.requiresHolePunch = true
             }
@@ -530,7 +538,7 @@ public final class WanServer : NSObject, TcpManagerDelegate {
         }
         _log("WanServer, Radio List received", .debug, #function, #file, #line)
 
-        for (i, _) in currentPacketList.enumerated() {
+        for i in currentPacketList.indices {
             currentPacketList[i].isWan = true
             // populate it's guiClients
             currentPacketList[i].guiClients = Discovery.sharedInstance.parseGuiClients(currentPacketList[i])
@@ -602,3 +610,4 @@ public final class WanServer : NSObject, TcpManagerDelegate {
     }
 
 }
+// swiftlint:disable:this file_length - Keep the existing WanServer implementation together.

@@ -15,13 +15,13 @@ import Synchronization
 ///      if no reply is received after kTimeoutInterval
 ///      sends a .tcpPingTimeout Notification
 ///
-final class Pinger : NSObject {
-    
+final class Pinger: NSObject {
+
     private static let kPingInterval              = 1
     private static let kTimeoutInterval           = 30.0
-    
+
     // MARK: - Private properties
-    
+
     private struct State {
         var responses = 0
         var lastReply = Date()
@@ -33,9 +33,9 @@ final class Pinger : NSObject {
     private let _tcpManager: TcpManager
     private let _log                          = LogProxy.sharedInstance.libMessage
     private let kResponseCount                = 2
-    
+
     // MARK: - Initialization
-    
+
     /// Initialize a Pinger
     ///
     /// - Parameters:
@@ -44,13 +44,13 @@ final class Pinger : NSObject {
     init(tcpManager: TcpManager) {
         _tcpManager = tcpManager
         super.init()
-        
+
         // start pinging
         start()
     }
-    
+
     // MARK: - Internal methods
-    
+
     /// Stop the Pinger
     ///
     func stop() {
@@ -59,7 +59,7 @@ final class Pinger : NSObject {
         timer.cancel()
         _log("Pinger: stopped", .debug, #function, #file, #line)
     }
-    
+
     /// Process the Response to a Ping
     ///
     func pingReply(_ command: String, seqNum: UInt, responseValue: String, reply: String) {
@@ -71,17 +71,17 @@ final class Pinger : NSObject {
         }
         if ready { NC.post(.tcpPingResponse, object: nil) }
     }
-    
+
     // MARK: - Private methods
-    
+
     /// Start the Pinger
     ///
     private func start() {
         _log("Pinger: started", .debug, #function, #file, #line)
-        
+
         // tell the Radio to expect pings
         Api.sharedInstance.send("keepalive enable")
-        
+
         timer.schedule(deadline: .now(), repeating: .seconds(Pinger.kPingInterval))
         timer.setEventHandler { [weak self] in
             guard let self else { return }

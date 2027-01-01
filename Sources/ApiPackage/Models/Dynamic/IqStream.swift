@@ -17,18 +17,18 @@ import Accelerate
 ///       objects periodically receive IQ data in a UDP stream.
 ///
 
-public final class IqStream : NSObject, DynamicModelWithStream {  
+public final class IqStream: NSObject, DynamicModelWithStream {
 
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
-  
-  public let id           : DaxIqStreamId
-  
-  public var isStreaming  : Bool {
+
+  public let id: DaxIqStreamId
+
+  public var isStreaming: Bool {
     get { storage[\.isStreaming] }
     set { storage.modify { $0.isStreaming = newValue } }
   }
-  public var delegate : StreamHandler? {
+  public var delegate: StreamHandler? {
     get { storage.withWriter { _delegate } }
     set { storage.withWriter { _delegate = newValue } }
   }
@@ -41,15 +41,15 @@ public final class IqStream : NSObject, DynamicModelWithStream {
       }
     }
   }
-  
-  @objc dynamic public var available    : Int     { _available }
-  @objc dynamic public var capacity     : Int     { _capacity }
-  @objc dynamic public var clientHandle : Handle  { _clientHandle }
-  @objc dynamic public var daxIqChannel : Int     { _daxIqChannel }
-  @objc dynamic public var ip           : String  { _ip }
-  @objc dynamic public var port         : Int     { _port  }
-  @objc dynamic public var pan          : PanadapterStreamId { _pan }
-  @objc dynamic public var streaming    : Bool    { _streaming  }
+
+  @objc dynamic public var available: Int { _available }
+  @objc dynamic public var capacity: Int { _capacity }
+  @objc dynamic public var clientHandle: Handle { _clientHandle }
+  @objc dynamic public var daxIqChannel: Int { _daxIqChannel }
+  @objc dynamic public var ip: String { _ip }
+  @objc dynamic public var port: Int { _port  }
+  @objc dynamic public var pan: PanadapterStreamId { _pan }
+  @objc dynamic public var streaming: Bool { _streaming  }
   public private(set) var rxLostPacketCount: Int {
     get { receiveSequence.lost }
     set { receiveSequence.lost = newValue }
@@ -57,44 +57,44 @@ public final class IqStream : NSObject, DynamicModelWithStream {
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _available : Int {
+
+  var _available: Int {
     get { storage[\.available] }
     set { storage.update(self, \.available, \.available, newValue) }
   }
-  var _capacity : Int {
+  var _capacity: Int {
     get { storage[\.capacity] }
     set { storage.update(self, \.capacity, \.capacity, newValue) }
   }
-  var _clientHandle : Handle {
+  var _clientHandle: Handle {
     get { storage[\.clientHandle] }
     set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
   }
-  var _daxIqChannel : Int {
+  var _daxIqChannel: Int {
     get { storage[\.daxIqChannel] }
     set { storage.update(self, \.daxIqChannel, \.daxIqChannel, newValue) }
   }
-  var _ip : String {
+  var _ip: String {
     get { storage[\.ip] }
     set { storage.update(self, \.ip, \.ip, newValue) }
   }
-  var _pan : PanadapterStreamId {
+  var _pan: PanadapterStreamId {
     get { storage[\.pan] }
     set { storage.update(self, \.pan, \.pan, newValue) }
   }
-  var _port : Int {
+  var _port: Int {
     get { storage[\.port] }
     set { storage.update(self, \.port, \.port, newValue) }
   }
-  var _rate : Int {
+  var _rate: Int {
     get { storage[\.rate] }
     set { storage.update(self, \.rate, \.rate, newValue) }
   }
-  var _streaming : Bool {
+  var _streaming: Bool {
     get { storage[\.streaming] }
     set { storage.update(self, \.streaming, \.streaming, newValue) }
   }
-  
+
   enum Token: String {
     case available
     case capacity
@@ -132,16 +132,16 @@ public final class IqStream : NSObject, DynamicModelWithStream {
   private var _delegate: StreamHandler?
   private let receiveSequence = ReceiveSequence()
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "available", "capacity", "clientHandle", "daxIqChannel", "ip": return false
     case "pan", "port", "rate", "streaming": return false
     default: return super.automaticallyNotifiesObservers(forKey: key)
     }
   }
-  
+
   private let _log                = LogProxy.sharedInstance.libMessage
-  private let _radio              : Radio
+  private let _radio: Radio
   private var _txSampleCount      = 0
 
   // ------------------------------------------------------------------------------
@@ -157,19 +157,19 @@ public final class IqStream : NSObject, DynamicModelWithStream {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-    
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+
     // get the Id
     if let id =  properties[0].key.streamId {
       // is the object in use?
       if inUse {
         let model = radio.iqStreams[id] ?? radio.iqStreams.insertIfAbsent(IqStream(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // does it exist?
         if radio.iqStreams.removeValue(forKey: id) != nil {
-          
+
           LogProxy.sharedInstance.libMessage("IqStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.iqStreamHasBeenRemoved, object: id as Any?)
         }
@@ -178,7 +178,7 @@ public final class IqStream : NSObject, DynamicModelWithStream {
   }
 
   // MARK: - Initialization
-  
+
   /// Initialize an IQ Stream
   ///
   /// - Parameters:
@@ -211,7 +211,7 @@ public final class IqStream : NSObject, DynamicModelWithStream {
       }
       // known keys, in alphabetical order
       switch token {
-        
+
       case .available:    _available = property.value.iValue
       case .capacity:     _capacity = property.value.iValue
       case .clientHandle: _clientHandle = property.value.handle ?? 0
@@ -222,12 +222,12 @@ public final class IqStream : NSObject, DynamicModelWithStream {
       case .pan:          _pan = property.value.streamId ?? 0
       case .port:         _port = property.value.iValue
       case .rate:         _rate = property.value.iValue
-      case .streaming:    _streaming = property.value.bValue          
+      case .streaming:    _streaming = property.value.bValue
       }
     }
     // is the Stream initialized?
     if storage.markInitialized(\.initialized, when: { $0.ip != "" }) {
-      
+
       _pan = _radio.findPanadapterId(using: _daxIqChannel) ?? 0
 
       // notify all observers
@@ -243,7 +243,7 @@ public final class IqStream : NSObject, DynamicModelWithStream {
   public func remove(callback: ReplyHandler? = nil) {
 
     _radio.sendCommand("stream remove " + "\(id.hex)", replyTo: callback)
-    
+
     // notify all observers
     NC.post(.iqStreamWillBeRemoved, object: self as Any?)
   }
@@ -264,19 +264,25 @@ public final class IqStream : NSObject, DynamicModelWithStream {
     let received = vita.sequence
     switch receiveSequence.record(received) {
     case .delayed(let expected):
-      _log("IqStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
+            _log(
+                "IqStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning,
+                #function, #file, #line)
       return
     case .gap(let expected, let percent):
       let lossPercent = String(format: "%04.2f", percent)
-      _log("IqStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
+            _log(
+                "IqStream, missing frame(s) skipped: expected \(expected), received \(received), loss ="
+                    + " \(lossPercent) %",
+                .warning, #function, #file, #line)
     case .accepted:
       break
     }
 
     // Pass the data frame to the Opus delegate
-    delegate?.streamHandler( IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: daxIqChannel ))
+        delegate?.streamHandler(
+            IqStreamFrame(payload: vita.payloadData, numberOfBytes: vita.payloadSize, daxIqChannel: daxIqChannel))
   }
-  
+
   // MARK: - Private methods
 
   /// Set an IQ Stream property on the Radio
@@ -296,20 +302,20 @@ public final class IqStream : NSObject, DynamicModelWithStream {
 ///   populated by the IQ Stream vitaHandler
 ///
 public struct IqStreamFrame: Sendable {
-  
+
   // MARK: - Public properties
-  
+
   public var daxIqChannel                   = -1
   public private(set) var numberOfSamples   = 0
   public var realSamples                    = [Float]()
   public var imagSamples                    = [Float]()
-  
+
   // MARK: - Private properties
-  
-    private var _kOneOverZeroDBfs  : Float = 1.0 / pow(2.0, 15.0)
+
+    private var _kOneOverZeroDBfs: Float = 1.0 / pow(2.0, 15.0)
 
   // MARK: - Initialization
-  
+
   /// Initialize an IqStreamFrame
   ///
   /// - Parameters:
@@ -317,7 +323,7 @@ public struct IqStreamFrame: Sendable {
   ///   - numberOfBytes:  number of bytes in the payload
   ///
   public init(payload: [UInt8], numberOfBytes: Int, daxIqChannel: Int) {
-    
+
     // 4 byte each for left and right sample (4 * 2)
     numberOfSamples = numberOfBytes / (4 * 2)
     self.daxIqChannel = daxIqChannel
@@ -325,16 +331,15 @@ public struct IqStreamFrame: Sendable {
     // allocate the samples arrays
     realSamples = [Float](repeating: 0, count: numberOfSamples)
     imagSamples = [Float](repeating: 0, count: numberOfSamples)
-    
-    payload.withUnsafeBytes { (payloadPtr) in            
+
+    payload.withUnsafeBytes { (payloadPtr) in
       // get a pointer to the data in the payload
       let wordsPtr = payloadPtr.bindMemory(to: Float32.self)
-      
+
       // allocate temporary data arrays
       var dataLeft = [Float32](repeating: 0, count: numberOfSamples)
       var dataRight = [Float32](repeating: 0, count: numberOfSamples)
-      
-      // FIXME: is there a better way
+
       // de-interleave the data
       for i in 0..<numberOfSamples {
         dataLeft[i] = wordsPtr[2*i]
@@ -346,4 +351,3 @@ public struct IqStreamFrame: Sendable {
     }
   }
 }
-

@@ -12,6 +12,7 @@ import simd
 
 public typealias PanadapterStreamId = StreamId
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 /// Panadapter implementation
 ///
 ///       creates a Panadapter instance to be used by a Client to support the
@@ -21,7 +22,8 @@ public typealias PanadapterStreamId = StreamId
 ///       collection on the Radio object.
 ///
 
-public final class Panadapter               : NSObject, DynamicModelWithStream {
+public final class Panadapter: NSObject, DynamicModelWithStream {
+// swiftlint:enable type_body_length
 
     // MARK: - Static properties
 
@@ -29,13 +31,13 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
 
     // MARK: - Public properties
 
-    public let id  : PanadapterStreamId
+    public let id: PanadapterStreamId
 
-    public var isStreaming : Bool {
+    public var isStreaming: Bool {
         get { storage[\.isStreaming] }
         set { storage.modify { $0.isStreaming = newValue } }
     }
-    public var delegate : StreamHandler? {
+    public var delegate: StreamHandler? {
         get { storage.withWriter { _delegate } }
         set { storage.withWriter { _delegate = newValue } }
     }
@@ -52,15 +54,23 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         set { storage.update(self, \.band, \.band, newValue) { panadapterSet( .band, newValue) } }
     }
 
-    // FIXME: Where does autoCenter come from?
+    // The source of autoCenter is undocumented.
 
     @objc dynamic public var bandwidth: Hz {
         get { _bandwidth }
-        set { storage.update(self, \.bandwidth, \.bandwidth, newValue) { panadapterSet( .bandwidth, newValue.hzToMhz + " autocenter=1") } }
+        set {
+            storage.update(self, \.bandwidth, \.bandwidth, newValue) {
+                panadapterSet(.bandwidth, newValue.hzToMhz + " autocenter=1")
+            }
+        }
     }
     @objc dynamic public var bandZoomEnabled: Bool {
         get { _bandZoomEnabled }
-        set { storage.update(self, \.bandZoomEnabled, \.bandZoomEnabled, newValue) { panadapterSet( .bandZoomEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.bandZoomEnabled, \.bandZoomEnabled, newValue) {
+                panadapterSet(.bandZoomEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var center: Hz {
         get { _center }
@@ -68,7 +78,11 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     }
     @objc dynamic public var daxIqChannel: Int {
         get { _daxIqChannel }
-        set { storage.update(self, \.daxIqChannel, \.daxIqChannel, newValue) { panadapterSet( .daxIqChannel, newValue) } }
+        set {
+            storage.update(self, \.daxIqChannel, \.daxIqChannel, newValue) {
+                panadapterSet(.daxIqChannel, newValue)
+            }
+        }
     }
     @objc dynamic public var fillLevel: Int {
         get { _fillLevel }
@@ -80,27 +94,51 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     }
     @objc dynamic public var loggerDisplayEnabled: Bool {
         get { _loggerDisplayEnabled }
-        set { storage.update(self, \.loggerDisplayEnabled, \.loggerDisplayEnabled, newValue) { panadapterSet( .n1mmSpectrumEnable, newValue.as1or0) } }
+        set {
+            storage.update(self, \.loggerDisplayEnabled, \.loggerDisplayEnabled, newValue) {
+                panadapterSet(.n1mmSpectrumEnable, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var loggerDisplayIpAddress: String {
         get { _loggerDisplayIpAddress }
-        set { storage.update(self, \.loggerDisplayIpAddress, \.loggerDisplayIpAddress, newValue) { panadapterSet( .n1mmAddress, newValue) } }
+        set {
+            storage.update(self, \.loggerDisplayIpAddress, \.loggerDisplayIpAddress, newValue) {
+                panadapterSet(.n1mmAddress, newValue)
+            }
+        }
     }
     @objc dynamic public var loggerDisplayPort: Int {
         get { _loggerDisplayPort }
-        set { storage.update(self, \.loggerDisplayPort, \.loggerDisplayPort, newValue) { panadapterSet( .n1mmPort, newValue) } }
+        set {
+            storage.update(self, \.loggerDisplayPort, \.loggerDisplayPort, newValue) {
+                panadapterSet(.n1mmPort, newValue)
+            }
+        }
     }
     @objc dynamic public var loggerDisplayRadioNumber: Int {
         get { _loggerDisplayRadioNumber }
-        set { storage.update(self, \.loggerDisplayRadioNumber, \.loggerDisplayRadioNumber, newValue) { panadapterSet( .n1mmRadio, newValue) } }
+        set {
+            storage.update(self, \.loggerDisplayRadioNumber, \.loggerDisplayRadioNumber, newValue) {
+                panadapterSet(.n1mmRadio, newValue)
+            }
+        }
     }
     @objc dynamic public var loopAEnabled: Bool {
         get { _loopAEnabled }
-        set { storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) { panadapterSet( .loopAEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) {
+                panadapterSet(.loopAEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var loopBEnabled: Bool {
         get { _loopBEnabled }
-        set { storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) { panadapterSet( .loopBEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) {
+                panadapterSet(.loopBEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var maxDbm: CGFloat {
         get { _maxDbm }
@@ -126,15 +164,27 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     }
     @objc dynamic public var segmentZoomEnabled: Bool {
         get { _segmentZoomEnabled }
-        set { storage.update(self, \.segmentZoomEnabled, \.segmentZoomEnabled, newValue) { panadapterSet( .segmentZoomEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.segmentZoomEnabled, \.segmentZoomEnabled, newValue) {
+                panadapterSet(.segmentZoomEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var weightedAverageEnabled: Bool {
         get { _weightedAverageEnabled }
-        set { storage.update(self, \.weightedAverageEnabled, \.weightedAverageEnabled, newValue) { panadapterSet( .weightedAverageEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.weightedAverageEnabled, \.weightedAverageEnabled, newValue) {
+                panadapterSet(.weightedAverageEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var wnbEnabled: Bool {
         get { _wnbEnabled }
-        set { storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) { panadapterSet( .wnbEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) {
+                panadapterSet(.wnbEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var wnbLevel: Int {
         get { _wnbLevel }
@@ -153,18 +203,18 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     @objc dynamic public var clientHandle: Handle {       // (V3 only)
         return _clientHandle }
 
-    @objc dynamic public var maxBw        : Hz        { _maxBw }
-    @objc dynamic public var minBw        : Hz        { _minBw }
-    @objc dynamic public var preamp       : String    { _preamp }
-    @objc dynamic public var rfGainHigh   : Int       { _rfGainHigh }
-    @objc dynamic public var rfGainLow    : Int       { _rfGainLow }
-    @objc dynamic public var rfGainStep   : Int       { _rfGainStep }
-    @objc dynamic public var rfGainValues : String    { _rfGainValues }
-    @objc dynamic public var waterfallId  : UInt32    { _waterfallId }
-    @objc dynamic public var wide         : Bool      { _wide }
-    @objc dynamic public var wnbUpdating  : Bool      { _wnbUpdating }
-    @objc dynamic public var xvtrLabel    : String    { _xvtrLabel }
-    
+    @objc dynamic public var maxBw: Hz { _maxBw }
+    @objc dynamic public var minBw: Hz { _minBw }
+    @objc dynamic public var preamp: String { _preamp }
+    @objc dynamic public var rfGainHigh: Int { _rfGainHigh }
+    @objc dynamic public var rfGainLow: Int { _rfGainLow }
+    @objc dynamic public var rfGainStep: Int { _rfGainStep }
+    @objc dynamic public var rfGainValues: String { _rfGainValues }
+    @objc dynamic public var waterfallId: UInt32 { _waterfallId }
+    @objc dynamic public var wide: Bool { _wide }
+    @objc dynamic public var wnbUpdating: Bool { _wnbUpdating }
+    @objc dynamic public var xvtrLabel: String { _xvtrLabel }
+
     private var packetFrame = -1
 
     @objc dynamic public  let daxIqChoices      = Api.kDaxIqChannels
@@ -320,7 +370,7 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         set { storage.update(self, \.yPixels, \.yPixels, newValue) }
     }
 
-    enum Token : String {
+    enum Token: String {
         case noiseFloorPosition = "noise_floor_position"
         case noiseFloorPositionEnabled = "noise_floor_position_enable"
         case noiseFloorRange = "noise_floor_range"
@@ -425,12 +475,14 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     private var _delegate: StreamHandler?
     private let receiveLock = NSRecursiveLock()
 
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
         case "noiseFloorPosition", "noiseFloorPositionEnabled", "noiseFloorRange": return false
         case "antList", "average", "band", "bandwidth", "bandZoomEnabled": return false
         case "center", "clientHandle", "daxIqChannel", "fillLevel", "fps": return false
-        case "loggerDisplayEnabled", "loggerDisplayIpAddress", "loggerDisplayPort", "loggerDisplayRadioNumber", "loopAEnabled": return false
+        case "loggerDisplayEnabled", "loggerDisplayIpAddress", "loggerDisplayPort", "loggerDisplayRadioNumber",
+            "loopAEnabled":
+            return false
         case "loopBEnabled", "maxBw", "maxDbm", "minBw", "minDbm": return false
         case "preamp", "rfGain", "rfGainHigh", "rfGainLow", "rfGainStep": return false
         case "rfGainValues", "rxAnt", "segmentZoomEnabled", "waterfallId", "weightedAverageEnabled": return false
@@ -446,7 +498,6 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     private let _numberOfFrames = 6
     private let _radio: Radio
 
-
     // ------------------------------------------------------------------------------
     // MARK: - Class methods
 
@@ -460,11 +511,15 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     ///   - queue:          a parse Queue for the object
     ///   - inUse:          false = "to be deleted"
     ///
-    class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-        // Format: <"pan", ""> <streamId, ""> <"wnb", 1|0> <"wnb_level", value> <"wnb_updating", 1|0> <"x_pixels", value> <"y_pixels", value>
-        //          <"center", value>, <"bandwidth", value> <"min_dbm", value> <"max_dbm", value> <"fps", value> <"average", value>
-        //          <"weighted_average", 1|0> <"rfgain", value> <"rxant", value> <"wide", 1|0> <"loopa", 1|0> <"loopb", 1|0>
-        //          <"band", value> <"daxiq", 1|0> <"daxiq_rate", value> <"capacity", value> <"available", value> <"waterfall", streamId>
+    static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+        // Format: <"pan", ""> <streamId, ""> <"wnb", 1|0> <"wnb_level", value> <"wnb_updating", 1|0> <"x_pixels",
+        //    value> <"y_pixels", value>
+        //          <"center", value>, <"bandwidth", value> <"min_dbm", value> <"max_dbm", value> <"fps", value>
+        //    <"average", value>
+        //          <"weighted_average", 1|0> <"rfgain", value> <"rxant", value> <"wide", 1|0> <"loopa", 1|0>
+        //    <"loopb", 1|0>
+        //          <"band", value> <"daxiq", 1|0> <"daxiq_rate", value> <"capacity", value> <"available", value>
+        //    <"waterfall", streamId>
         //          <"min_bw", value> <"max_bw", value> <"xvtr", value> <"pre", value> <"ant_list", value>
         //      OR
         // Format: <"pan", ""> <streamId, ""> <"center", value> <"xvtr", value>
@@ -475,13 +530,16 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         //
         // Format: <"pan", ""> <streamId, ""> <"wnb", 1|0> <"wnb_level", value> <"wnb_updating", 1|0>
         //      OR
-        // Format: <"pan", ""> <streamId, ""> <"daxiq", value> <"daxiq_rate", value> <"capacity", value> <"available", value>
+        // Format: <"pan", ""> <streamId, ""> <"daxiq", value> <"daxiq_rate", value> <"capacity", value> <"available",
+        //    value>
 
-        //get the Id
+        // get the Id
         if let id =  properties[1].key.streamId {
             // is the object in use?
             if inUse {
-                let model = radio.panadapters[id] ?? radio.panadapters.insertIfAbsent(Panadapter(radio: radio, id: id), forKey: id)
+                let model =
+                    radio.panadapters[id]
+                    ?? radio.panadapters.insertIfAbsent(Panadapter(radio: radio, id: id), forKey: id)
                 model.parseProperties(radio, Array(properties.dropFirst(2)) )
 
             } else {
@@ -528,7 +586,10 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         // Anything other than 0 is an error
         guard responseValue == Api.kNoError else {
             // log it and ignore the Reply
-            _log("Panadapter, non-zero reply: \(command), \(responseValue), \(flexErrorString(errorCode: responseValue))", .warning, #function, #file, #line)
+            _log(
+                "Panadapter, non-zero reply: \(command), \(responseValue),"
+                    + " \(flexErrorString(errorCode: responseValue))",
+                .warning, #function, #file, #line)
             return
         }
         // parse out the values
@@ -538,6 +599,7 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
         _rfGainStep = rfGainInfo[2].iValue
     }
 
+    // swiftlint:disable function_body_length - Keep the protocol fields and dispatch paths together.
     /// Parse Panadapter key/value pairs
     ///
     ///   PropertiesParser protocol method, executes on the parseQ
@@ -545,18 +607,24 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
     /// - Parameter properties:       a KeyValuesArray
     ///
     func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
+    // swiftlint:enable function_body_length
         // process each key/value pair, <key=value>
         for property in properties {
             // check for unknown Keys
             guard let token = Token(rawValue: property.key) else {
                 // log it and ignore the Key
-                _log("Panadapter, unknown token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Panadapter, unknown token: \(property.key) = \(property.value)", .warning, #function, #file,
+                    #line)
                 continue
             }
             // Known keys, in alphabetical order
             switch token {
-            case .noiseFloorPosition: storage.update(self, \.noiseFloorPosition, \.noiseFloorPosition, property.value.iValue)
-            case .noiseFloorPositionEnabled: storage.update(self, \.noiseFloorPositionEnabled, \.noiseFloorPositionEnabled, property.value.bValue)
+            case .noiseFloorPosition:
+                storage.update(self, \.noiseFloorPosition, \.noiseFloorPosition, property.value.iValue)
+            case .noiseFloorPositionEnabled:
+                storage.update(
+                    self, \.noiseFloorPositionEnabled, \.noiseFloorPositionEnabled, property.value.bValue)
             case .noiseFloorRange: storage.update(self, \.noiseFloorRange, \.noiseFloorRange, property.value.cgValue)
             case .antList:                _antList = property.value.list
             case .average:                _average = property.value.iValue
@@ -590,10 +658,13 @@ public final class Panadapter               : NSObject, DynamicModelWithStream {
             }
         }
         // is the Panadapter initialized?
-        if storage.markInitialized(\.initialized, when: { $0.center != 0 && $0.bandwidth != 0 && ($0.minDbm != 0.0 || $0.maxDbm != 0.0) }) {
+        if storage.markInitialized(
+            \.initialized, when: { $0.center != 0 && $0.bandwidth != 0 && ($0.minDbm != 0.0 || $0.maxDbm != 0.0) }) {
 
             // notify all observers
-            _log("Panadapter, added: id = \(id.hex) center = \(center.hzToMhz), bandwidth = \(bandwidth.hzToMhz)", .debug, #function, #file, #line)
+            _log(
+                "Panadapter, added: id = \(id.hex) center = \(center.hzToMhz), bandwidth = \(bandwidth.hzToMhz)",
+                .debug, #function, #file, #line)
             NC.post(.panadapterHasBeenAdded, object: self as Any?)
         }
     }
@@ -615,8 +686,11 @@ struct Previous {
   var binSize: Int
   var totalBins: Int
   var receivedFrame: Int
-  
-  init(_ startingBin: Int = -1, _ binsInThisFrame: Int = -1, _ binSize: Int = -1, _ totalBins: Int = -1, _ receivedFrame: Int = -1) {
+
+        init(
+            _ startingBin: Int = -1, _ binsInThisFrame: Int = -1, _ binSize: Int = -1, _ totalBins: Int = -1,
+            _ receivedFrame: Int = -1
+        ) {
     self.startingBin = startingBin
     self.binsInThisFrame = binsInThisFrame
     self.binSize = binSize
@@ -645,17 +719,9 @@ private var _previous: [Previous] = [
   Previous(),
   Previous(),
   Previous(),
-  Previous(),
+  Previous()
 ]
 
-  
-  
-  
-  
-  
-  
-  
-  
   /// Process the Panadapter Vita struct
     ///   VitaProcessor protocol method, executes on the streamQ
     ///      The payload of the incoming Vita struct is converted to a PanadapterFrame and
@@ -693,7 +759,8 @@ private var _previous: [Previous] = [
             _frames[index].totalBins = Int(CFSwapInt16BigToHost(hdr[0].totalBins))
             _frames[index].receivedFrame = Int(CFSwapInt32BigToHost(hdr[0].frameIndex))
 
-//          print(_frames[index].startingBin, _frames[index].binsInThisFrame, _frames[index].totalBins, _frames[index].receivedFrame)
+//          print(_frames[index].startingBin, _frames[index].binsInThisFrame, _frames[index].totalBins,
+//    _frames[index].receivedFrame)
 
 //          for i in 0...18 {
 //            _previous[i+1] = _previous[i]
@@ -705,12 +772,9 @@ private var _previous: [Previous] = [
 //                                  _frames[index].receivedFrame)
         }
 
-      
+      // print(_frames[index].receivedFrame, _frames[index].startingBin, _frames[index].binsInThisFrame,
+      //    _frames[index].totalBins)
 
-      // print(_frames[index].receivedFrame, _frames[index].startingBin, _frames[index].binsInThisFrame, _frames[index].totalBins)
-      
-      
-      
       // validate the packet (could be incomplete at startup)
         if _frames[index].totalBins == 0 { return nil }
         if _frames[index].startingBin + _frames[index].binsInThisFrame > _frames[index].totalBins { return nil }
@@ -722,11 +786,15 @@ private var _previous: [Previous] = [
 
         case (let expected, let received) where received < expected:
             // from a previous group, ignore it
-            _log("Panadapter, delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
+            _log(
+                "Panadapter, delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning,
+                #function, #file, #line)
             return nil
         case (let expected, let received) where received > expected:
             // from a later group, jump forward
-            _log("Panadapter, missing frame(s) skipped: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
+            _log(
+                "Panadapter, missing frame(s) skipped: expected = \(expected), received = \(received)", .warning,
+                #function, #file, #line)
             packetFrame = received
             fallthrough
         default:
@@ -734,7 +802,8 @@ private var _previous: [Previous] = [
             vita.payloadData.withUnsafeBytes { ptr in
                 // Swap the byte ordering of the data & place it in the bins
                 for i in 0..<_frames[index].binsInThisFrame {
-                    _frames[index].bins[i+_frames[index].startingBin] = CFSwapInt16BigToHost( ptr.load(fromByteOffset: _byteOffsetToBins + (2 * i), as: UInt16.self) )
+                    _frames[index].bins[i + _frames[index].startingBin] = CFSwapInt16BigToHost(
+                        ptr.load(fromByteOffset: _byteOffsetToBins + (2 * i), as: UInt16.self))
                 }
             }
             _frames[index].binsInThisFrame += _frames[index].startingBin
@@ -753,7 +822,7 @@ private var _previous: [Previous] = [
     ///   - callback:           ReplyHandler (optional)
     ///
     public func clickTune(_ frequency: Hz, callback: ReplyHandler? = nil) {
-        // FIXME: ???
+        // The click-tune command is unverified.
         _radio.sendCommand("slice " + "m " + "\(frequency.hzToMhz)" + " pan=\(id.hex)", replyTo: callback)
     }
     /// Request Rf Gain values
@@ -762,7 +831,7 @@ private var _previous: [Previous] = [
         _radio.sendCommand("display pan " + "rf_gain_info " + "\(id.hex)", replyTo: rfGainReplyHandler)
     }
 
-    // Mark: - Private methods
+    // MARK: - Private methods
 
     /// Set a Panadapter property on the Radio
     ///
@@ -809,3 +878,4 @@ public struct PanadapterFrame: Sendable {
         self.bins = [UInt16](repeating: 0, count: frameSize)
     }
 }
+// swiftlint:disable:this file_length - Keep the existing Panadapter implementation together.

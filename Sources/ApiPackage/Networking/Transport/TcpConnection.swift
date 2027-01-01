@@ -102,8 +102,7 @@ actor TcpConnection {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 connection.send(content: data, completion: .contentProcessed { error in
-                    if let error { continuation.resume(throwing: error) }
-                    else { continuation.resume() }
+                    if let error { continuation.resume(throwing: error) } else { continuation.resume() }
                 })
             }
         } onCancel: {
@@ -140,8 +139,11 @@ actor TcpConnection {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, complete, error in
-                    if let error { continuation.resume(throwing: error) }
-                    else { continuation.resume(returning: (data ?? Data(), complete)) }
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume(returning: (data ?? Data(), complete))
+                    }
                 }
             }
         } onCancel: {

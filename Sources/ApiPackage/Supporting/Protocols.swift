@@ -32,8 +32,8 @@ public protocol LogHandler: AnyObject {
 ///   Static Model objects are created / destroyed in the Radio class.
 ///   Static Model object properties are set in the instance's parseProperties method.
 ///
-protocol StaticModel                        : AnyObject {
-  
+protocol StaticModel: AnyObject {
+
   /// Parse <key=value> arrays to set object properties
   ///
   /// - Parameter keyValues:    a KeyValues array containing object property values
@@ -46,8 +46,8 @@ protocol StaticModel                        : AnyObject {
 ///   Dynamic Model objects are created / destroyed in the Model's parseStatus static method.
 ///   Dynamic Model object properties are set in the instance's parseProperties method.
 ///
-protocol DynamicModel                       : StaticModel {
-    
+protocol DynamicModel: StaticModel {
+
   /// Parse <key=value> arrays to determine object status
   ///
   /// - Parameters:
@@ -63,10 +63,10 @@ protocol DynamicModel                       : StaticModel {
 ///   Some Dynamic Models have associated with them a UDP data stream & must
 ///   provide a method to process the Vita packets from the UDP stream
 ///
-protocol DynamicModelWithStream             : DynamicModel {
+protocol DynamicModelWithStream: DynamicModel {
 
-  var id          : StreamId  {get}
-  var isStreaming : Bool      {get set}
+  var id: StreamId {get}
+  var isStreaming: Bool {get set}
 
   /// Process vita packets
   ///
@@ -77,13 +77,11 @@ protocol DynamicModelWithStream             : DynamicModel {
 
 /// UDP Stream handler protocol
 ///
-public protocol StreamHandler               : AnyObject {
-  
+public protocol StreamHandler: AnyObject {
+
   /// Process a frame of Stream data
   ///
   /// - Parameter frame:            a frame of data
   ///
   func streamHandler<T>(_ frame: T)
 }
-
-

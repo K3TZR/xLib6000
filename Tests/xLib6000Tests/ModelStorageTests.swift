@@ -4,6 +4,7 @@ import Testing
 @testable import xLib6000
 
 struct ModelStorageTests {
+    // swiftlint:disable:next function_body_length - Hardware setup and teardown.
     @Test func statusUpdates() throws {
         var packet = DiscoveryPacket()
         packet.firmwareVersion = "3.2.14"

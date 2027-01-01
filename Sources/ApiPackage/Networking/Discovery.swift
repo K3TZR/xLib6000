@@ -16,14 +16,14 @@ public typealias GuiClientId = String
 ///      Radio, reports changes to the list of available radios
 ///
 public final class Discovery: NSObject, Sendable {
-    
+
     // MARK: - Static properties
-    
+
     // GCD Queues
     static let udpQ                           = DispatchQueue(label: "Discovery" + ".udpQ")
-    
+
     // MARK: - Public properties
-    
+
     private let _discoveryPackets = LockedValue(wrappedValue: [DiscoveryPacket]())
     public var discoveryPackets: [DiscoveryPacket] {
         get { _discoveryPackets.wrappedValue }
@@ -32,7 +32,7 @@ public final class Discovery: NSObject, Sendable {
     }
 
     // MARK: - Private properties
-    
+
     // Keep the socket and timer private to their owner. Only the port
     // number crosses the lock boundary.
     private struct Resources {
@@ -46,14 +46,14 @@ public final class Discovery: NSObject, Sendable {
     var localPort: UInt16? { resources.withLock { $0?.socket.localPort } }
 
     // MARK: - Singleton
-    
+
     private static let sharedStorage = LockedValue(wrappedValue: Discovery())
 
     public static var sharedInstance: Discovery {
         get { sharedStorage.wrappedValue }
         set { sharedStorage.wrappedValue = newValue }
     }
-    
+
     /// Initialize Discovery
     ///
     /// - Parameters:
@@ -63,21 +63,27 @@ public final class Discovery: NSObject, Sendable {
     ///
     init(discoveryPort: UInt16 = 4992, checkInterval: TimeInterval = 1.0, notSeenInterval: TimeInterval = 10.0) {
         super.init()
-        
+
         resources.withLock { current in
             let socket: UdpSocket
             do {
-                socket = try UdpSocket(port: discoveryPort, reusePort: true, queue: Discovery.udpQ) { [weak self] result in
+                socket = try UdpSocket(
+                    port: discoveryPort, reusePort: true, queue: Discovery.udpQ
+                ) { [weak self] result in
                     guard let self, !self.paused.withLock({ $0 }) else { return }
                     switch result {
                     case .success(let datagram):
                         self.receive(datagram.data)
                     case .failure(let error):
-                        LogProxy.sharedInstance.libMessage("Discovery, receive error: \(error.localizedDescription)", .error, #function, #file, #line)
+                        LogProxy.sharedInstance.libMessage(
+                            "Discovery, receive error: \(error.localizedDescription)", .error, #function, #file,
+                            #line)
                     }
                 }
             } catch {
-                LogProxy.sharedInstance.libMessage("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)", .error, #function, #file, #line)
+                LogProxy.sharedInstance.libMessage(
+                    "Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)", .error,
+                    #function, #file, #line)
                 fatalError("Discovery, unable to bind port \(discoveryPort): \(error.localizedDescription)")
             }
 
@@ -95,16 +101,16 @@ public final class Discovery: NSObject, Sendable {
             current = Resources(socket: socket, timer: timer)
         }
     }
-    
+
     deinit {
         resources.withLock {
             $0?.timer.cancel()
             $0?.socket.close()
         }
     }
-    
+
     // MARK: - Public methods
-    
+
     /// Keep the shared port bound, discarding announcements and skipping expiration while paused.
     public func pause() {
         paused.withLock { $0 = true }
@@ -113,19 +119,19 @@ public final class Discovery: NSObject, Sendable {
     public func resume() {
         paused.withLock { $0 = false }
     }
-    
+
     public func defaultFound(_ defaultString: String?) -> DiscoveryPacket? {
         let components = defaultString!.split(separator: ".")
         if components.count == 2 {
             let isWan = (components[0] == "wan")
-            return discoveryPackets.first(where: { $0.serialNumber == components[1] && $0.isWan == isWan} )
+            return discoveryPackets.first(where: { $0.serialNumber == components[1] && $0.isWan == isWan})
         }
         return nil
     }
     /// force a Notification containing a list of current radios
     ///
     public func updateDiscoveredRadios() {
-        
+
         // send the current list of radios to all observers
         NC.post(.discoveredRadios, object: self.discoveryPackets as Any?)
     }
@@ -146,33 +152,36 @@ public final class Discovery: NSObject, Sendable {
             }
         }
         for packet in removed {
-            LogProxy.sharedInstance.libMessage("Discovery, radio removed: \(packet.nickname) v\(packet.firmwareVersion) \(packet.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage(
+                "Discovery, radio removed: \(packet.nickname) v\(packet.firmwareVersion) \(packet.connectionString)",
+                .info, #function, #file, #line)
         }
         return removed
     }
 
     // MARK: - Private methods
-    
+
     /// Parse the csv fields in a Discovery packet
     /// - Parameter packet:       the packet to parse
     ///
     func parseGuiClients( _ packet: DiscoveryPacket) -> [GuiClient] {
         var guiClients = [GuiClient]()
-        
-        guard packet.guiClientPrograms != "" && packet.guiClientStations != "" && packet.guiClientHandles != "" else { return guiClients }
-        
+
+        guard packet.guiClientPrograms != "" && packet.guiClientStations != "" && packet.guiClientHandles != ""
+        else { return guiClients }
+
         let programs  = packet.guiClientPrograms.components(separatedBy: ",")
         let stations  = packet.guiClientStations.components(separatedBy: ",")
         let handles   = packet.guiClientHandles.components(separatedBy: ",")
         //    let hosts     = currentPacket.guiClientHosts.components(separatedBy: ",")
         //    let ips       = currentPacket.guiClientIps.components(separatedBy: ",")
-        
+
         guard programs.count == handles.count && stations.count == handles.count else { return guiClients }
-        
+
         for i in 0..<handles.count {
             // valid handle and non-blank station
             if let handle = handles[i].handle, stations[i] != "", programs[i] != "" {
-                
+
                 guiClients.append( GuiClient(handle: handle,
                                              station: stations[i],
                                              program: programs[i]))
@@ -180,22 +189,22 @@ public final class Discovery: NSObject, Sendable {
         }
         return guiClients
     }
-    
+
     // MARK: - UDP reception
 
     private func receive(_ data: Data) {
         // VITA encoded Discovery packet?
         guard let vita = Vita.decodeFrom(data: data) else { return }
-        
+
         // parse vita to obtain a DiscoveryPacket
         if var packet = Vita.parseDiscovery(vita) {
             // populate the packet's guiClients
             packet.guiClients = parseGuiClients(packet)
-            
+
             processPacket(packet)
         }
     }
-    
+
     func processPacket(_ newPacket: DiscoveryPacket) {
         var added = [GuiClient]()
         var removed = [GuiClient]()
@@ -232,15 +241,22 @@ public final class Discovery: NSObject, Sendable {
         }
 
         for client in added {
-            LogProxy.sharedInstance.libMessage("Discovery, guiClient added: \(client.handle.hex), \(client.station), \(newPacket.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage(
+                "Discovery, guiClient added: \(client.handle.hex), \(client.station), \(newPacket.connectionString)",
+                .info, #function, #file, #line)
             NC.post(.guiClientHasBeenAdded, object: client)
         }
         for client in removed.reversed() {
-            LogProxy.sharedInstance.libMessage("Discovery, guiClient removed: \(client.handle.hex), \(client.station), \(newPacket.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage(
+                "Discovery, guiClient removed: \(client.handle.hex), \(client.station), \(newPacket.connectionString)",
+                .info, #function, #file, #line)
             NC.post(.guiClientHasBeenRemoved, object: client)
         }
         if isNew {
-            LogProxy.sharedInstance.libMessage("Discovery, radio added: \(newPacket.nickname) v\(newPacket.firmwareVersion) \(newPacket.connectionString)", .info, #function, #file, #line)
+            LogProxy.sharedInstance.libMessage(
+                "Discovery, radio added: \(newPacket.nickname) v\(newPacket.firmwareVersion)"
+                    + " \(newPacket.connectionString)",
+                .info, #function, #file, #line)
             updateDiscoveredRadios()
         }
     }
@@ -268,14 +284,14 @@ public final class Discovery: NSObject, Sendable {
 ///     Equatable by serial number & isWan
 ///
 public struct DiscoveryPacket: Equatable, Hashable, Sendable {
-    
+
     public func hash(into hasher: inout Hasher) {
         hasher.combine(serialNumber)
         hasher.combine(isWan)
     }
-    
+
     // MARK: - Public properties
-    
+
     public var lastSeen = Date()
     public var availableClients = 0
     public var availablePanadapters = 0
@@ -323,14 +339,14 @@ public struct DiscoveryPacket: Equatable, Hashable, Sendable {
     public var requiresHolePunch = false
     public var wanHandle = ""
 
-    public var description : String {
+    public var description: String {
         return """
     Radio Serial:\t\t\(serialNumber)
     Licensed Version:\t\(maxLicensedVersion)
     Radio ID:\t\t\t\(radioLicenseId)
     Radio IP:\t\t\t\(publicIp)
     Radio Firmware:\t\t\(firmwareVersion)
-    
+
     Handles:\t\(guiClientHandles)
     Hosts:\t\(guiClientHosts)
     Ips:\t\t\(guiClientIps)
@@ -338,10 +354,10 @@ public struct DiscoveryPacket: Equatable, Hashable, Sendable {
     Stations:\t\(guiClientStations)
     """
     }
-    
-    public var connectionString : String { "\(isWan ? "wan" : "local").\(serialNumber)" }
-    
-    public static func ==(lhs: DiscoveryPacket, rhs: DiscoveryPacket) -> Bool {
+
+    public var connectionString: String { "\(isWan ? "wan" : "local").\(serialNumber)" }
+
+    public static func == (lhs: DiscoveryPacket, rhs: DiscoveryPacket) -> Bool {
         // same serial number
         return lhs.serialNumber == rhs.serialNumber && lhs.isWan == rhs.isWan
     }

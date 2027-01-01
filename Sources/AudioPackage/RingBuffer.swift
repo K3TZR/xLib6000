@@ -12,11 +12,10 @@ import os
 
 import BufferPackage
 
-
 // Serialize the two decoder actors. The render callback is the sole consumer.
 final public class RingBuffer: @unchecked Sendable {
   // MARK: - Initialization
-  
+
   public init(_ asbd: AudioStreamBasicDescription) {
     self.asbd = asbd
     buffer.initialize(to: TPCircularBuffer())
@@ -30,21 +29,23 @@ final public class RingBuffer: @unchecked Sendable {
     buffer.deinitialize(count: 1)
     buffer.deallocate()
   }
-  
+
   // MARK: - Private Static properties
 
   private static let bufferCapacity = 20      // number of AudioBufferLists in the Ring buffer
   private static let bufferOverage = 2_048    // allowance for Ring buffer metadata (in Bytes)
-  private static let bufferSize = (RxAudioOutput.frameCountOpus * MemoryLayout<Float>.size * RxAudioOutput.channelCount * bufferCapacity) + bufferOverage
+    private static let bufferSize =
+        (RxAudioOutput.frameCountOpus * MemoryLayout<Float>.size * RxAudioOutput.channelCount * bufferCapacity)
+        + bufferOverage
 
   // MARK: - Private properties
-  
+
   private let asbd: AudioStreamBasicDescription
   private let buffer = UnsafeMutablePointer<TPCircularBuffer>.allocate(capacity: 1)
   private let producerLock = OSAllocatedUnfairLock()
 
   // MARK: - Public methods
-  
+
   public func deque(_ audioBufferList: UnsafeMutablePointer<AudioBufferList>, _ frameCount: AVAudioFrameCount ) {
     var frames = frameCount
     var format = asbd
@@ -60,18 +61,18 @@ final public class RingBuffer: @unchecked Sendable {
       }
     }
   }
-  
+
   public func enque(_ audioBufferList: UnsafeMutablePointer<AudioBufferList>, _ frameCount: UInt32) {
     producerLock.lock()
     defer { producerLock.unlock() }
     var format = asbd
     TPCircularBufferCopyAudioBufferList(buffer, audioBufferList, nil, frameCount, &format)
   }
-  
+
   public func clear() {
     TPCircularBufferClear(buffer)
   }
-  
+
   public func availableFrames() -> UInt32 {
     producerLock.lock()
     defer { producerLock.unlock() }

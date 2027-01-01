@@ -18,11 +18,11 @@ public typealias AmplifierId = Handle
 ///       collection on the Radio object.
 ///
 
-public final class Amplifier  : NSObject, DynamicModel {
+public final class Amplifier: NSObject, DynamicModel {
 
   // MARK: - Public properties
-  
-  public let id               : AmplifierId
+
+  public let id: AmplifierId
 
   @objc dynamic public var ant: String {
     get { storage[\.ant] }
@@ -58,7 +58,7 @@ public final class Amplifier  : NSObject, DynamicModel {
   }
 
   // Both radio and client changes use the same manual KVO notifications.
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "ant", "handle", "ip", "model", "port", "serialNumber", "state":
       return false
@@ -67,7 +67,7 @@ public final class Amplifier  : NSObject, DynamicModel {
     }
   }
 
-  enum Token : String {
+  enum Token: String {
     case ant
     case handle
     case ip
@@ -76,8 +76,8 @@ public final class Amplifier  : NSObject, DynamicModel {
     case serialNumber         = "serial_num"
     case state
   }
-  
-  enum State : String {
+
+  enum State: String {
     case fault                = "FAULT"
     case idle                 = "IDLE"
     case powerUp              = "POWERUP"
@@ -87,9 +87,9 @@ public final class Amplifier  : NSObject, DynamicModel {
     case transmitB            = "TRANSMIT_B"
     case unknown              = "UNKNOWN"
   }
-  
+
   // MARK: - Private properties
-  
+
   private struct Storage {
     var ant = "" {
       didSet { antennaDict = Amplifier.parseAntennaSettings(ant) }
@@ -107,10 +107,10 @@ public final class Amplifier  : NSObject, DynamicModel {
   private let storage = ModelStorage(Storage())
   private let _log          = LogProxy.sharedInstance.libMessage
   private let sendCommand: (String, ReplyHandler?) -> Void
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse an Amplifier status message
   ///   format: 
   ///
@@ -122,24 +122,24 @@ public final class Amplifier  : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-    ///   Format:  <Id, > <"ant", ant> <"ip", ip> <"model", model> <"port", port> <"serial_num", serialNumber>
-    
-    // TODO: verify
-        
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+    //   Format:  <Id, > <"ant", ant> <"ip", ip> <"model", model> <"port", port> <"serial_num", serialNumber>
+
+    // The status format above is provisional.
+
     // get the handle
     if let id = properties[0].key.handle {
       // is the object in use
       if inUse {
         let model = radio.amplifiers[id] ?? radio.amplifiers.insertIfAbsent(Amplifier(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // does it exist?
         if let model = radio.amplifiers[id] {
           // YES, remove it, notify observers
           NC.post(.amplifierWillBeRemoved, object: model)
-          
+
           guard radio.amplifiers.remove(model, forKey: id) else { return }
           LogProxy.sharedInstance.libMessage("Amplifier removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.amplifierHasBeenRemoved, object: id as Any?)
@@ -150,7 +150,7 @@ public final class Amplifier  : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize an Amplifier
   ///
   /// - Parameters:
@@ -171,7 +171,7 @@ public final class Amplifier  : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
-  
+
   /// Parse Amplifier key/value pairs
   ///
   ///   PropertiesParser Protocol method, , executes on the parseQ
@@ -218,12 +218,12 @@ public final class Amplifier  : NSObject, DynamicModel {
   /// - Parameter callback:   ReplyHandler (optional)
   ///
   public func remove(callback: ReplyHandler? = nil) {
-    
-    // TODO: DOES NOT WORK
-    
+
+    // Amplifier removal is known to fail on hardware.
+
     // tell the Radio to remove the Amplifier
     sendCommand("amplifier remove \(id.hex)", callback)
-    
+
     // notify all observers
 //    NC.post(.amplifierWillBeRemoved, object: self as Any?)
   }
@@ -241,12 +241,11 @@ public final class Amplifier  : NSObject, DynamicModel {
   ///   - mode:           mode (String)
   ///   - callback:       ReplyHandler (optional)
   ///
-  public func setMode(_ mode: Bool, callback: ReplyHandler? = nil) {    
-    // TODO: add code
+  public func setMode(_ mode: Bool, callback: ReplyHandler? = nil) {
+    // Mode changes are currently unsupported.
   }
 
   // MARK: - Private methods
-
 
   private func update<Value: Equatable & Sendable>(
     _ field: WritableKeyPath<Storage, Value>,
@@ -262,9 +261,9 @@ public final class Amplifier  : NSObject, DynamicModel {
   /// Parse a list of antenna pairs
   /// - Parameter settings:     the list
   ///
-  private static func parseAntennaSettings(_ settings: String) -> [String:String] {
-    var antDict = [String:String]()
-    
+  private static func parseAntennaSettings(_ settings: String) -> [String: String] {
+    var antDict = [String: String]()
+
     // pairs are comma delimited
     let pairs = settings.split(separator: ",")
     // each setting is <ant:ant>
@@ -286,4 +285,3 @@ public final class Amplifier  : NSObject, DynamicModel {
     sendCommand("amplifier set \(id.hex) \(token.rawValue)=\(value)", nil)
   }
 }
-

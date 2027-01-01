@@ -14,10 +14,10 @@ public typealias NetCwId = StreamId
 ///      creates an NetCwStream instance to be used by a Client to transmit KEY and PTT
 ///      data to the Radio (originally used for the Maestro)
 ///
-public final class NetCwStream : NSObject {
+public final class NetCwStream: NSObject {
 
   // MARK: - Public properties
-  
+
   @objc dynamic public private(set) var id: NetCwId {
     get { storage[\.id] }
     set { storage.update(self, \.id, \.id, newValue) }
@@ -33,7 +33,7 @@ public final class NetCwStream : NSObject {
     set { storage.update(self, \.txCount, \.txCount, newValue) }
   }
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "id", "isActive", "txCount": return false
     default: return super.automaticallyNotifiesObservers(forKey: key)
@@ -51,17 +51,17 @@ public final class NetCwStream : NSObject {
   private let storage = ModelStorage(Storage())
   private let _log              = LogProxy.sharedInstance.libMessage
   private let retryQueue          = DispatchQueue(label: Api.kName + ".NetCw.retry", attributes: [.concurrent])
-  private let _radio            : Radio
+  private let _radio: Radio
   private func nextIndex() -> Int {
     storage.modify {
       $0.txIndex += 1
       return $0.txIndex
     }
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize NetCwStream
   ///
   /// - Parameters:
@@ -71,21 +71,21 @@ public final class NetCwStream : NSObject {
     _radio = radio
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
-  
+
   /// Remove a NetCwStream
   ///
   /// - Parameters:
   ///   - callback:           ReplyHandler (optional)
   ///
-  public func remove(callback: ReplyHandler? = nil) -> Void {
+  public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("stream remove " + id.hex, replyTo: callback)
-    
+
     // notify all observers
     NC.post(.netCwStreamWillBeRemoved, object: self as Any?)
-    
+
     // NOTE: NetCwStream remove does not receive any Status message to confirm removal
 
     _log("NetCwStream, removed: id = \(id.hex)", .debug, #function, #file, #line)
@@ -106,9 +106,11 @@ public final class NetCwStream : NSObject {
   ///   - timestamp:        time
   ///   - guiClientHandle:  clientHandle
   ///
-  func cwKey(state: Bool, timestamp: String, guiClientHandle: Handle) -> Void {
-    let cmd = "cw key " + state.as1or0 + " time=0x" + timestamp + " index=\(nextIndex()) client_handle=" + guiClientHandle.hex
-    
+  func cwKey(state: Bool, timestamp: String, guiClientHandle: Handle) {
+        let cmd =
+            "cw key " + state.as1or0 + " time=0x" + timestamp + " index=\(nextIndex()) client_handle="
+            + guiClientHandle.hex
+
     sendWithRetries(cmd)
   }
   /// <#Description#>Send the Cw PTT command
@@ -117,9 +119,11 @@ public final class NetCwStream : NSObject {
   ///   - timestamp:        time
   ///   - guiClientHandle:  clientHandle
   ///
-  func cwPTT(state: Bool, timestamp: String, guiClientHandle: Handle) -> Void {
-    let cmd = "cw ptt " + state.as1or0 + " time=" + timestamp + " index=\(nextIndex()) client_handle=" + guiClientHandle.hex
-      
+  func cwPTT(state: Bool, timestamp: String, guiClientHandle: Handle) {
+        let cmd =
+            "cw ptt " + state.as1or0 + " time=" + timestamp + " index=\(nextIndex()) client_handle="
+            + guiClientHandle.hex
+
     sendWithRetries(cmd)
   }
 
@@ -151,7 +155,7 @@ public final class NetCwStream : NSObject {
   ///   - responseValue:  the reponse value
   ///   - reply:          the reply value
   ///
-  func updateStreamId(_ command: String, _ seqNumber: SequenceNumber, _ responseValue: String, _ reply: String) -> Void {    
+  func updateStreamId(_ command: String, _ seqNumber: SequenceNumber, _ responseValue: String, _ reply: String) {
     guard responseValue == "0" else {
       _log("NetCwStream, Response value != 0 for: \(command)", .error, #function, #file, #line)
       isActive = false
@@ -162,7 +166,7 @@ public final class NetCwStream : NSObject {
         id = streamId
         isActive = true
       }
-      
+
       _log("NetCwStream, added: id = \(id.hex)", .debug, #function, #file, #line)
 
       // notify all observers
@@ -173,16 +177,15 @@ public final class NetCwStream : NSObject {
       isActive = false
     }
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private methods
-  
-  
+
   /// Send a command as a VITA packet
   /// - Parameters:
   ///   - cmd:          the command to send as string
   ///
-  private func sendVitaCommand(_ cmd: String) -> Void {
+  private func sendVitaCommand(_ cmd: String) {
     let payload = Array(cmd.utf8)
     // Retries can overlap fresh commands. Assign sequence numbers in send order.
     storage.withWriter {

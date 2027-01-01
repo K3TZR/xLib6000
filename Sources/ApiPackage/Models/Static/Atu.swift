@@ -14,10 +14,10 @@ import Foundation
 ///      processing of the Antenna Tuning Unit (if installed). Atu objects are
 ///      added, removed and updated by the incoming TCP messages.
 ///
-public final class Atu : NSObject, StaticModel {
-    
+public final class Atu: NSObject, StaticModel {
+
     // MARK: - Public properties
-    
+
     public enum Status: String, Sendable {
         case none             = "NONE"
         case tuneNotStarted   = "TUNE_NOT_STARTED"
@@ -30,7 +30,7 @@ public final class Atu : NSObject, StaticModel {
         case tuneAborted      = "TUNE_ABORTED"
         case tuneManualBypass = "TUNE_MANUAL_BYPASS"    // Byp
     }
-    
+
     @objc dynamic public var memoriesEnabled: Bool {
         get { storage[\.memoriesEnabled] }
         set {
@@ -53,32 +53,32 @@ public final class Atu : NSObject, StaticModel {
         case .tuneManualBypass:         value = "Manual Byp"
         }
         return value }
-    
-    @objc dynamic public var enabled            : Bool { storage[\.enabled] }
-    @objc dynamic public var usingMemory        : Bool { storage[\.usingMemory] }
+
+    @objc dynamic public var enabled: Bool { storage[\.enabled] }
+    @objc dynamic public var usingMemory: Bool { storage[\.usingMemory] }
 
     // MARK: - Internal properties
-    
+
     var _status: String {
         get { storage[\.status] }
         set { storage.update(self, \.status, \.status, newValue) }
     }
-    
+
     enum Token: String {
         case status
         case enabled            = "atu_enabled"
         case memoriesEnabled    = "memories_enabled"
         case usingMemory        = "using_mem"
     }
-    
+
     // MARK: - Private properties
-    
-    private let _radio                        : Radio
+
+    private let _radio: Radio
     private let _log                          = LogProxy.sharedInstance.libMessage
-    
+
     // ------------------------------------------------------------------------------
     // MARK: - Initialization
-    
+
     /// Initialize Atu
     ///
     /// - Parameters:
@@ -88,10 +88,10 @@ public final class Atu : NSObject, StaticModel {
         _radio = radio
         super.init()
     }
-    
+
     // ------------------------------------------------------------------------------
     // MARK: - Instance methods
-    
+
     /// Parse an Atu status message
     ///   Format: <"status", value> <"memories_enabled", 1|0> <"using_mem", 1|0>
     ///
@@ -110,7 +110,7 @@ public final class Atu : NSObject, StaticModel {
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .enabled:          storage.update(self, \.enabled, \.enabled, property.value.bValue)
             case .memoriesEnabled:  storage.update(self, \.memoriesEnabled, \.memoriesEnabled, property.value.bValue)
             case .status:           _status = property.value
@@ -150,7 +150,7 @@ public final class Atu : NSObject, StaticModel {
     }
 
     // MARK: - Private methods
-    
+
     /// Set an ATU property on the Radio
     ///
     /// - Parameters:
@@ -160,7 +160,7 @@ public final class Atu : NSObject, StaticModel {
     private func atuCmd(_ token: Token, _ value: Any) {
         _radio.sendCommand("atu " + token.rawValue + "=\(value)")
     }
-    
+
     // MARK: - Synchronized storage
 
     private struct Storage {
@@ -172,7 +172,7 @@ public final class Atu : NSObject, StaticModel {
 
     private let storage = ModelStorage(Storage())
 
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
         case "enabled", "memoriesEnabled", "status", "usingMemory":
             return false

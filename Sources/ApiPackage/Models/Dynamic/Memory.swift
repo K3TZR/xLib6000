@@ -10,6 +10,7 @@ import Foundation
 
 public typealias MemoryId = ObjectId
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 /// Memory Class implementation
 ///
 ///       creates a Memory instance to be used by a Client to support the
@@ -18,23 +19,28 @@ public typealias MemoryId = ObjectId
 ///       memories collection on the Radio object.
 ///
 
-public final class Memory                   : NSObject, DynamicModel {
-  
+public final class Memory: NSObject, DynamicModel {
+// swiftlint:enable type_body_length
+
   // MARK: - Public properties
-  
-  public let id                             : MemoryId
-  
+
+  public let id: MemoryId
+
   @objc dynamic public var digitalLowerOffset: Int {
     get { storage[\.digitalLowerOffset] }
     set {
-        storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) { memCmd(.digitalLowerOffset, newValue) }
+            storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) {
+                memCmd(.digitalLowerOffset, newValue)
+            }
     }
   }
 
   @objc dynamic public var digitalUpperOffset: Int {
     get { storage[\.digitalUpperOffset] }
     set {
-        storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) { memCmd(.digitalUpperOffset, newValue) }
+            storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) {
+                memCmd(.digitalUpperOffset, newValue)
+            }
     }
   }
 
@@ -42,7 +48,9 @@ public final class Memory                   : NSObject, DynamicModel {
     get { storage[\.filterHigh] }
     set {
         storage.withWriter {
-            storage.update(self, \.filterHigh, \.filterHigh, filterHighLimits(newValue)) { memCmd(.rxFilterHigh, newValue) }
+                storage.update(self, \.filterHigh, \.filterHigh, filterHighLimits(newValue)) {
+                    memCmd(.rxFilterHigh, newValue)
+                }
         }
     }
   }
@@ -99,7 +107,9 @@ public final class Memory                   : NSObject, DynamicModel {
   @objc dynamic public var offsetDirection: String {
     get { storage[\.offsetDirection] }
     set {
-        storage.update(self, \.offsetDirection, \.offsetDirection, newValue) { memCmd(.repeaterOffsetDirection, newValue) }
+            storage.update(self, \.offsetDirection, \.offsetDirection, newValue) {
+                memCmd(.repeaterOffsetDirection, newValue)
+            }
     }
   }
 
@@ -166,24 +176,24 @@ public final class Memory                   : NSObject, DynamicModel {
     }
   }
 
-  public enum TXOffsetDirection : String, Sendable {
+  public enum TXOffsetDirection: String, Sendable {
     case down
     case simplex
     case up
   }
-  public enum ToneMode : String, Sendable {
+  public enum ToneMode: String, Sendable {
     case ctcssTx = "ctcss_tx"
     case off
   }
 
   // MARK: - Internal properties
-  
+
   var _name: String {
       get { storage[\.name] }
       set { storage.update(self, \.name, \.name, newValue) }
   }
 
-  enum Token : String {
+  enum Token: String {
     case digitalLowerOffset         = "digl_offset"
     case digitalUpperOffset         = "digu_offset"
     case frequency                  = "freq"
@@ -209,13 +219,13 @@ public final class Memory                   : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
-  
+
   private let _log                  = LogProxy.sharedInstance.libMessage
-  private let _radio                : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a Memory status message
   ///   Format:
   ///
@@ -227,22 +237,22 @@ public final class Memory                   : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     // get the Id
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
         let model = radio.memories[id] ?? radio.memories.insertIfAbsent(Memory(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // does it exist?
         if let model = radio.memories[id] {
           // YES, remove it, notify observers
           NC.post(.memoryWillBeRemoved, object: model)
-          
+
           guard radio.memories.remove(model, forKey: id) else { return }
-          
+
           LogProxy.sharedInstance.libMessage("Memory removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.memoryHasBeenRemoved, object: id as Any?)
         }
@@ -252,7 +262,7 @@ public final class Memory                   : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize a Memory
   ///
   /// - Parameters:
@@ -264,10 +274,10 @@ public final class Memory                   : NSObject, DynamicModel {
     self.id = id
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
-  
+
   /// Restrict the Filter High value
   ///
   /// - Parameters:
@@ -275,11 +285,11 @@ public final class Memory                   : NSObject, DynamicModel {
   /// - Returns:          adjusted value
   ///
   func filterHighLimits(_ value: Int) -> Int {
-    
+
     var newValue = (value < filterLow + 10 ? filterLow + 10 : value)
-    
+
     switch mode.uppercased() {
-      
+
     case "CW":
       newValue = (newValue > 12_000 - _radio.transmit.cwPitch ? 12_000 - _radio.transmit.cwPitch : newValue)
     case "RTTY":
@@ -307,11 +317,11 @@ public final class Memory                   : NSObject, DynamicModel {
   /// - Returns:          adjusted value
   ///
   func filterLowLimits(_ value: Int) -> Int {
-    
+
     var newValue = (value > filterHigh - 10 ? filterHigh - 10 : value)
-    
+
     switch mode.uppercased() {
-      
+
     case "CW":
       newValue = (newValue < -12_000 - _radio.transmit.cwPitch ? -12_000 - _radio.transmit.cwPitch : newValue)
     case "RTTY":
@@ -337,7 +347,7 @@ public final class Memory                   : NSObject, DynamicModel {
   /// - Returns:          true = Valid
   ///
   func toneValueValid( _ value: Float) -> Bool {
-    
+
     return toneMode == ToneMode.ctcssTx.rawValue && toneValue.within(0.0, 301.0)
   }
   /// Parse Memory key/value pairs
@@ -346,7 +356,7 @@ public final class Memory                   : NSObject, DynamicModel {
   ///
   /// - Parameter properties:       a KeyValuesArray
   ///
-  func parseProperties(_ radio: Radio, _ properties: KeyValuesArray)  {
+  func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
       // Check for Unknown Keys
@@ -356,28 +366,31 @@ public final class Memory                   : NSObject, DynamicModel {
         continue
       }
       // Known tokens, in alphabetical order
-      switch (token) {
-        case .digitalLowerOffset:       storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, property.value.iValue)
-        case .digitalUpperOffset:       storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, property.value.iValue)
-        case .frequency:                storage.update(self, \.frequency, \.frequency, property.value.mhzToHz)
-        case .group:                    storage.update(self, \.group, \.group, property.value.replacingSpaces())
-        case .highlight:                break   // ignored here
-        case .highlightColor:           break   // ignored here
-        case .mode:                     storage.update(self, \.mode, \.mode, property.value.replacingSpaces())
-        case .name:                     _name = property.value.replacingSpaces()
-        case .owner:                    storage.update(self, \.owner, \.owner, property.value.replacingSpaces())
-        case .repeaterOffsetDirection:  storage.update(self, \.offsetDirection, \.offsetDirection, property.value.replacingSpaces())
-        case .repeaterOffset:           storage.update(self, \.offset, \.offset, property.value.iValue)
-        case .rfPower:                  storage.update(self, \.rfPower, \.rfPower, property.value.iValue)
-        case .rttyMark:                 storage.update(self, \.rttyMark, \.rttyMark, property.value.iValue)
-        case .rttyShift:                storage.update(self, \.rttyShift, \.rttyShift, property.value.iValue)
-        case .rxFilterHigh:             storage.update(self, \.filterHigh, \.filterHigh, property.value.iValue)
-        case .rxFilterLow:              storage.update(self, \.filterLow, \.filterLow, property.value.iValue)
-        case .squelchEnabled:           storage.update(self, \.squelchEnabled, \.squelchEnabled, property.value.bValue)
-        case .squelchLevel:             storage.update(self, \.squelchLevel, \.squelchLevel, property.value.iValue)
-        case .step:                     storage.update(self, \.step, \.step, property.value.iValue)
-        case .toneMode:                 storage.update(self, \.toneMode, \.toneMode, property.value.replacingSpaces())
-        case .toneValue:                storage.update(self, \.toneValue, \.toneValue, property.value.fValue)
+      switch token {
+      case .digitalLowerOffset:
+          storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, property.value.iValue)
+      case .digitalUpperOffset:
+          storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, property.value.iValue)
+      case .frequency:                storage.update(self, \.frequency, \.frequency, property.value.mhzToHz)
+      case .group:                    storage.update(self, \.group, \.group, property.value.replacingSpaces())
+      case .highlight:                break   // ignored here
+      case .highlightColor:           break   // ignored here
+      case .mode:                     storage.update(self, \.mode, \.mode, property.value.replacingSpaces())
+      case .name:                     _name = property.value.replacingSpaces()
+      case .owner:                    storage.update(self, \.owner, \.owner, property.value.replacingSpaces())
+      case .repeaterOffsetDirection:
+          storage.update(self, \.offsetDirection, \.offsetDirection, property.value.replacingSpaces())
+      case .repeaterOffset:           storage.update(self, \.offset, \.offset, property.value.iValue)
+      case .rfPower:                  storage.update(self, \.rfPower, \.rfPower, property.value.iValue)
+      case .rttyMark:                 storage.update(self, \.rttyMark, \.rttyMark, property.value.iValue)
+      case .rttyShift:                storage.update(self, \.rttyShift, \.rttyShift, property.value.iValue)
+      case .rxFilterHigh:             storage.update(self, \.filterHigh, \.filterHigh, property.value.iValue)
+      case .rxFilterLow:              storage.update(self, \.filterLow, \.filterLow, property.value.iValue)
+      case .squelchEnabled:           storage.update(self, \.squelchEnabled, \.squelchEnabled, property.value.bValue)
+      case .squelchLevel:             storage.update(self, \.squelchLevel, \.squelchLevel, property.value.iValue)
+      case .step:                     storage.update(self, \.step, \.step, property.value.iValue)
+      case .toneMode:                 storage.update(self, \.toneMode, \.toneMode, property.value.replacingSpaces())
+      case .toneValue:                storage.update(self, \.toneValue, \.toneValue, property.value.fValue)
       }
     }
     // is the Memory initialized?
@@ -402,11 +415,11 @@ public final class Memory                   : NSObject, DynamicModel {
   ///
   public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("memory remove " + "\(id)", replyTo: callback)
-    
+
     // notify all observers
 //    NC.post(.memoryWillBeRemoved, object: self as Any?)
   }
-  
+
   // MARK: - Private methods
 
   /// Set a Memory property on the Radio
@@ -418,7 +431,7 @@ public final class Memory                   : NSObject, DynamicModel {
   private func memCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("memory set " + "\(id) " + token.rawValue + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -446,7 +459,7 @@ public final class Memory                   : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "digitalLowerOffset", "digitalUpperOffset", "filterHigh", "filterLow":
           return false
@@ -463,3 +476,4 @@ public final class Memory                   : NSObject, DynamicModel {
       }
   }
 }
+// swiftlint:disable:this file_length - Keep the existing Memory implementation together.

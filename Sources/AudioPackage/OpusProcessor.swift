@@ -52,7 +52,9 @@ public actor OpusProcessor {
         }
 
         func process(_ payload: [UInt8]) {
-            guard payload.count <= 1275, payload.count <= packet.byteCapacity, let descriptions = packet.packetDescriptions else {
+            guard payload.count <= 1275, payload.count <= packet.byteCapacity,
+                let descriptions = packet.packetDescriptions
+            else {
                 log.error("Invalid Opus packet size or missing packet description")
                 return
             }

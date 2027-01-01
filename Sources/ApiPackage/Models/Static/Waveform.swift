@@ -14,10 +14,10 @@ import Foundation
 ///      processing of installed Waveform functions. Waveform objects are added,
 ///      removed and updated by the incoming TCP messages.
 ///
-public final class Waveform : NSObject, StaticModel {
-  
+public final class Waveform: NSObject, StaticModel {
+
   // MARK: - Public properties
-  
+
   @objc dynamic public var waveformList: String { storage[\.waveformList] }
 
   // MARK: - Internal properties
@@ -27,13 +27,13 @@ public final class Waveform : NSObject, StaticModel {
   }
 
   // MARK: - Private properties
-  
+
   private let _log           = LogProxy.sharedInstance.libMessage
-  private let _radio         : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize Waveform
   ///
   /// - Parameters:
@@ -43,7 +43,7 @@ public final class Waveform : NSObject, StaticModel {
     _radio = radio
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
@@ -56,7 +56,7 @@ public final class Waveform : NSObject, StaticModel {
   ///
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
-    for property in properties {      
+    for property in properties {
       // Check for Unknown Keys
       guard let token = Token(rawValue: property.key)  else {
         // log it and ignore the Key
@@ -65,12 +65,12 @@ public final class Waveform : NSObject, StaticModel {
       }
       // Known tokens, in alphabetical order
       switch token {
-        
+
       case .waveformList: storage.update(self, \.waveformList, \.waveformList, property.value)
       }
     }
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -79,7 +79,7 @@ public final class Waveform : NSObject, StaticModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "waveformList":
           return false

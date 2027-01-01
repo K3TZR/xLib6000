@@ -14,15 +14,15 @@ import Foundation
 ///      processing of the Wan-related activities. Wan objects are added,
 ///      removed and updated by the incoming TCP messages.
 ///
-public final class Wan : NSObject, StaticModel {
-  
+public final class Wan: NSObject, StaticModel {
+
   // MARK: - Public properties
-  
-  @objc dynamic public var radioAuthenticated : Bool { _radioAuthenticated }
-  @objc dynamic public var serverConnected    : Bool { _serverConnected }
+
+  @objc dynamic public var radioAuthenticated: Bool { _radioAuthenticated }
+  @objc dynamic public var serverConnected: Bool { _serverConnected }
 
   // MARK: - Internal properties
-  
+
   var _radioAuthenticated: Bool {
       get { storage[\.radioAuthenticated] }
       set { storage.update(self, \.radioAuthenticated, \.radioAuthenticated, newValue) }
@@ -36,15 +36,15 @@ public final class Wan : NSObject, StaticModel {
     case serverConnected    = "server_connected"
     case radioAuthenticated = "radio_authenticated"
   }
-  
+
   // MARK: - Private properties
-  
+
   private let _log          = LogProxy.sharedInstance.libMessage
-  private let _radio        : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize Wan
   ///
   /// - Parameters:
@@ -54,7 +54,7 @@ public final class Wan : NSObject, StaticModel {
     _radio = radio
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
@@ -75,20 +75,22 @@ public final class Wan : NSObject, StaticModel {
       }
       // Known tokens, in alphabetical order
       switch token {
-        
+
       case .serverConnected:    _serverConnected = property.value.bValue
-      case .radioAuthenticated: _radioAuthenticated = property.value.bValue 
+      case .radioAuthenticated: _radioAuthenticated = property.value.bValue
       }
     }
     // is it initialized?
     if storage.markInitialized(\.initialized) {
 
       // notify all observers
-      _log("Wan, status: ServerConnected = \(_serverConnected), RadioAuthenticated = \(_radioAuthenticated)", .debug, #function, #file, #line)
+            _log(
+                "Wan, status: ServerConnected = \(_serverConnected), RadioAuthenticated = \(_radioAuthenticated)",
+                .debug, #function, #file, #line)
       NC.post(.wanHasBeenAdded, object: self as Any?)
     }
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -99,7 +101,7 @@ public final class Wan : NSObject, StaticModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "radioAuthenticated", "serverConnected":
           return false

@@ -18,17 +18,17 @@ public typealias TnfId = ObjectId
 ///       tnfs collection on the Radio object.
 ///
 
-public final class Tnf : NSObject, DynamicModel {
-  
+public final class Tnf: NSObject, DynamicModel {
+
   // MARK: - Static properties
-  
-  static let kWidthMin      : Hz = 5
-  static let kWidthDefault  : Hz = 100
-  static let kWidthMax      : Hz = 6_000
-  
+
+  static let kWidthMin: Hz = 5
+  static let kWidthDefault: Hz = 100
+  static let kWidthMax: Hz = 6_000
+
   // MARK: - Public properties
 
-  public let id : TnfId
+  public let id: TnfId
 
   @objc dynamic public var depth: UInt {
     get { storage[\.depth] }
@@ -57,21 +57,21 @@ public final class Tnf : NSObject, DynamicModel {
         storage.update(self, \.width, \.width, newValue) { tnfCmd(.width, newValue.hzToMhz) }
     }
   }
-  
-  public enum Depth : UInt, Sendable {
+
+  public enum Depth: UInt, Sendable {
     case normal         = 1
     case deep           = 2
     case veryDeep       = 3
   }
-  
+
   // MARK: - Internal properties
 
   var _frequency: Hz {
       get { storage[\.frequency] }
       set { storage.update(self, \.frequency, \.frequency, newValue) }
   }
-  
-  enum Token : String {
+
+  enum Token: String {
     case depth
     case frequency      = "freq"
     case permanent
@@ -81,8 +81,8 @@ public final class Tnf : NSObject, DynamicModel {
   // MARK: - Private properties
 
   private let _log          = LogProxy.sharedInstance.libMessage
-  private let _radio        : Radio
-    
+  private let _radio: Radio
+
   // MARK: - Initialization
 
   /// Initialize a Tnf
@@ -94,10 +94,10 @@ public final class Tnf : NSObject, DynamicModel {
   public init(radio: Radio, id: TnfId) {
     _radio = radio
     self.id = id
-    
+
     super.init()
   }
-    
+
   // MARK: - Class methods
 
   /// Parse a Tnf status message
@@ -111,14 +111,14 @@ public final class Tnf : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     // get the Id
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
         let model = radio.tnfs[id] ?? radio.tnfs.insertIfAbsent(Tnf(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // NOTE: This code will never be called
         //    Tnf does not send status on removal
@@ -129,14 +129,14 @@ public final class Tnf : NSObject, DynamicModel {
           NC.post(.tnfWillBeRemoved, object: model)
 
           guard radio.tnfs.remove(model, forKey: id) else { return }
-          
+
           LogProxy.sharedInstance.libMessage("Tnf removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.tnfHasBeenRemoved, object: id as Any?)
         }
       }
     }
   }
-  
+
   // MARK: - Instance methods
 
   /// Parse Tnf key/value pairs
@@ -179,10 +179,10 @@ public final class Tnf : NSObject, DynamicModel {
   ///
   public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("tnf remove " + " \(id)", replyTo: callback)
-    
+
     // notify all observers
     NC.post(.tnfWillBeRemoved, object: self as Any?)
-    
+
     // remove it immediately (Tnf does not send status on removal)
     _radio.tnfs.remove(self, forKey: id)
 
@@ -200,20 +200,21 @@ public final class Tnf : NSObject, DynamicModel {
 //  class public func findBy(frequency freq: UInt, minWidth: UInt) -> Tnf? {
 //
 //    // return the Tnfs within the specified Frequency / minimum width (if any)
-//    let tnfs = radio.tnfs.values.filter { freq >= ($0.frequency - max(minWidth, $0.width/2)) && freq <= ($0.frequency + max(minWidth, $0.width/2)) }
+//    let tnfs = radio.tnfs.values.filter { freq >= ($0.frequency - max(minWidth, $0.width/2)) && freq <=
+//    ($0.frequency + max(minWidth, $0.width/2)) }
 //    guard tnfs.count >= 1 else { return nil }
 //    
 //    // return the first one
 //    return tnfs[0]
 //  }
 
-  /// Determine a frequency for a Tnf
-  ///
-  /// - Parameters:
-  ///   - frequency:      tnf frequency (may be 0)
-  ///   - panadapter:     a Panadapter reference
-  /// - Returns:          the calculated Tnf frequency
-  ///
+  // Determine a frequency for a Tnf
+  //
+  // - Parameters:
+  //   - frequency:      tnf frequency (may be 0)
+  //   - panadapter:     a Panadapter reference
+  // - Returns:          the calculated Tnf frequency
+  //
 //  class func calcFreq(_ frequency: Int, _ panadapter: Panadapter) -> Int {
 //    var freqDiff = 1_000_000_000
 //    var targetSlice: xLib6000.Slice?
@@ -279,7 +280,7 @@ public final class Tnf : NSObject, DynamicModel {
   private func tnfCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("tnf set " + "\(id) " + token.rawValue + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -292,7 +293,7 @@ public final class Tnf : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "depth", "frequency", "permanent", "width":
           return false

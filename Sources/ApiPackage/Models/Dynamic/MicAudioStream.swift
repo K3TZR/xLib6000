@@ -15,18 +15,18 @@ import Foundation
 ///      objects are added / removed by the incoming TCP messages. MicAudioStream
 ///      objects periodically receive Mic Audio in a UDP stream.
 ///
-public final class MicAudioStream : NSObject, DynamicModelWithStream {
-  
+public final class MicAudioStream: NSObject, DynamicModelWithStream {
+
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
-  
-  public let id           : DaxMicStreamId
 
-  public var isStreaming  : Bool {
+  public let id: DaxMicStreamId
+
+  public var isStreaming: Bool {
     get { storage[\.isStreaming] }
     set { storage.modify { $0.isStreaming = newValue } }
   }
-  public var delegate : StreamHandler? {
+  public var delegate: StreamHandler? {
     get { storage.withWriter { _delegate } }
     set { storage.withWriter { _delegate = newValue } }
   }
@@ -49,27 +49,26 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
     set { receiveSequence.lost = newValue }
   }
 
-
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _clientHandle : Handle {
+
+  var _clientHandle: Handle {
     get { storage[\.clientHandle] }
     set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
   }
-  var _ip : String {
+  var _ip: String {
     get { storage[\.ip] }
     set { storage.update(self, \.ip, \.ip, newValue) }
   }
-  var _port : Int {
+  var _port: Int {
     get { storage[\.port] }
     set { storage.update(self, \.port, \.port, newValue) }
   }
-  var _micGain : Int {
+  var _micGain: Int {
     get { storage[\.micGain] }
     set { storage.update(self, \.micGain, \.micGain, newValue) }
   }
-  var _micGainScalar : Float {
+  var _micGainScalar: Float {
     get { storage[\.micGainScalar] }
     set { storage.modify { $0.micGainScalar = newValue } }
   }
@@ -104,20 +103,20 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
   private var _delegate: StreamHandler?
   private let receiveSequence = ReceiveSequence()
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "clientHandle", "ip", "port", "micGain": return false
     default: return super.automaticallyNotifiesObservers(forKey: key)
     }
   }
-  
+
   private var _log                = LogProxy.sharedInstance.libMessage
-  private let _radio              : Radio
+  private let _radio: Radio
   private var _txSampleCount      = 0
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a Mic AudioStream status message
   ///   Format:  <streamId, > <"in_use", 1|0> <"ip", ip> <"port", port>
   ///
@@ -129,7 +128,7 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     // get the Id
     if let id =  properties[0].key.streamId {
       // is the object in use?
@@ -142,20 +141,20 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
           model = radio.micAudioStreams.insertIfAbsent(MicAudioStream(radio: radio, id: id), forKey: id)
         }
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // does it exist?
         if radio.micAudioStreams.removeValue(forKey: id) != nil {
-          
+
           LogProxy.sharedInstance.libMessage("MicAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.micAudioStreamHasBeenRemoved, object: id as Any?)
         }
       }
     }
   }
-  
+
   // MARK: - Initialization
-  
+
   /// Initialize an Mic Audio Stream
   ///
   /// - Parameters:
@@ -167,7 +166,7 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
     self.id = id
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
@@ -188,7 +187,7 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
       }
       // known keys, in alphabetical order
       switch token {
-        
+
       case .clientHandle: _clientHandle = property.value.handle ?? 0
       case .inUse:        break  // included to inhibit unknown token warnings
       case .ip:           _ip = property.value
@@ -210,7 +209,7 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
   ///
   public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("stream remove " + "\(id.hex)", replyTo: callback)
-    
+
     // notify all observers
     NC.post(.micAudioStreamWillBeRemoved, object: self as Any?)
   }
@@ -231,11 +230,16 @@ public final class MicAudioStream : NSObject, DynamicModelWithStream {
     let received = vita.sequence
     switch receiveSequence.record(received) {
     case .delayed(let expected):
-      _log("MicAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
+            _log(
+                "MicAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning,
+                #function, #file, #line)
       return
     case .gap(let expected, let percent):
       let lossPercent = String(format: "%04.2f", percent)
-      _log("MicAudioStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
+            _log(
+                "MicAudioStream, missing frame(s) skipped: expected \(expected), received \(received), loss ="
+                    + " \(lossPercent) %",
+                .warning, #function, #file, #line)
     case .accepted:
       break
     }

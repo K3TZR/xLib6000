@@ -11,16 +11,15 @@ import AVFoundation
 
 import BufferPackage
 
-
 @Observable
-//final public class DaxAudioInput: Equatable, DaxAudioInputHandler {
+// final public class DaxAudioInput: Equatable, DaxAudioInputHandler {
   final public class DaxAudioInput: Equatable {
   public static func == (lhs: DaxAudioInput, rhs: DaxAudioInput) -> Bool {
     lhs === rhs
   }
-  
+
   // MARK: - Public properties
-  
+
 //  public var active = false
 //  public var streamId: UInt32?
 //  public var deviceId: AudioDeviceID
@@ -125,7 +124,7 @@ import BufferPackage
 //  public func setSampleRate(_ sampleRate: Int) {
 //    self.sampleRate = Double(sampleRate)
 //    
-//    // FIXME: how to update sample rate ???
+//    // This path does not renegotiate the sample rate.
 //  }
 //
 //  public func daxAudioInputHandler(payload: [UInt8], reducedBW: Bool) {
@@ -176,11 +175,14 @@ import BufferPackage
 ////      }
 ////      
 ////      // reduced BW is mono, copy same data to Left & right channels
-////      memcpy(_nonInterleavedBuffer.floatChannelData![0], floatPayload, floatPayload.count * MemoryLayout<Float>.size)
-////      memcpy(_nonInterleavedBuffer.floatChannelData![1], floatPayload, floatPayload.count * MemoryLayout<Float>.size)
+////      memcpy(_nonInterleavedBuffer.floatChannelData![0], floatPayload, floatPayload.count *
+////    MemoryLayout<Float>.size)
+////      memcpy(_nonInterleavedBuffer.floatChannelData![1], floatPayload, floatPayload.count *
+////    MemoryLayout<Float>.size)
 ////      
 ////      // append the data to the Ring buffer
-////      TPCircularBufferCopyAudioBufferList(&_ringBuffer, &_nonInterleavedBuffer.mutableAudioBufferList.pointee, nil, UInt32(_frameCount), &_nonInterleavedASBD)
+////      TPCircularBufferCopyAudioBufferList(&_ringBuffer, &_nonInterleavedBuffer.mutableAudioBufferList.pointee,
+////    nil, UInt32(_frameCount), &_nonInterleavedASBD)
 ////      
 ////    } else {
 ////      // Full Bandwidth - Float32, BigEndian, 2 Channel, interleaved
@@ -191,11 +193,12 @@ import BufferPackage
 ////      do {
 ////        try _converter.convert(to: _nonInterleavedBuffer, from: _interleavedBuffer)
 ////        // append the data to the Ring buffer
-////        TPCircularBufferCopyAudioBufferList(&_ringBuffer, &_nonInterleavedBuffer.mutableAudioBufferList.pointee, nil, UInt32(_frameCount), &_nonInterleavedASBD)
+////        TPCircularBufferCopyAudioBufferList(&_ringBuffer, &_nonInterleavedBuffer.mutableAudioBufferList.pointee,
+////    nil, UInt32(_frameCount), &_nonInterleavedASBD)
 ////        
 ////      } catch {
 ////        fatalError("DaxAudioPlayer: Conversion error = \(error)")
 ////      }
 ////    }
 ////  }
-////}
+//// }

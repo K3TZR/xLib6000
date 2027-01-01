@@ -17,11 +17,11 @@ public typealias UsbCableId = String
 ///      are added, removed and updated by the incoming TCP messages. They are
 ///      collected in the usbCables collection on the Radio object.
 ///
-public final class UsbCable : NSObject, DynamicModel {
-    
+public final class UsbCable: NSObject, DynamicModel {
+
   // MARK: - Public properties
-  
-  public let id                             : UsbCableId
+
+  public let id: UsbCableId
 
   @objc dynamic public var autoReport: Bool {
     get { storage[\.autoReport] }
@@ -142,7 +142,7 @@ public final class UsbCable : NSObject, DynamicModel {
     }
   }
 
-  public private(set) var cableType         : UsbCableType
+  public private(set) var cableType: UsbCableType
 
   public enum UsbCableType: String, Sendable {
     case bcd
@@ -155,7 +155,7 @@ public final class UsbCable : NSObject, DynamicModel {
 
   // MARK: - Internal properties
 
-  enum Token : String {
+  enum Token: String {
     case autoReport       = "auto_report"
     case band
     case cableType        = "type"
@@ -176,15 +176,15 @@ public final class UsbCable : NSObject, DynamicModel {
     case usbLog           = "log"
     //        case usbLogLine = "log_line"
   }
-  
+
   // MARK: - Private properties
-  
+
   private let _log                          = LogProxy.sharedInstance.libMessage
-  private let _radio                        : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a USB Cable status message
   ///
   ///   StatusParser Protocol method, executes on the parseQ
@@ -195,17 +195,18 @@ public final class UsbCable : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     // TYPE: CAT
     //      <id, > <type, > <enable, > <pluggedIn, > <name, > <source, > <sourceTxAnt, > <sourceRxAnt, > <sourceSLice, >
-    //      <autoReport, > <preamp, > <polarity, > <log, > <speed, > <dataBits, > <stopBits, > <parity, > <flowControl, >
+    //      <autoReport, > <preamp, > <polarity, > <log, > <speed, > <dataBits, > <stopBits, > <parity, >
+    //    <flowControl, >
     //
-    
-    // FIXME: Need other formats
-    
+
+    // Only the cable formats below are recognized.
+
     // get the Id
     let id = properties[0].key
-    
+
     // is the object in use?
     if inUse {
       let model: UsbCable
@@ -219,7 +220,7 @@ public final class UsbCable : NSObject, DynamicModel {
         model = radio.usbCables.insertIfAbsent(UsbCable(radio: radio, id: id, cableType: cableType), forKey: id)
       }
       model.parseProperties(radio, Array(properties.dropFirst(1)) )
-      
+
     } else {
       // does the object exist?
       if let model = radio.usbCables[id] {
@@ -227,7 +228,7 @@ public final class UsbCable : NSObject, DynamicModel {
         NC.post(.usbCableWillBeRemoved, object: model)
 
         guard radio.usbCables.remove(model, forKey: id) else { return }
-        
+
         LogProxy.sharedInstance.libMessage("USBCable removed: id = \(id)", .debug, #function, #file, #line)
         NC.post(.usbCableHasBeenRemoved, object: id as Any?)
       }
@@ -236,7 +237,7 @@ public final class UsbCable : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize a UsbCable
   ///
   /// - Parameters:
@@ -250,7 +251,7 @@ public final class UsbCable : NSObject, DynamicModel {
     self.cableType = cableType
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
@@ -262,13 +263,16 @@ public final class UsbCable : NSObject, DynamicModel {
   ///
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
     // TYPE: CAT
-    //      <type, > <enable, > <pluggedIn, > <name, > <source, > <sourceTxAnt, > <sourceRxAnt, > <sourceSLice, > <autoReport, >
+    //      <type, > <enable, > <pluggedIn, > <name, > <source, > <sourceTxAnt, > <sourceRxAnt, > <sourceSLice, >
+    //    <autoReport, >
     //      <preamp, > <polarity, > <log, > <speed, > <dataBits, > <stopBits, > <parity, > <flowControl, >
     //
-    // SA3923BB8|usb_cable A5052JU7 type=cat enable=1 plugged_in=1 name=THPCATCable source=tx_ant source_tx_ant=ANT1 source_rx_ant=ANT1 source_slice=0 auto_report=1 preamp=0 polarity=active_low band=0 log=0 speed=9600 data_bits=8 stop_bits=1 parity=none flow_control=none
+    // SA3923BB8|usb_cable A5052JU7 type=cat enable=1 plugged_in=1 name=THPCATCable source=tx_ant source_tx_ant=ANT1
+    //    source_rx_ant=ANT1 source_slice=0 auto_report=1 preamp=0 polarity=active_low band=0 log=0 speed=9600
+    //    data_bits=8 stop_bits=1 parity=none flow_control=none
 
-    // FIXME: Need other formats
-    
+    // Only the cable formats below are recognized.
+
     // is the Status for a cable of this type?
     if cableType.rawValue == properties[0].value {
       // YES,
@@ -282,10 +286,10 @@ public final class UsbCable : NSObject, DynamicModel {
         }
         // Known keys, in alphabetical order
         switch token {
-          
+
         case .autoReport:   storage.update(self, \.autoReport, \.autoReport, property.value.bValue)
         case .band:         storage.update(self, \.band, \.band, property.value)
-        case .cableType:    break   // FIXME:
+        case .cableType:    break   // The cable type was checked above.
         case .dataBits:     storage.update(self, \.dataBits, \.dataBits, property.value.iValue)
         case .enable:       storage.update(self, \.enable, \.enable, property.value.bValue)
         case .flowControl:  storage.update(self, \.flowControl, \.flowControl, property.value)
@@ -303,12 +307,14 @@ public final class UsbCable : NSObject, DynamicModel {
         case .usbLog:       storage.update(self, \.usbLog, \.usbLog, property.value.bValue)
         }
       }
-      
+
     } else {
       // NO, log the error
-      _log("USBCable, status type: \(properties[0].key) != Cable type: \(cableType.rawValue)", .warning, #function, #file, #line)
+            _log(
+                "USBCable, status type: \(properties[0].key) != Cable type: \(cableType.rawValue)", .warning,
+                #function, #file, #line)
     }
-    
+
     // is the waterfall initialized?
     if storage.markInitialized(\.initialized) {
 
@@ -322,13 +328,13 @@ public final class UsbCable : NSObject, DynamicModel {
   /// - Parameters:
   ///   - callback:           ReplyHandler (optional)
   ///
-  public func remove(callback: ReplyHandler? = nil){
+  public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("usb_cable " + "remove" + " \(id)")
-    
+
     // notify all observers
 //    NC.post(.usbCableWillBeRemoved, object: self as Any?)
   }
-  
+
   // Private methods
 
   /// Send a command to Set a USB Cable property
@@ -340,7 +346,7 @@ public final class UsbCable : NSObject, DynamicModel {
   private func usbCableCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("usb_cable set " + "\(id) " + token.rawValue + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -366,7 +372,7 @@ public final class UsbCable : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "autoReport", "band", "dataBits", "enable":
           return false
@@ -383,4 +389,3 @@ public final class UsbCable : NSObject, DynamicModel {
       }
   }
 }
-

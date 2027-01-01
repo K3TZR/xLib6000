@@ -18,33 +18,33 @@ public typealias RemoteRxStreamId = StreamId
 ///      periodically receive Audio in a UDP stream. They are collected in the
 ///      RemoteRxAudioStreams collection on the Radio object.
 ///
-public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
-  
+public final class RemoteRxAudioStream: NSObject, DynamicModelWithStream {
+
   // ------------------------------------------------------------------------------
   // MARK: - Static properties
-  
-  public static let sampleRate              : Double = 24_000
+
+  public static let sampleRate: Double = 24_000
   public static let frameCount              = 240
   public static let channelCount            = 2
   public static let elementSize             = MemoryLayout<Float>.size
   public static let isInterleaved           = true
   public static let application             = 2049
-  
-  public enum Compression : String, Sendable {
+
+  public enum Compression: String, Sendable {
     case opus
     case none
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
-  
-  public      let id               : RemoteRxStreamId
-  
-  public var isStreaming : Bool {
+
+  public      let id: RemoteRxStreamId
+
+  public var isStreaming: Bool {
     get { storage[\.isStreaming] }
     set { storage.modify { $0.isStreaming = newValue } }
   }
-  public var delegate : StreamHandler? {
+  public var delegate: StreamHandler? {
     get { storage.withWriter { _delegate } }
     set { storage.withWriter { _delegate = newValue } }
   }
@@ -63,21 +63,21 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
 
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _clientHandle : Handle {
+
+  var _clientHandle: Handle {
     get { storage[\.clientHandle] }
     set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
   }
-  var _compression : String {
+  var _compression: String {
     get { storage[\.compression] }
     set { storage.update(self, \.compression, \.compression, newValue) }
   }
-  var _ip : String {
+  var _ip: String {
     get { storage[\.ip] }
     set { storage.update(self, \.ip, \.ip, newValue) }
   }
 
-  enum Token : String {
+  enum Token: String {
     case clientHandle         = "client_handle"
     case compression
     case ip
@@ -98,21 +98,21 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
   private var _delegate: StreamHandler?
   private let receiveSequence = ReceiveSequence()
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "clientHandle", "compression", "ip": return false
     default: return super.automaticallyNotifiesObservers(forKey: key)
     }
   }
-  
+
   private let _log                          = LogProxy.sharedInstance.libMessage
-  private let _radio                        : Radio
-  private var _vita                         : Vita?
+  private let _radio: Radio
+  private var _vita: Vita?
   private var _txSampleCount                = 0
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse an RemoteRxAudioStream status message
   ///
   ///   StatusParser Protocol method, executes on the parseQ
@@ -123,9 +123,10 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
   ///   - queue:              a parse Queue for the object
   ///   - inUse:              false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-    // Format:  <streamId, > <"type", "remote_audio_rx"> <"compression", "none"|"opus"> <"client_handle", handle> <"ip", ip>
-    
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+    // Format:  <streamId, > <"type", "remote_audio_rx"> <"compression", "none"|"opus"> <"client_handle", handle>
+    //    <"ip", ip>
+
     // get the Id
     if let id =  properties[0].key.streamId {
       // is the object in use?
@@ -133,14 +134,18 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
         // YES, is it for this client?
         guard isForThisClient(properties, connectionHandle: Api.sharedInstance.connectionHandle) else { return }
 
-        let model = radio.remoteRxAudioStreams[id] ?? radio.remoteRxAudioStreams.insertIfAbsent(RemoteRxAudioStream(radio: radio, id: id), forKey: id)
+                let model =
+                    radio.remoteRxAudioStreams[id]
+                    ?? radio.remoteRxAudioStreams.insertIfAbsent(
+                        RemoteRxAudioStream(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(2)) )
-      
+
       } else {
         // NO, does it exist?
         if radio.remoteRxAudioStreams.removeValue(forKey: id) != nil {
-          
-          LogProxy.sharedInstance.libMessage("RemoteRxAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
+
+                    LogProxy.sharedInstance.libMessage(
+                        "RemoteRxAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.remoteRxAudioStreamHasBeenRemoved, object: id as Any?)
         }
       }
@@ -148,7 +153,7 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
   }
 
   // MARK: - Initialization
-  
+
   /// Initialize RemoteRxAudioStream
   ///
   /// - Parameters:
@@ -159,13 +164,13 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
     _radio = radio
     self.id = id
     super.init()
-    
+
     isStreaming = false
   }
- 
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
-  
+
   ///  Parse RemoteRxAudioStream key/value pairs
   ///
   ///   PropertiesParser Protocol method, executes on the parseQ
@@ -178,16 +183,18 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
       // check for unknown Keys
       guard let token = Token(rawValue: property.key) else {
         // log it and ignore the Key
-        _log("RemoteRxAudioStream, unknown token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "RemoteRxAudioStream, unknown token: \(property.key) = \(property.value)", .warning, #function,
+                    #file, #line)
         continue
       }
       // known Keys, in alphabetical order
       switch token {
-        
+
       case .clientHandle: _clientHandle = property.value.handle ?? 0
       case .compression:  _compression = property.value.lowercased()
       case .ip:           _ip = property.value
-     }
+      }
     }
     // the Radio (hardware) has acknowledged this RxRemoteAudioStream
     if storage.markInitialized(\.initialized, when: { $0.clientHandle != 0 }) {
@@ -208,10 +215,10 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
     // notify all observers
     NC.post(.remoteRxAudioStreamWillBeRemoved, object: self as Any?)
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Stream methods
-  
+
   /// Receive RxRemoteAudioStream audio
   ///
   ///   VitaProcessor protocol method, called by Radio ,executes on the streamQ
@@ -223,17 +230,22 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
   ///
   func vitaProcessor(_ vita: Vita) {
 
-    // FIXME: This assumes Opus encoded audio
+    // This path assumes Opus-encoded audio.
 
     if compression == "opus" {
       let received = vita.sequence
       switch receiveSequence.record(received) {
       case .delayed(let expected):
-        _log("RemoteRxAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)", .warning, #function, #file, #line)
+                _log(
+                    "RemoteRxAudioStream, delayed frame(s) ignored: expected \(expected), received \(received)",
+                    .warning, #function, #file, #line)
         return
       case .gap(let expected, let percent):
         let lossPercent = String(format: "%04.2f", percent)
-        _log("RemoteRxAudioStream, missing frame(s) skipped: expected \(expected), received \(received), loss = \(lossPercent) %", .warning, #function, #file, #line)
+                _log(
+                    "RemoteRxAudioStream, missing frame(s) skipped: expected \(expected), received \(received),"
+                        + " loss = \(lossPercent) %",
+                    .warning, #function, #file, #line)
         delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: 0) )
       case .accepted:
         break
@@ -241,7 +253,7 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
 
       // Pass the data frame to the Opus delegate
       delegate?.streamHandler( RemoteRxAudioFrame(payload: vita.payloadData, sampleCount: vita.payloadSize) )
-      
+
     } else {
       _log("RemoteRxAudioStream, compression != opus: frame ignored", .warning, #function, #file, #line)
     }
@@ -252,34 +264,34 @@ public final class RemoteRxAudioStream      : NSObject, DynamicModelWithStream {
 /// Struct containing RemoteRxAudio (Opus) Stream data
 ///
 public struct RemoteRxAudioFrame: Sendable {
-  
+
   // MARK: - Public properties
-  
+
   public var samples: [UInt8]                     // array of samples
   public var numberOfSamples: Int                 // number of samples
 //  public var duration: Float                     // frame duration (ms)
 //  public var channels: Int                       // number of channels (1 or 2)
-  
+
   // MARK: - Initialization
-  
+
   /// Initialize a RemoteRxAudioFrame
   ///
   /// - Parameters:
   ///   - payload:            pointer to the Vita packet payload
   ///   - numberOfSamples:    number of Samples in the payload
   ///
-  public init(payload: [UInt8], sampleCount: Int) {    
+  public init(payload: [UInt8], sampleCount: Int) {
     // allocate the samples array
     samples = [UInt8](repeating: 0, count: sampleCount)
-    
+
     // save the count and copy the data
     numberOfSamples = sampleCount
     memcpy(&samples, payload, sampleCount)
-    
+
     // Flex 6000 series always uses:
     //     duration = 10 ms
     //     channels = 2 (stereo)
-    
+
 //    // determine the frame duration
 //    let durationCode = (samples[0] & 0xF8)
 //    switch durationCode {
@@ -298,5 +310,3 @@ public struct RemoteRxAudioFrame: Sendable {
 //    channels = (samples[0] & 0x04) == 0x04 ? 2 : 1
   }
 }
-
-

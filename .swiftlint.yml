@@ -1,0 +1,15 @@
+# SwiftPM manages its build products and dependency checkouts.
+excluded:
+  - .build
+
+# Model storage and serialized coding keys share leading underscores.
+# Keep the established radio abbreviations and standard loop/comparison names.
+identifier_name:
+  allowed_symbols: ["_"]
+  excluded: [id, _ip, ip, iq, cw, tx, rx, db, eq, up, to, fd, cc, pt, kv, i, a, b, l, r, q, _q]
+type_name:
+  excluded: [Hz, NC]
+
+# A protocol token dispatch table has one branch per supported wire field.
+cyclomatic_complexity:
+  ignores_case_statements: true

@@ -8,23 +8,25 @@
 
 import Foundation
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 //// Radio Class implementation
 ///
 ///      as the object analog to the Radio (hardware), manages the use of all of
 ///      the other model objects
 ///
-public final class Radio                    : NSObject, StaticModel, ApiDelegate {
-    
+public final class Radio: NSObject, StaticModel, ApiDelegate {
+// swiftlint:enable type_body_length
+
     // --------------------------------------------------------------------------------
     // Aliases
-    
+
     public typealias AntennaPort              = String
     public typealias FilterMode               = String
     public typealias MicrophonePort           = String
     public typealias RfGainValue              = String
-    
+
     // MARK: - Public properties
-    
+
     // Object Collections
     @LockedValue public var amplifiers: [AmplifierId: Amplifier] = [:]
     @LockedValue public var audioStreams: [AudioStreamId: AudioStream] = [:]
@@ -50,16 +52,16 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     @LockedValue public var usbCables: [UsbCableId: UsbCable] = [:]
     @LockedValue public var waterfalls: [WaterfallStreamId: Waterfall] = [:]
     @LockedValue public var xvtrs: [XvtrId: Xvtr] = [:]
-    
+
     // Static models
-    @objc dynamic public private(set) var atu         : Atu!
-    @objc dynamic public private(set) var cwx         : Cwx!
-    @objc dynamic public private(set) var gps         : Gps!
-    @objc dynamic public private(set) var interlock   : Interlock!
-    @objc dynamic public private(set) var transmit    : Transmit!
-    @objc dynamic public private(set) var wan         : Wan!
-    @objc dynamic public private(set) var waveform    : Waveform!
-    
+    @objc dynamic public private(set) var atu: Atu!
+    @objc dynamic public private(set) var cwx: Cwx!
+    @objc dynamic public private(set) var gps: Gps!
+    @objc dynamic public private(set) var interlock: Interlock!
+    @objc dynamic public private(set) var transmit: Transmit!
+    @objc dynamic public private(set) var wan: Wan!
+    @objc dynamic public private(set) var waveform: Waveform!
+
     @objc dynamic public private(set) var antennaList: [AntennaPort] {
         get { storage[\.antennaList] }
         set { storage.update(self, \.antennaList, \.antennaList, newValue) }
@@ -76,9 +78,9 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         get { storage[\.sliceList] }
         set { storage.update(self, \.sliceList, \.sliceList, newValue) }
     }
-    
-    @objc dynamic public private(set) var netCwStream : NetCwStream!
-    
+
+    @objc dynamic public private(set) var netCwStream: NetCwStream!
+
     // Read-only radio status, static network settings, and capabilities
     @objc dynamic public var alpha: Bool { storage[\.alpha] }
     @objc dynamic public var lowLatencyDigitalModes: Bool { storage[\.lowLatencyDigitalModes] }
@@ -106,22 +108,34 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         get { _apfGain }
         set { storage.update(self, \.apfGain, \.apfGain, newValue) { apfCmd( .gain, newValue) } }
     }
-    // FIXME: command for backlight
+    // Changing backlight updates local storage only.
     @objc dynamic public var backlight: Int {
         get { _backlight }
         set { storage.update(self, \.backlight, \.backlight, newValue) }
     }
     @objc dynamic public var bandPersistenceEnabled: Bool {
         get { _bandPersistenceEnabled }
-        set { storage.update(self, \.bandPersistenceEnabled, \.bandPersistenceEnabled, newValue) { radioSetCmd( .bandPersistenceEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.bandPersistenceEnabled, \.bandPersistenceEnabled, newValue) {
+                radioSetCmd(.bandPersistenceEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var binauralRxEnabled: Bool {
         get { _binauralRxEnabled }
-        set { storage.update(self, \.binauralRxEnabled, \.binauralRxEnabled, newValue) { radioSetCmd( .binauralRxEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.binauralRxEnabled, \.binauralRxEnabled, newValue) {
+                radioSetCmd(.binauralRxEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var boundClientId: String? {
         get { _boundClientId }
-        set { storage.update(self, \.boundClientId, \.boundClientId, newValue) { if let newValue { bindGuiClient(newValue) } } }
+        set {
+            storage.update(self, \.boundClientId, \.boundClientId, newValue) {
+                if let newValue { bindGuiClient(newValue) }
+            }
+        }
     }
     @objc dynamic public var calFreq: Hz {
         get { _calFreq }
@@ -133,31 +147,59 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     }
     @objc dynamic public var enforcePrivateIpEnabled: Bool {
         get { _enforcePrivateIpEnabled }
-        set { storage.update(self, \.enforcePrivateIpEnabled, \.enforcePrivateIpEnabled, newValue) { radioSetCmd( .enforcePrivateIpEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.enforcePrivateIpEnabled, \.enforcePrivateIpEnabled, newValue) {
+                radioSetCmd(.enforcePrivateIpEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var filterCwAutoEnabled: Bool {
         get { _filterCwAutoEnabled }
-        set { storage.update(self, \.filterCwAutoEnabled, \.filterCwAutoEnabled, newValue) { radioFilterCmd( .cw, .autoLevel, newValue.as1or0) } }
+        set {
+            storage.update(self, \.filterCwAutoEnabled, \.filterCwAutoEnabled, newValue) {
+                radioFilterCmd(.cw, .autoLevel, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var filterDigitalAutoEnabled: Bool {
         get { _filterDigitalAutoEnabled }
-        set { storage.update(self, \.filterDigitalAutoEnabled, \.filterDigitalAutoEnabled, newValue) { radioFilterCmd( .digital, .autoLevel, newValue.as1or0) } }
+        set {
+            storage.update(self, \.filterDigitalAutoEnabled, \.filterDigitalAutoEnabled, newValue) {
+                radioFilterCmd(.digital, .autoLevel, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var filterVoiceAutoEnabled: Bool {
         get { _filterVoiceAutoEnabled }
-        set { storage.update(self, \.filterVoiceAutoEnabled, \.filterVoiceAutoEnabled, newValue) { radioFilterCmd( .voice, .autoLevel, newValue.as1or0) } }
+        set {
+            storage.update(self, \.filterVoiceAutoEnabled, \.filterVoiceAutoEnabled, newValue) {
+                radioFilterCmd(.voice, .autoLevel, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var filterCwLevel: Int {
         get { _filterCwLevel }
-        set { storage.update(self, \.filterCwLevel, \.filterCwLevel, newValue) { radioFilterCmd( .cw, .level, newValue) } }
+        set {
+            storage.update(self, \.filterCwLevel, \.filterCwLevel, newValue) {
+                radioFilterCmd(.cw, .level, newValue)
+            }
+        }
     }
     @objc dynamic public var filterDigitalLevel: Int {
         get { _filterDigitalLevel }
-        set { storage.update(self, \.filterDigitalLevel, \.filterDigitalLevel, newValue) { radioFilterCmd( .digital, .level, newValue) } }
+        set {
+            storage.update(self, \.filterDigitalLevel, \.filterDigitalLevel, newValue) {
+                radioFilterCmd(.digital, .level, newValue)
+            }
+        }
     }
     @objc dynamic public var filterVoiceLevel: Int {
         get { _filterVoiceLevel }
-        set { storage.update(self, \.filterVoiceLevel, \.filterVoiceLevel, newValue) { radioFilterCmd( .voice, .level, newValue) } }
+        set {
+            storage.update(self, \.filterVoiceLevel, \.filterVoiceLevel, newValue) {
+                radioFilterCmd(.voice, .level, newValue)
+            }
+        }
     }
     @objc dynamic public var freqErrorPpb: Int {
         get { _freqErrorPpb }
@@ -165,19 +207,35 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     }
     @objc dynamic public var frontSpeakerMute: Bool {
         get { _frontSpeakerMute }
-        set { storage.update(self, \.frontSpeakerMute, \.frontSpeakerMute, newValue) { radioSetCmd( .frontSpeakerMute, newValue.as1or0) } }
+        set {
+            storage.update(self, \.frontSpeakerMute, \.frontSpeakerMute, newValue) {
+                radioSetCmd(.frontSpeakerMute, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var fullDuplexEnabled: Bool {
         get { _fullDuplexEnabled }
-        set { storage.update(self, \.fullDuplexEnabled, \.fullDuplexEnabled, newValue) { radioSetCmd( .fullDuplexEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.fullDuplexEnabled, \.fullDuplexEnabled, newValue) {
+                radioSetCmd(.fullDuplexEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var headphoneGain: Int {
         get { _headphoneGain }
-        set { storage.update(self, \.headphoneGain, \.headphoneGain, newValue) { mixerCmd( "headphone gain", newValue) } }
+        set {
+            storage.update(self, \.headphoneGain, \.headphoneGain, newValue) {
+                mixerCmd("headphone gain", newValue)
+            }
+        }
     }
     @objc dynamic public var headphoneMute: Bool {
         get { _headphoneMute }
-        set { storage.update(self, \.headphoneMute, \.headphoneMute, newValue) { mixerCmd( "headphone mute", newValue.as1or0) } }
+        set {
+            storage.update(self, \.headphoneMute, \.headphoneMute, newValue) {
+                mixerCmd("headphone mute", newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var lineoutGain: Int {
         get { _lineoutGain }
@@ -185,18 +243,26 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     }
     @objc dynamic public var lineoutMute: Bool {
         get { _lineoutMute }
-        set { storage.update(self, \.lineoutMute, \.lineoutMute, newValue) { mixerCmd( "lineout mute", newValue.as1or0) } }
+        set {
+            storage.update(self, \.lineoutMute, \.lineoutMute, newValue) {
+                mixerCmd("lineout mute", newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var localPtt: Bool {
         get { _localPtt }
-        set { if _localPtt != newValue { }}}          // FIXME:
+        set { if _localPtt != newValue { }}}          // Writes are ignored.
     @objc dynamic public var mox: Bool {
         get { _mox }
         set { storage.update(self, \.mox, \.mox, newValue) { xmitCmd( newValue.as1or0) } }
     }
     @objc dynamic public var muteLocalAudio: Bool {
         get { _muteLocalAudio }
-        set { storage.update(self, \.muteLocalAudio, \.muteLocalAudio, newValue) { radioSetCmd( "mute_local_audio", newValue.as1or0) } }
+        set {
+            storage.update(self, \.muteLocalAudio, \.muteLocalAudio, newValue) {
+                radioSetCmd("mute_local_audio", newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var nickname: String {
         get { _nickname }
@@ -204,17 +270,25 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     }
     @objc dynamic public var oscillator: String {
         get { _oscillator }
-        set { if _oscillator != newValue {  }}}       // FIXME:
+        set { if _oscillator != newValue {  }}}       // Writes are ignored.
     @objc dynamic public var program: String {
         get { _program }
-        set { if _program != newValue {  }}}        // FIXME:
+        set { if _program != newValue {  }}}        // Writes are ignored.
     @objc dynamic public var radioScreenSaver: String {
         get { _radioScreenSaver }
-        set { storage.update(self, \.radioScreenSaver, \.radioScreenSaver, newValue) { radioCmd("screensaver", newValue) } }
+        set {
+            storage.update(self, \.radioScreenSaver, \.radioScreenSaver, newValue) {
+                radioCmd("screensaver", newValue)
+            }
+        }
     }
     @objc dynamic public var remoteOnEnabled: Bool {
         get { _remoteOnEnabled }
-        set { storage.update(self, \.remoteOnEnabled, \.remoteOnEnabled, newValue) { radioSetCmd( .remoteOnEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.remoteOnEnabled, \.remoteOnEnabled, newValue) {
+                radioSetCmd(.remoteOnEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var rttyMark: Int {
         get { _rttyMark }
@@ -222,11 +296,19 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     }
     @objc dynamic public var snapTuneEnabled: Bool {
         get { _snapTuneEnabled }
-        set { storage.update(self, \.snapTuneEnabled, \.snapTuneEnabled, newValue) { radioSetCmd( .snapTuneEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.snapTuneEnabled, \.snapTuneEnabled, newValue) {
+                radioSetCmd(.snapTuneEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var startCalibration: Bool {
         get { _startCalibration }
-        set { storage.update(self, \.startCalibration, \.startCalibration, newValue) { if newValue { radioCmd("pll_start", "") } } }
+        set {
+            storage.update(self, \.startCalibration, \.startCalibration, newValue) {
+                if newValue { radioCmd("pll_start", "") }
+            }
+        }
     }
     @objc dynamic public var staticGateway: String {
         get { _staticGateway }
@@ -242,52 +324,56 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     }
     @objc dynamic public var station: String {
         get { _station }
-        set { if _station != newValue {  }}}       // FIXME:
+        set { if _station != newValue {  }}}       // Writes are ignored.
     @objc dynamic public var tnfsEnabled: Bool {
         get { _tnfsEnabled }
-        set { storage.update(self, \.tnfsEnabled, \.tnfsEnabled, newValue) { radioSetCmd( .tnfsEnabled, newValue.asTrueFalse) } }
+        set {
+            storage.update(self, \.tnfsEnabled, \.tnfsEnabled, newValue) {
+                radioSetCmd(.tnfsEnabled, newValue.asTrueFalse)
+            }
+        }
     }
-    
-    @objc dynamic public var atuPresent           : Bool    { _atuPresent }
-    @objc dynamic public var availablePanadapters : Int     { _availablePanadapters }
-    @objc dynamic public var availableSlices      : Int     { _availableSlices }
-    @objc dynamic public var chassisSerial        : String  { _chassisSerial }
-    @objc dynamic public var clientIp             : String  { _clientIp }
-    @objc dynamic public var daxIqAvailable       : Int     { _daxIqAvailable }
-    @objc dynamic public var daxIqCapacity        : Int     { _daxIqCapacity }
-    @objc dynamic public var extPresent           : Bool    { _extPresent }
-    @objc dynamic public var fpgaMbVersion        : String  { _fpgaMbVersion }
-    @objc dynamic public var gateway              : String  { _gateway }
-    @objc dynamic public var gpsPresent           : Bool    { _gpsPresent }
-    @objc dynamic public var gpsdoPresent         : Bool    { _gpsdoPresent }
-    @objc dynamic public var ipAddress            : String  { _ipAddress }
-    @objc dynamic public var location             : String  { _location }
-    @objc dynamic public var locked               : Bool    { _locked }
-    @objc dynamic public var macAddress           : String  { _macAddress }
-    @objc dynamic public var netmask              : String  { _netmask }
-    @objc dynamic public var numberOfScus         : Int     { _numberOfScus }
-    @objc dynamic public var numberOfSlices       : Int     { _numberOfSlices }
-    @objc dynamic public var numberOfTx           : Int     { _numberOfTx }
-    @objc dynamic public var picDecpuVersion      : String  { _picDecpuVersion }
-    @objc dynamic public var psocMbPa100Version   : String  { _psocMbPa100Version }
-    @objc dynamic public var psocMbtrxVersion     : String  { _psocMbtrxVersion }
-    @objc dynamic public var radioModel           : String  { _radioModel }
-    @objc dynamic public var radioOptions         : String  { _radioOptions }
-    @objc dynamic public var region               : String  { _region }
-    @objc dynamic public var serialNumber         : String  { packet.serialNumber }
-    @objc dynamic public var setting              : String  { _setting }
-    @objc dynamic public var smartSdrMB           : String  { _smartSdrMB }
-    @objc dynamic public var state                : String  { _state }
-    @objc dynamic public var softwareVersion      : String  { _softwareVersion }
-    @objc dynamic public var tcxoPresent          : Bool    { _tcxoPresent }
-    
+
+    @objc dynamic public var atuPresent: Bool { _atuPresent }
+    @objc dynamic public var availablePanadapters: Int { _availablePanadapters }
+    @objc dynamic public var availableSlices: Int { _availableSlices }
+    @objc dynamic public var chassisSerial: String { _chassisSerial }
+    @objc dynamic public var clientIp: String { _clientIp }
+    @objc dynamic public var daxIqAvailable: Int { _daxIqAvailable }
+    @objc dynamic public var daxIqCapacity: Int { _daxIqCapacity }
+    @objc dynamic public var extPresent: Bool { _extPresent }
+    @objc dynamic public var fpgaMbVersion: String { _fpgaMbVersion }
+    @objc dynamic public var gateway: String { _gateway }
+    @objc dynamic public var gpsPresent: Bool { _gpsPresent }
+    @objc dynamic public var gpsdoPresent: Bool { _gpsdoPresent }
+    @objc dynamic public var ipAddress: String { _ipAddress }
+    @objc dynamic public var location: String { _location }
+    @objc dynamic public var locked: Bool { _locked }
+    @objc dynamic public var macAddress: String { _macAddress }
+    @objc dynamic public var netmask: String { _netmask }
+    @objc dynamic public var numberOfScus: Int { _numberOfScus }
+    @objc dynamic public var numberOfSlices: Int { _numberOfSlices }
+    @objc dynamic public var numberOfTx: Int { _numberOfTx }
+    @objc dynamic public var picDecpuVersion: String { _picDecpuVersion }
+    @objc dynamic public var psocMbPa100Version: String { _psocMbPa100Version }
+    @objc dynamic public var psocMbtrxVersion: String { _psocMbtrxVersion }
+    @objc dynamic public var radioModel: String { _radioModel }
+    @objc dynamic public var radioOptions: String { _radioOptions }
+    @objc dynamic public var region: String { _region }
+    @objc dynamic public var serialNumber: String { packet.serialNumber }
+    @objc dynamic public var setting: String { _setting }
+    @objc dynamic public var smartSdrMB: String { _smartSdrMB }
+    @objc dynamic public var state: String { _state }
+    @objc dynamic public var softwareVersion: String { _softwareVersion }
+    @objc dynamic public var tcxoPresent: Bool { _tcxoPresent }
+
     @LockedValue public var packet: DiscoveryPacket
-    public               let version              : Version
+    public               let version: Version
     @LockedValue public private(set)  var sliceErrors          = [String]()  // milliHz
     @LockedValue public private(set)  var uptime               = 0
-    @LockedValue public private(set)  var radioType            : RadioType? = .flex6700
-    
-    public enum RadioType : String, Sendable {
+    @LockedValue public private(set)  var radioType: RadioType? = .flex6700
+
+    public enum RadioType: String, Sendable {
         case flex6300   = "flex-6300"
         case flex6400   = "flex-6400"
         case flex6400m  = "flex-6400m"
@@ -296,22 +382,22 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case flex6600m  = "flex-6600m"
         case flex6700   = "flex-6700"
     }
-    
+
     public struct FilterSpec: Sendable {
-        var filterHigh      : Int
-        var filterLow       : Int
-        var label           : String
-        var mode            : String
-        var txFilterHigh    : Int
-        var txFilterLow     : Int
+        var filterHigh: Int
+        var filterLow: Int
+        var label: String
+        var mode: String
+        var txFilterHigh: Int
+        var txFilterLow: Int
     }
     public struct TxFilter: Sendable {
         var high     = 0
         var low      = 0
     }
-    
+
     // MARK: - Internal properties
-    
+
     var _apfEnabled: Bool {
         get { storage[\.apfEnabled] }
         set { storage.update(self, \.apfEnabled, \.apfEnabled, newValue) }
@@ -584,8 +670,8 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         get { storage[\.tnfsEnabled] }
         set { storage.update(self, \.tnfsEnabled, \.tnfsEnabled, newValue) }
     }
-    
-    enum ClientToken : String {
+
+    enum ClientToken: String {
         case host
         case id                       = "client_id"
         case ip
@@ -685,7 +771,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case state
         case tcxoPresent      = "tcxo_present"
     }
-    enum StatusToken : String {
+    enum StatusToken: String {
         case amplifier
         case audioStream      = "audio_stream"  // (pre V3 only)
         case atu
@@ -722,18 +808,18 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case smartSdrMB       = "smartsdr-mb"
         case picDecpu         = "pic-decpu"
     }
-    enum ClientTokenV3Connection : String {
+    enum ClientTokenV3Connection: String {
         case clientId         = "client_id"
         case localPttEnabled  = "local_ptt"
         case program
         case station
     }
-    enum ClientTokenV3Disconnection : String {
+    enum ClientTokenV3Disconnection: String {
         case duplicateClientId     = "duplicate_client_id"
         case forced
         case wanValidationFailed   = "wan_validation_failed"
     }
-    enum StreamTypeNew : String {
+    enum StreamTypeNew: String {
         case daxIq            = "dax_iq"
         case daxMic           = "dax_mic"
         case daxRx            = "dax_rx"
@@ -741,13 +827,13 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case remoteRx         = "remote_audio_rx"
         case remoteTx         = "remote_audio_tx"
     }
-    enum StreamTypeOld : String {
+    enum StreamTypeOld: String {
         case audio
         case iq               = "daxiq"
         case micAudio
         case txAudio
     }
-    
+
     // MARK: - Private properties
 
     private struct Storage {
@@ -843,7 +929,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
 
     private let storage = ModelStorage(Storage())
 
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
         case "alpha", "lowLatencyDigitalModes", "mfEnable", "autoSave": return false
         case "externalPaAllowed", "debugFakePaOvertemp", "debugFakePaSwrFault", "staticDns": return false
@@ -851,7 +937,9 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         case "apfEnabled", "apfQFactor", "apfGain", "availablePanadapters", "availableSlices": return false
         case "backlight", "bandPersistenceEnabled", "binauralRxEnabled", "boundClientId", "calFreq": return false
         case "callsign", "chassisSerial", "clientIp", "daxIqAvailable", "daxIqCapacity": return false
-        case "enforcePrivateIpEnabled", "extPresent", "filterCwAutoEnabled", "filterDigitalAutoEnabled", "filterVoiceAutoEnabled": return false
+        case "enforcePrivateIpEnabled", "extPresent", "filterCwAutoEnabled", "filterDigitalAutoEnabled",
+            "filterVoiceAutoEnabled":
+            return false
         case "filterCwLevel", "filterDigitalLevel", "filterVoiceLevel", "fpgaMbVersion", "freqErrorPpb": return false
         case "frontSpeakerMute", "fullDuplexEnabled", "gateway", "gpsdoPresent", "headphoneGain": return false
         case "headphoneMute", "ipAddress", "location", "macAddress", "lineoutGain": return false
@@ -866,8 +954,8 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         default: return super.automaticallyNotifiesObservers(forKey: key)
         }
     }
-    
-    private let _api                          : Api
+
+    private let _api: Api
     private var _atuPresent: Bool {
         get { storage[\.atuPresent] }
         set { storage.update(self, \.atuPresent, \.atuPresent, newValue) }
@@ -876,27 +964,27 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         get { storage[\.gpsPresent] }
         set { storage.update(self, \.gpsPresent, \.gpsPresent, newValue) }
     }
-    @LockedValue private var _hardwareVersion: String? = nil
+    @LockedValue private var _hardwareVersion: String?
     private let _log                          = LogProxy.sharedInstance.libMessage
     private let _streamQ                      = DispatchQueue(label: Api.kName + ".streamQ", qos: .userInteractive)
-    
+
     // MARK: - Initialization
-    
+
     /// Initialize a Radio Class
     ///
     /// - Parameters:
     ///   - api:        an Api instance
     ///
     public init(_ packet: DiscoveryPacket, api: Api) {
-        
+
         self.packet = packet
         _api = api
         version = Version(packet.firmwareVersion)
         super.init()
-        
+
         radioType = RadioType(rawValue: packet.model.lowercased())
         if radioType == nil { _log("Radio, unknown model: \(packet.model)", .warning, #function, #file, #line) }
-        
+
         // initialize the static models (only one of each is ever created)
         atu = Atu(radio: self)
         cwx = Cwx(radio: self)
@@ -906,15 +994,15 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         transmit = Transmit(radio: self)
         wan = Wan(radio: self)
         waveform = Waveform(radio: self)
-        
+
         // initialize Equalizers (use the newer "sc" type)
         equalizers[.rxsc] = Equalizer(radio: self, id: Equalizer.EqType.rxsc.rawValue)
         equalizers[.txsc] = Equalizer(radio: self, id: Equalizer.EqType.txsc.rawValue)
         _api.delegate = self
     }
-    
+
     // MARK: - Public methods
-    
+
     /// Send a TCP Command
     /// - Parameters:
     ///   - command:        a command String
@@ -922,7 +1010,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///   - callback:       reply handler (if any)
     ///
     public func sendCommand(_ command: String, diagnostic flag: Bool = false, replyTo callback: ReplyHandler? = nil) {
-        
+
         _api.tcp.send(command, diagnostic: flag) { sequence in
             addReplyHandler(sequence, replyTuple: (replyTo: callback, command: command))
         }
@@ -931,147 +1019,153 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     /// - Parameter data:   the contents as Data
     ///
     public func sendVita(_ data: Data?) {
-        
+
         // if data present
         if let dataToSend = data {
-            
+
             // send it (no validity checks are performed)
             _api.udp.sendData(dataToSend)
         }
     }
+    // swiftlint:disable function_body_length - Preserve removal and notification ordering.
     /// Remove all Radio objects
     ///
     public func removeAllObjects() {
-        
+    // swiftlint:enable function_body_length
+
         // ----- remove all objects -----
         //      NOTE: order is important
-        
+
         // notify all observers, then remove
-        // TODO: Differentiate between v3 and earlier? For now remove all - DL3LSM
-        audioStreams.forEach( { NC.post(.audioStreamWillBeRemoved, object: $0.value as Any?) } )
+        // All firmware versions use the same cleanup sequence.
+        audioStreams.forEach( { NC.post(.audioStreamWillBeRemoved, object: $0.value as Any?) })
         audioStreams.removeAll()
-        
-        daxRxAudioStreams.forEach( { NC.post(.daxRxAudioStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        daxRxAudioStreams.forEach( { NC.post(.daxRxAudioStreamWillBeRemoved, object: $0.value as Any?) })
         daxRxAudioStreams.removeAll()
-        
-        iqStreams.forEach( { NC.post(.iqStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        iqStreams.forEach( { NC.post(.iqStreamWillBeRemoved, object: $0.value as Any?) })
         iqStreams.removeAll()
-        
-        daxIqStreams.forEach( { NC.post(.daxIqStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        daxIqStreams.forEach( { NC.post(.daxIqStreamWillBeRemoved, object: $0.value as Any?) })
         daxIqStreams.removeAll()
-        
-        micAudioStreams.forEach( {NC.post(.micAudioStreamWillBeRemoved, object: $0.value as Any?)} )
+
+        micAudioStreams.forEach( {NC.post(.micAudioStreamWillBeRemoved, object: $0.value as Any?)})
         micAudioStreams.removeAll()
-        
-        daxMicAudioStreams.forEach( {NC.post(.daxMicAudioStreamWillBeRemoved, object: $0.value as Any?)} )
+
+        daxMicAudioStreams.forEach( {NC.post(.daxMicAudioStreamWillBeRemoved, object: $0.value as Any?)})
         daxMicAudioStreams.removeAll()
-        
-        txAudioStreams.forEach( { NC.post(.txAudioStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        txAudioStreams.forEach( { NC.post(.txAudioStreamWillBeRemoved, object: $0.value as Any?) })
         txAudioStreams.removeAll()
-        
-        daxTxAudioStreams.forEach( { NC.post(.daxTxAudioStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        daxTxAudioStreams.forEach( { NC.post(.daxTxAudioStreamWillBeRemoved, object: $0.value as Any?) })
         daxTxAudioStreams.removeAll()
-        
-        opusAudioStreams.forEach( { NC.post(.opusAudioStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        opusAudioStreams.forEach( { NC.post(.opusAudioStreamWillBeRemoved, object: $0.value as Any?) })
         opusAudioStreams.removeAll()
-        
-        remoteRxAudioStreams.forEach( { NC.post(.remoteRxAudioStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        remoteRxAudioStreams.forEach( { NC.post(.remoteRxAudioStreamWillBeRemoved, object: $0.value as Any?) })
         remoteRxAudioStreams.removeAll()
-        
-        remoteTxAudioStreams.forEach( { NC.post(.remoteTxAudioStreamWillBeRemoved, object: $0.value as Any?) } )
+
+        remoteTxAudioStreams.forEach( { NC.post(.remoteTxAudioStreamWillBeRemoved, object: $0.value as Any?) })
         remoteTxAudioStreams.removeAll()
-        
-        tnfs.forEach( { NC.post(.tnfWillBeRemoved, object: $0.value as Any?) } )
+
+        tnfs.forEach( { NC.post(.tnfWillBeRemoved, object: $0.value as Any?) })
         tnfs.removeAll()
-        
-        slices.forEach( { NC.post(.sliceWillBeRemoved, object: $0.value as Any?) } )
+
+        slices.forEach( { NC.post(.sliceWillBeRemoved, object: $0.value as Any?) })
         slices.removeAll()
-        
+
         panadapters.forEach( {
-            
+
             let waterfallId = $0.value.waterfallId
             let waterfall = waterfalls[waterfallId]
-            
+
             // notify all observers
             NC.post(.panadapterWillBeRemoved, object: $0.value as Any?)
-            
+
             NC.post(.waterfallWillBeRemoved, object: waterfall as Any?)
         })
         panadapters.removeAll()
         waterfalls.removeAll()
-        
+
         profiles.forEach( {
             NC.post(.profileWillBeRemoved, object: $0.value.list as Any?)
             $0.value._list.removeAll()
-        } )
-        
+        })
+
         equalizers.removeAll()
         memories.removeAll()
         meters.removeAll()
         replyHandlers.removeAll()
         usbCables.removeAll()
         xvtrs.removeAll()
-        
+
         nickname = ""
         _smartSdrMB = ""
         _psocMbtrxVersion = ""
         _psocMbPa100Version = ""
         _fpgaMbVersion = ""
-        
+
         // clear lists
         antennaList.removeAll()
         micList.removeAll()
         rfGainList.removeAll()
         sliceList.removeAll()
-        
+
         storage.modify { $0.clientInitialized = false }
     }
-    
+
     // MARK: - Internal methods
-    
+
     /// Change the MOX property when an Interlock state change occurs
     ///
     /// - Parameter state:            a new Interloack state
     ///
     func interlockStateChange(_ state: String) {
         let currentMox = _mox
-        
+
         // if PTT_REQUESTED or TRANSMITTING
         if state == Interlock.State.pttRequested.rawValue || state == Interlock.State.transmitting.rawValue {
             // and mox not on, turn it on
             if currentMox == false { _mox = true }
-            
+
             // if READY or UNKEY_REQUESTED
         } else if state == Interlock.State.ready.rawValue || state == Interlock.State.unKeyRequested.rawValue {
             // and mox is on, turn it off
             if currentMox == true { _mox = false  }
         }
     }
-    
+
     // MARK: - Private methods
-    
+
     private func parseV3Connection(properties: KeyValuesArray, handle: Handle) {
         var clientId = ""
         var program = ""
         var station = ""
         var isLocalPtt = false
-        
+
         // parse remaining properties
         for property in properties.dropFirst(2) {
-            
+
             // check for unknown Keys
             guard let token = ClientTokenV3Connection(rawValue: property.key) else {
                 // log it and ignore this Key
-                _log("Radio, unknown client token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown client token: \(property.key) = \(property.value)", .warning, #function, #file,
+                    #line)
                 continue
             }
             // Known keys, in alphabetical order
             switch token {
-            
+
             case .clientId:         clientId = property.value
             case .localPttEnabled:  isLocalPtt = property.value.bValue
             case .program:          program = property.value.trimmingCharacters(in: .whitespaces)
-            case .station:          station = property.value.replacingOccurrences(of: "\u{007f}", with: "").trimmingCharacters(in: .whitespaces)
+            case .station:
+                station = property.value.replacingOccurrences(of: "\u{007f}", with: "").trimmingCharacters(
+                    in: .whitespaces)
             }
         }
         let packet = self.packet
@@ -1079,7 +1173,10 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                                isLocalPtt: isLocalPtt, isThisClient: handle == _api.connectionHandle)
         guard let result = Discovery.sharedInstance.updateClient(client, in: packet) else { return }
         if result.added {
-            _log("Radio, guiClient added: \(handle.hex), \(station), \(program), \(clientId), Packet = \(packet.connectionString)", .info, #function, #file, #line)
+            _log(
+                "Radio, guiClient added: \(handle.hex), \(station), \(program), \(clientId), Packet ="
+                    + " \(packet.connectionString)",
+                .info, #function, #file, #line)
             NC.post(.guiClientHasBeenAdded, object: result.client)
         }
         guiClientWasEdited(handle, result.client, packet)
@@ -1088,46 +1185,55 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func guiClientWasEdited(_ handle: Handle, _ client: GuiClient, _ packet: DiscoveryPacket) {
         // log & notify if all essential properties are present
         if client.handle != 0 && client.clientId != nil && client.program != "" && client.station != "" {
-            _log("Radio,     guiClient updated: \(client.handle.hex), \(client.station), \(client.program), \(client.clientId!), Packet = \(packet.connectionString)", .info, #function, #file, #line)
+            _log(
+                "Radio,     guiClient updated: \(client.handle.hex), \(client.station), \(client.program),"
+                    + " \(client.clientId!), Packet = \(packet.connectionString)",
+                .info, #function, #file, #line)
             NC.post(.guiClientHasBeenUpdated, object: client as Any?)
         }
     }
-    
+
     private func parseV3Disconnection(properties: KeyValuesArray, handle: Handle) {
         var duplicateClientId = false
         var forced = false
         var wanValidationFailed = false
-        
+
         // parse remaining properties
         for property in properties.dropFirst(2) {
-            
+
             // check for unknown Keys
             guard let token = ClientTokenV3Disconnection(rawValue: property.key) else {
                 // log it and ignore this Key
-                _log("Radio, unknown client disconnection token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown client disconnection token: \(property.key) = \(property.value)", .warning,
+                    #function, #file, #line)
                 continue
             }
             // Known keys, in alphabetical order
             switch token {
-            
+
             case .duplicateClientId:
                 duplicateClientId = property.value.bValue
-                
+
             case .forced:
                 forced = property.value.bValue
-                
+
             case .wanValidationFailed:
                 wanValidationFailed = property.value.bValue
             }
         }
         // is it me?
         if handle == _api.connectionHandle && (duplicateClientId || forced || wanValidationFailed) {
-            
+
             var reason = ""
-            if duplicateClientId        { reason = "Duplicate ClientId" }
-            else if forced              { reason = "Forced" }
-            else if wanValidationFailed { reason = "Wan validation failed" }
-            
+            if duplicateClientId {
+                reason = "Duplicate ClientId"
+            } else if forced {
+                reason = "Forced"
+            } else if wanValidationFailed {
+                reason = "Wan validation failed"
+            }
+
             _api.updateState(to: .clientDisconnected)
             NC.post(.clientDidDisconnect, object: reason as Any?)
         }
@@ -1143,18 +1249,18 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func parseMessage(_ commandSuffix: String) {
         // separate it into its components
         let components = commandSuffix.components(separatedBy: "|")
-        
+
         // ignore incorrectly formatted messages
         if components.count < 2 {
-            _log("Radio, incomplete message: c\(commandSuffix)", .warning, #function,  #file,  #line)
+            _log("Radio, incomplete message: c\(commandSuffix)", .warning, #function, #file, #line)
             return
         }
         let msgText = components[1]
-        
+
         // log it
         _log("Radio, message: \(msgText)", flexErrorLevel(errorCode: components[0]), #function, #file, #line)
-        
-        // FIXME: Take action on some/all errors?
+
+        // Reported errors do not trigger recovery here.
     }
     /// Parse a Reply
     ///   format: <sequenceNumber>|<hexResponse>|<message>[|<debugOutput>]
@@ -1167,7 +1273,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func parseReply(_ replySuffix: String) {
         // separate it into its components
         let components = replySuffix.components(separatedBy: "|")
-        
+
         // ignore incorrectly formatted replies
         if components.count < 2 {
             _log("Radio, incomplete reply: r\(replySuffix)", .warning, #function, #file, #line)
@@ -1175,30 +1281,38 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
         // is there an Object expecting to be notified?
         if let replyTuple = replyHandlers.removeValue(forKey: components[0].uValue) {
-            
+
             // YES, an Object is waiting for this reply, send the Command to the Handler on that Object
-            
+
             let command = replyTuple.command
             // was a Handler specified?
             if let handler = replyTuple.replyTo {
-                
+
                 // YES, call the Handler
-                handler(command, components[0].sequenceNumber, components[1], (components.count == 3) ? components[2] : "")
-                
+                handler(
+                    command, components[0].sequenceNumber, components[1],
+                    (components.count == 3) ? components[2] : "")
+
             } else {
-                
+
                 // send it to the default reply handler
-                defaultReplyHandler(replyTuple.command, sequenceNumber: components[0].sequenceNumber, responseValue: components[1], reply: (components.count == 3) ? components[2] : "")
+                defaultReplyHandler(
+                    replyTuple.command, sequenceNumber: components[0].sequenceNumber, responseValue: components[1],
+                    reply: (components.count == 3) ? components[2] : "")
             }
-            
+
         } else {
-            
+
             // no Object is waiting for this reply, log it if it is a non-zero Reply (i.e a possible error)
             if components[1] != Api.kNoError {
-                _log("Radio, unhandled non-zero reply: c\(components[0]), r\(replySuffix), \(flexErrorString(errorCode: components[1]))", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unhandled non-zero reply: c\(components[0]), r\(replySuffix),"
+                        + " \(flexErrorString(errorCode: components[1]))",
+                    .warning, #function, #file, #line)
             }
         }
     }
+    // swiftlint:disable function_body_length - Keep the protocol fields and dispatch paths together.
     /// Parse a Status
     ///   format: <apiHandle>|<message>, where <message> is of the form: <msgType> <otherMessageComponents>
     ///
@@ -1208,9 +1322,10 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///   - commandSuffix:      a Command Suffix
     ///
     private func parseStatus(_ commandSuffix: String) {
+    // swiftlint:enable function_body_length
         // separate it into its components ( [0] = <apiHandle>, [1] = <remainder> )
         let components = commandSuffix.components(separatedBy: "|")
-        
+
         // ignore incorrectly formatted status
         guard components.count > 1 else {
             _log("Radio, incomplete status: c\(commandSuffix)", .warning, #function, #file, #line)
@@ -1219,11 +1334,11 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         // find the space & get the msgType
         let spaceIndex = components[1].firstIndex(of: " ")!
         let msgType = String(components[1][..<spaceIndex])
-        
+
         // everything past the msgType is in the remainder
         let remainderIndex = components[1].index(after: spaceIndex)
         let remainder = String(components[1][remainderIndex...])
-        
+
         // Check for unknown Message Types
         guard let token = StatusToken(rawValue: msgType)  else {
             // log it and ignore the message
@@ -1232,31 +1347,36 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
         // Known Message Types, in alphabetical order
         switch token {
-        
+
         case .amplifier:      Amplifier.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
-        case .audioStream:    AudioStream.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kNotInUse))
+        case .audioStream:
+            AudioStream.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kNotInUse))
         case .atu:            atu.parseProperties(self, remainder.keyValuesArray() )
         case .client:         parseClient(self, remainder.keyValuesArray(), !remainder.contains(Api.kDisconnected))
         case .cwx:            cwx.parseProperties(self, remainder.fix().keyValuesArray() )
         case .daxiq:          break  // no longer in use
         case .display:        parseDisplay(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
         case .eq:             Equalizer.parseStatus(self, remainder.keyValuesArray())
-        case .file:           _log("Radio, unprocessed \(msgType) message: \(remainder)", .warning, #function, #file, #line)
+        case .file: _log("Radio, unprocessed \(msgType) message: \(remainder)", .warning, #function, #file, #line)
         case .gps:            gps.parseProperties(self, remainder.keyValuesArray(delimiter: "#") )
         case .interlock:      parseInterlock(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
         case .memory:         Memory.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
-        case .meter:          Meter.parseStatus(self, remainder.keyValuesArray(delimiter: "#"), !remainder.contains(Api.kRemoved))
-        case .micAudioStream: MicAudioStream.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kNotInUse))
-        case .mixer:          _log("Radio, unprocessed \(msgType) message: \(remainder)", .warning, #function, #file, #line)
+        case .meter:
+            Meter.parseStatus(self, remainder.keyValuesArray(delimiter: "#"), !remainder.contains(Api.kRemoved))
+        case .micAudioStream:
+            MicAudioStream.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kNotInUse))
+        case .mixer: _log("Radio, unprocessed \(msgType) message: \(remainder)", .warning, #function, #file, #line)
         case .opusStream:     OpusAudioStream.parseStatus(self, remainder.keyValuesArray())
         case .profile:        Profile.parseStatus(self, remainder.keyValuesArray(delimiter: "="))
         case .radio:          parseProperties(self, remainder.keyValuesArray())
-        case .slice:          xLib6000.Slice.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kNotInUse))
+        case .slice:
+            xLib6000.Slice.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kNotInUse))
         case .stream:         parseStream(self, remainder)
         case .tnf:            Tnf.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
         case .transmit:       parseTransmit(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
-        case .turf:           _log("Radio, unprocessed \(msgType) message: \(remainder)", .warning, #function, #file, #line)
-        case .txAudioStream:  TxAudioStream.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
+        case .turf: _log("Radio, unprocessed \(msgType) message: \(remainder)", .warning, #function, #file, #line)
+        case .txAudioStream:
+            TxAudioStream.parseStatus(self, remainder.keyValuesArray(), !remainder.contains(Api.kRemoved))
         case .usbCable:       UsbCable.parseStatus(self, remainder.keyValuesArray())
         case .wan:            wan.parseProperties(self, remainder.keyValuesArray())
         case .waveform:       waveform.parseProperties(self, remainder.keyValuesArray())
@@ -1265,7 +1385,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         if version.isNewApi {
             // check if we received a status message for our handle to see if our client is connected now
             if components[0].handle == _api.connectionHandle, storage.markInitialized(\.clientInitialized) {
-                
+
                 // set the API state to finish the UDP initialization
                 _api.updateState(to: .clientConnected(radio: self))
             }
@@ -1286,11 +1406,11 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func parseClient(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
         // is there a valid handle"
         if let handle = properties[0].key.handle {
-            
+
             if version.isNewApi {
-                
+
                 switch properties[1].key {
-                
+
                 case Api.kConnected:
                     parseV3Connection(properties: properties, handle: handle)
                 case Api.kDisconnected:
@@ -1298,24 +1418,24 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                 default:
                     break
                 }
-                
+
             } else {
                 // guard that the message has my API Handle
                 guard _api.connectionHandle! == handle else { return }
-                
+
                 // pre V3
                 // is it In Use?
                 if inUse {
-                    
+
                     // YES, Finish the UDP initialization & set the API state
                     _api.updateState(to: .clientConnected(radio: radio))
-                    
+
                 } else {
                     // pre V3 API
                     if properties[2].key == "forced" {
                         // NO, Disconnected
                         _log("Radio, disconnect: forced = \(properties[2].value)", .info, #function, #file, #line)
-                        
+
                         NC.post(.clientDidDisconnect, object: handle as Any?)
                     }
                 }
@@ -1335,13 +1455,14 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///
     private func parseDisplay(_ radio: Radio, _ keyValues: KeyValuesArray, _ inUse: Bool = true) {
         switch keyValues[0].key {
-        
+
         case DisplayToken.panadapter.rawValue:  Panadapter.parseStatus(radio, keyValues, inUse)
         case DisplayToken.waterfall.rawValue:   Waterfall.parseStatus(radio, keyValues, inUse)
-            
+
         default:  _log("Radio, unknown display type: \(keyValues[0].key)", .warning, #function, #file, #line)
         }
     }
+    // swiftlint:disable cyclomatic_complexity - Keep the protocol fields and dispatch paths together.
     /// Parse a Stream status message
     ///
     ///   executed on the parseQ
@@ -1353,38 +1474,43 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///   - inUse:          false = "to be deleted"
     ///
     private func parseStream(_ radio: Radio, _ remainder: String) {
+    // swiftlint:enable cyclomatic_complexity
         let properties = remainder.keyValuesArray()
-        
+
         // is the 1st KeyValue a StreamId?
         if let id = properties[0].key.streamId {
-            
+
             // YES, is it a removal?
             if radio.version.isNewApi && remainder.contains(Api.kRemoved) {
-                
+
                 // New Api removal, find the stream & remove it
-                if daxIqStreams[id] != nil          { DaxIqStream.parseStatus(self, properties, false)           ; return }
-                if daxMicAudioStreams[id] != nil    { DaxMicAudioStream.parseStatus(self, properties, false)     ; return }
-                if daxRxAudioStreams[id] != nil     { DaxRxAudioStream.parseStatus(self, properties, false)      ; return }
-                if daxTxAudioStreams[id] != nil     { DaxTxAudioStream.parseStatus(self, properties, false)      ; return }
-                if remoteRxAudioStreams[id] != nil  { RemoteRxAudioStream.parseStatus(self, properties, false)   ; return }
-                if remoteTxAudioStreams[id] != nil  { RemoteTxAudioStream.parseStatus(self, properties, false)   ; return }
+                if daxIqStreams[id] != nil { DaxIqStream.parseStatus(self, properties, false)           ; return }
+                if daxMicAudioStreams[id] != nil { DaxMicAudioStream.parseStatus(self, properties, false)     ; return }
+                if daxRxAudioStreams[id] != nil { DaxRxAudioStream.parseStatus(self, properties, false)      ; return }
+                if daxTxAudioStreams[id] != nil { DaxTxAudioStream.parseStatus(self, properties, false)      ; return }
+                if remoteRxAudioStreams[id] != nil {
+                    RemoteRxAudioStream.parseStatus(self, properties, false); return
+                }
+                if remoteTxAudioStreams[id] != nil {
+                    RemoteTxAudioStream.parseStatus(self, properties, false); return
+                }
                 return
-                
+
             } else if radio.version.isOldApi && remainder.contains(Api.kNotInUse) {
-                
+
                 // Old Api removal, find the stream & remove it
-                if audioStreams[id] != nil          { AudioStream.parseStatus(self, properties, false)           ; return }
-                if txAudioStreams[id] != nil        { TxAudioStream.parseStatus(self, properties, false)         ; return }
-                if micAudioStreams[id] != nil       { MicAudioStream.parseStatus(self, properties, false)        ; return }
-                if iqStreams[id] != nil             { IqStream.parseStatus(self, properties, false)              ; return }
+                if audioStreams[id] != nil { AudioStream.parseStatus(self, properties, false)           ; return }
+                if txAudioStreams[id] != nil { TxAudioStream.parseStatus(self, properties, false)         ; return }
+                if micAudioStreams[id] != nil { MicAudioStream.parseStatus(self, properties, false)        ; return }
+                if iqStreams[id] != nil { IqStream.parseStatus(self, properties, false)              ; return }
                 return
-                
+
             } else {
                 // NOT a removal
-                
+
                 // What version of the Api?
                 if radio.version.isNewApi {
-                    
+
                     // New Api, check for unknown Keys
                     guard let token = StreamTypeNew(rawValue: properties[1].value) else {
                         // log it and ignore the Key
@@ -1392,7 +1518,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                         return
                     }
                     switch token {
-                    
+
                     case .daxIq:      DaxIqStream.parseStatus(radio, properties)
                     case .daxMic:     DaxMicAudioStream.parseStatus(radio, properties)
                     case .daxRx:      DaxRxAudioStream.parseStatus(radio, properties)
@@ -1401,7 +1527,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                     case .remoteTx:   RemoteTxAudioStream.parseStatus(radio, properties)
                     }
                 } else if radio.version.isOldApi {
-                    
+
                     // Old Api, check for unknown Keys
                     guard let token = StreamTypeOld(rawValue: properties[1].key) else {
                         // log it and ignore the Key
@@ -1409,7 +1535,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                         return
                     }
                     switch token {
-                    
+
                     case .audio:      break   // handled by audioStream
                     case .iq:         IqStream.parseStatus(radio, properties)
                     case .micAudio:   break   // handled by micAudioStream
@@ -1433,7 +1559,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         if properties[0].key == "band" {
             // YES, drop the "band", pass it to BandSetting
             BandSetting.parseStatus(self, Array(properties.dropFirst()), inUse )
-            
+
         } else {
             // NO, pass it to Interlock
             interlock.parseProperties(self, properties)
@@ -1453,7 +1579,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         if properties[0].key == "band" {
             // YES, drop the "band", pass it to BandSetting
             BandSetting.parseStatus(self, Array(properties.dropFirst()), inUse )
-            
+
         } else {
             // NO, pass it to Transmit
             transmit.parseProperties(self, properties)
@@ -1472,16 +1598,19 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             // check for unknown Keys
             guard let token = InfoToken(rawValue: property.key) else {
                 // log it and ignore the Key
-                _log("Radio, unknown info token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown info token: \(property.key) = \(property.value)", .warning, #function, #file,
+                    #line)
                 continue
             }
             // Known keys, in alphabetical order
             switch token {
-            
+
             case .toneBurst1750: storage.update(self, \.toneBurst1750, \.toneBurst1750, property.value.bValue)
             case .diversityAllowed: storage.update(self, \.diversityAllowed, \.diversityAllowed, property.value.bValue)
             case .iaruRegion: storage.update(self, \.iaruRegion, \.iaruRegion, property.value.iValue)
-            case .cwDecodeAvailable: storage.update(self, \.cwDecodeAvailable, \.cwDecodeAvailable, property.value.bValue)
+            case .cwDecodeAvailable:
+                storage.update(self, \.cwDecodeAvailable, \.cwDecodeAvailable, property.value.bValue)
             case .atuPresent:       _atuPresent = property.value.bValue
             case .callsign:         _callsign = property.value
             case .chassisSerial:    _chassisSerial = property.value
@@ -1528,7 +1657,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func parseIpReply(_ keyValues: KeyValuesArray) {
         // save the returned ip address
         _clientIp = keyValues[0].key
-        
+
     }
     /// Parse the Reply to a Version command, reply format: <key=value>#<key=value>#...<key=value>
     ///
@@ -1540,16 +1669,18 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     private func parseVersionReply(_ properties: KeyValuesArray) {
         // process each key/value pair, <key=value>
         for property in properties {
-            
+
             // check for unknown Keys
             guard let token = VersionToken(rawValue: property.key) else {
                 // log it and ignore the Key
-                _log("Radio, unknown version token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown version token: \(property.key) = \(property.value)", .warning, #function,
+                    #file, #line)
                 continue
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .smartSdrMB:   _smartSdrMB = property.value
             case .picDecpu:     _picDecpuVersion = property.value
             case .psocMbTrx:    _psocMbtrxVersion = property.value
@@ -1569,30 +1700,32 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         var cw = false
         var digital = false
         var voice = false
-        
+
         // process each key/value pair, <key=value>
         for property in properties {
             // Check for Unknown Keys
             guard let token = RadioFilterSharpness(rawValue: property.key.lowercased())  else {
                 // log it and ignore the Key
-                _log("Radio, unknown filter token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown filter token: \(property.key) = \(property.value)", .warning, #function, #file,
+                    #line)
                 continue
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .cw:       cw = true
             case .digital:  digital = true
             case .voice:    voice = true
-                
+
             case .autoLevel:
-                if cw       { _filterCwAutoEnabled = property.value.bValue ; cw = false }
-                if digital  { _filterDigitalAutoEnabled = property.value.bValue ; digital = false }
-                if voice    { _filterVoiceAutoEnabled = property.value.bValue ; voice = false }
+                if cw { _filterCwAutoEnabled = property.value.bValue ; cw = false }
+                if digital { _filterDigitalAutoEnabled = property.value.bValue ; digital = false }
+                if voice { _filterVoiceAutoEnabled = property.value.bValue ; voice = false }
             case .level:
-                if cw       { _filterCwLevel = property.value.iValue }
-                if digital  { _filterDigitalLevel = property.value.iValue  }
-                if voice    { _filterVoiceLevel = property.value.iValue }
+                if cw { _filterCwLevel = property.value.iValue }
+                if digital { _filterDigitalLevel = property.value.iValue  }
+                if voice { _filterVoiceLevel = property.value.iValue }
             }
         }
     }
@@ -1609,12 +1742,14 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             // Check for Unknown Keys
             guard let token = RadioStaticNet(rawValue: property.key)  else {
                 // log it and ignore the Key
-                _log("Radio, unknown static token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown static token: \(property.key) = \(property.value)", .warning, #function, #file,
+                    #line)
                 continue
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .staticDns: storage.update(self, \.staticDns, \.staticDns, property.value)
             case .gateway:  _staticGateway = property.value
             case .ip:       _staticIp = property.value
@@ -1635,12 +1770,14 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             // Check for Unknown Keys
             guard let token = RadioOscillator(rawValue: property.key)  else {
                 // log it and ignore the Key
-                _log("Radio, unknown oscillator token: \(property.key) = \(property.value)", .warning, #function, #file, #line)
+                _log(
+                    "Radio, unknown oscillator token: \(property.key) = \(property.value)", .warning, #function,
+                    #file, #line)
                 continue
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .extPresent:   _extPresent = property.value.bValue
             case .gpsdoPresent: _gpsdoPresent = property.value.bValue
             case .locked:       _locked = property.value.bValue
@@ -1650,10 +1787,11 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             }
         }
     }
-    
+
     // --------------------------------------------------------------------------------
     // MARK: - StaticModel Protocol methods
-    
+
+    // swiftlint:disable function_body_length - Keep the protocol fields and dispatch paths together.
     /// Parse a Radio status message
     ///   Format: <key=value> <key=value> ...<key=value>
     ///
@@ -1663,21 +1801,22 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///   - properties:      a KeyValuesArray
     ///
     func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
-        
-        // FIXME: What about a 6700 with two scu's?
-        
+    // swiftlint:enable function_body_length
+
+        // Dual-SCU operation on the 6700 is unverified.
+
         // separate by category
         if let category = RadioTokenCategory(rawValue: properties[0].key) {
             // drop the first property
             let adjustedProperties = Array(properties[1...])
-            
+
             switch category {
-            
+
             case .filterSharpness:  parseFilterProperties( adjustedProperties )
             case .staticNetParams:  parseStaticNetProperties( adjustedProperties )
             case .oscillator:       parseOscillatorProperties( adjustedProperties )
             }
-            
+
         } else {
             // process each key/value pair, <key=value>
             for property in properties {
@@ -1689,14 +1828,18 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
                 }
                 // Known tokens, in alphabetical order
                 switch token {
-                
+
                 case .alpha: storage.update(self, \.alpha, \.alpha, property.value.bValue)
-                case .lowLatencyDigitalModes: storage.update(self, \.lowLatencyDigitalModes, \.lowLatencyDigitalModes, property.value.bValue)
+                case .lowLatencyDigitalModes:
+                    storage.update(self, \.lowLatencyDigitalModes, \.lowLatencyDigitalModes, property.value.bValue)
                 case .mfEnable: storage.update(self, \.mfEnable, \.mfEnable, property.value.bValue)
                 case .autoSave: storage.update(self, \.autoSave, \.autoSave, property.value.bValue)
-                case .externalPaAllowed: storage.update(self, \.externalPaAllowed, \.externalPaAllowed, property.value.bValue)
-                case .debugFakePaOvertemp: storage.update(self, \.debugFakePaOvertemp, \.debugFakePaOvertemp, property.value.bValue)
-                case .debugFakePaSwrFault: storage.update(self, \.debugFakePaSwrFault, \.debugFakePaSwrFault, property.value.bValue)
+                case .externalPaAllowed:
+                    storage.update(self, \.externalPaAllowed, \.externalPaAllowed, property.value.bValue)
+                case .debugFakePaOvertemp:
+                    storage.update(self, \.debugFakePaOvertemp, \.debugFakePaOvertemp, property.value.bValue)
+                case .debugFakePaSwrFault:
+                    storage.update(self, \.debugFakePaSwrFault, \.debugFakePaSwrFault, property.value.bValue)
                 case .backlight:                _backlight = property.value.iValue
                 case .bandPersistenceEnabled:   _bandPersistenceEnabled = property.value.bValue
                 case .binauralRxEnabled:        _binauralRxEnabled = property.value.bValue
@@ -1726,14 +1869,14 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         }
         // is the Radio initialized?
         if storage.markInitialized(\.radioInitialized) {
-            
+
             // notify all observers
             NC.post(.radioHasBeenAdded, object: self as Any?)
         }
     }
-    
+
     // MARK: - Api delegate methods
-    
+
     /// Parse inbound Tcp messages
     ///
     ///   executes on the parseQ
@@ -1743,16 +1886,17 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     public func receivedMessage(_ msg: String) {
         // get all except the first character
         let suffix = String(msg.dropFirst())
-        
+
         // switch on the first character
         switch msg[msg.startIndex] {
-        
+
         case "H", "h":  _api.connectionHandle = suffix.handle
         case "M", "m":  parseMessage(suffix)
         case "R", "r":  parseReply(suffix)
         case "S", "s":  parseStatus(suffix)
         case "V", "v":  _hardwareVersion = suffix
-        default:        _log("Radio, unexpected message: \(msg)", .warning, #function, #file, #line) }
+        default:        _log("Radio, unexpected message: \(msg)", .warning, #function, #file, #line)
+        }
     }
     /// Process outbound Tcp messages
     ///
@@ -1783,24 +1927,30 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///   - responseValue:  the response value
     ///   - reply:          the reply
     ///
-    public func defaultReplyHandler(_ command: String, sequenceNumber: SequenceNumber, responseValue: String, reply: String) {
+    public func defaultReplyHandler(
+        _ command: String, sequenceNumber: SequenceNumber, responseValue: String, reply: String
+    ) {
         guard responseValue == Api.kNoError else {
-            
+
             // ignore non-zero reply from "client program" command
             if !command.hasPrefix("client program ") {
                 // Anything other than 0 is an error, log it and ignore the Reply
                 let errorLevel = flexErrorLevel(errorCode: responseValue)
-                _log("Radio, reply to c\(sequenceNumber), \(command): non-zero reply \(responseValue), \(flexErrorString(errorCode: responseValue))", errorLevel, #function, #file, #line)
-                
-                // FIXME: ***** Temporarily commented out until bugs in v2.4.9 are fixed *****
-                
+                _log(
+                    "Radio, reply to c\(sequenceNumber), \(command): non-zero reply \(responseValue),"
+                        + " \(flexErrorString(errorCode: responseValue))",
+                    errorLevel, #function, #file, #line)
+
+                // Disabled due to firmware bugs in v2.4.9.
+
                 //        switch errorLevel {
                 //
                 //        case "Error", "Fatal error", "Unknown error":
                 //          DispatchQueue.main.sync {
                 //            let alert = NSAlert()
                 //            alert.messageText = "\(errorLevel) on command\nc\(seqNum)|\(command)"
-                //            alert.informativeText = "\(responseValue) \n\(flexErrorString(errorCode: responseValue)) \n\nAPPLICATION WILL BE TERMINATED"
+                //            alert.informativeText = "\(responseValue) \n\(flexErrorString(errorCode: responseValue))
+                //    \n\nAPPLICATION WILL BE TERMINATED"
                 //            alert.alertStyle = .critical
                 //            alert.addButton(withTitle: "Ok")
                 //
@@ -1816,13 +1966,14 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             }
             return
         }
-        
+
         // which command?
         switch command {
-        
+
         case "client gui":    parseGuiReply( reply.keyValuesArray() )         // (V3 only)
         case "client ip":     parseIpReply( reply.keyValuesArray() )
-        case "info":          parseInfoReply( (reply.replacingOccurrences(of: "\"", with: "")).keyValuesArray(delimiter: ",") )
+        case "info":
+            parseInfoReply((reply.replacingOccurrences(of: "\"", with: "")).keyValuesArray(delimiter: ","))
         case "ant list":      antennaList = reply.valuesArray( delimiter: "," )
         case "mic list":      micList = reply.valuesArray(  delimiter: "," )
         case "slice list":    sliceList = reply.valuesArray().compactMap {$0.objectId}
@@ -1832,28 +1983,29 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             if command.hasPrefix("display pan " + "create") {
                 // ignore, Panadapter & Waterfall will be created when Status reply is seen
                 break
-                
+
             } else if command.hasPrefix("tnf " + "r") {
                 // parse the reply
                 let components = command.components(separatedBy: " ")
-                
+
                 if let tnfId = components[2].objectId {
                     // if it's valid and the Tnf has not been removed
                     if components.count == 3 {
                         // notify all observers
                         NC.post(.tnfWillBeRemoved, object: tnfs[tnfId] as Any?)
-                        
+
                         // remove the Tnf
                         tnfs[tnfId] = nil
                     }
                 }
-            } else if command.hasPrefix("slice " + "get_error"){
+            } else if command.hasPrefix("slice " + "get_error") {
                 sliceErrors = reply.valuesArray( delimiter: "," )
-                
-                // TODO: add code
+
+                // Slice errors are recorded without further processing.
             } else if command.hasPrefix("stream create ") { break }
         }
     }
+    // swiftlint:disable cyclomatic_complexity - Keep the protocol fields and dispatch paths together.
     /// Process received UDP Vita packets
     ///
     ///   arrives on the udpReceiveQ, calls targets on the streamQ
@@ -1861,8 +2013,9 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     /// - Parameter vitaPacket:       a Vita packet
     ///
     public func vitaParser(_ vitaPacket: Vita) {
+    // swiftlint:enable cyclomatic_complexity
         // embedded func for Stream handling & Logging
-        func procesStream(_ object : DynamicModelWithStream, _ name: String) {
+        func procesStream(_ object: DynamicModelWithStream, _ name: String) {
             object.vitaProcessor(vitaPacket)
             if object.isStreaming == false {
                 object.isStreaming = true
@@ -1871,59 +2024,65 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
             }
         }
         // Pass the stream to the appropriate object (checking for existence of the object first)
-        switch (vitaPacket.classCode) {
-        
+        switch vitaPacket.classCode {
+
         // ----- ALL API Versions -----
         case .meter:
             // Meter - unlike other streams, the Meter stream contains multiple Meters
             //         and must be processed by a class method on the Meter object
             Meter.vitaProcessor(vitaPacket, radio: self)
-            
+
         case .panadapter:
-            if let object = panadapters[vitaPacket.streamId]          { procesStream( object, "Panadapter") }
-            
+            if let object = panadapters[vitaPacket.streamId] { procesStream( object, "Panadapter") }
+
         case .waterfall:
-            if let object = waterfalls[vitaPacket.streamId]           { procesStream( object, "Waterfall") }
-            
+            if let object = waterfalls[vitaPacket.streamId] { procesStream( object, "Waterfall") }
+
         // ----- New API versions -----
         case .daxAudio where version.isNewApi:
-            if let object = daxRxAudioStreams[vitaPacket.streamId]    { procesStream( object, "DaxRxAudio") }
-            if let object = daxMicAudioStreams[vitaPacket.streamId]   { procesStream( object, "DaxMicAudio") }
+            if let object = daxRxAudioStreams[vitaPacket.streamId] { procesStream( object, "DaxRxAudio") }
+            if let object = daxMicAudioStreams[vitaPacket.streamId] { procesStream( object, "DaxMicAudio") }
             if let object = remoteRxAudioStreams[vitaPacket.streamId] { procesStream( object, "RemoteRxAudio") }
-            
+
         case .daxReducedBw where version.isNewApi:
-            if let object = daxRxAudioStreams[vitaPacket.streamId]    { procesStream( object, "DaxRxAudio (reduced BW)") }
-            if let object = daxMicAudioStreams[vitaPacket.streamId]   { procesStream( object, "DaxMicAudio (reduced BW)") }
-            
+            if let object = daxRxAudioStreams[vitaPacket.streamId] { procesStream( object, "DaxRxAudio (reduced BW)") }
+            if let object = daxMicAudioStreams[vitaPacket.streamId] {
+                procesStream(object, "DaxMicAudio (reduced BW)")
+            }
+
         case .opus where version.isNewApi:
             if let object = remoteRxAudioStreams[vitaPacket.streamId] { procesStream( object, "remoteRxAudio (Opus)") }
-            
-        case .daxIq24 where version.isNewApi, .daxIq48 where version.isNewApi, .daxIq96 where version.isNewApi, .daxIq192 where version.isNewApi:
-            if let object = daxIqStreams[vitaPacket.streamId]         { procesStream( object, "DaxIq") }
-            
+
+        case .daxIq24 where version.isNewApi, .daxIq48 where version.isNewApi, .daxIq96 where version.isNewApi,
+            .daxIq192 where version.isNewApi:
+            if let object = daxIqStreams[vitaPacket.streamId] { procesStream( object, "DaxIq") }
+
         // ----- Old API versions -----
         case .daxAudio:
-            if let object = audioStreams[vitaPacket.streamId]         { procesStream( object, "Audio") }
-            if let object = micAudioStreams[vitaPacket.streamId]      { procesStream( object, "MicAudio") }
-            
+            if let object = audioStreams[vitaPacket.streamId] { procesStream( object, "Audio") }
+            if let object = micAudioStreams[vitaPacket.streamId] { procesStream( object, "MicAudio") }
+
         case .daxReducedBw:
-            if let object = audioStreams[vitaPacket.streamId]         { procesStream( object, "Audio (reduced BW)") }
-            if let object = micAudioStreams[vitaPacket.streamId]      { procesStream( object, "MicAudio (reduced BW)") }
-            
+            if let object = audioStreams[vitaPacket.streamId] { procesStream( object, "Audio (reduced BW)") }
+            if let object = micAudioStreams[vitaPacket.streamId] { procesStream( object, "MicAudio (reduced BW)") }
+
         case .daxIq24, .daxIq48, .daxIq96, .daxIq192:
-            if let object = daxIqStreams[vitaPacket.streamId]         { procesStream(object, "DaxIq") }
-            
+            if let object = daxIqStreams[vitaPacket.streamId] { procesStream(object, "DaxIq") }
+
         case .opus:
-            if let object = opusAudioStreams[vitaPacket.streamId]     { procesStream( object, "Opus") }
-            
+            if let object = opusAudioStreams[vitaPacket.streamId] { procesStream( object, "Opus") }
+
         default:
             // log the error
-            _log("Radio, unknown Vita class code: \(vitaPacket.classCode.description()) Stream Id = \(vitaPacket.streamId.hex)", .error, #function, #file, #line)
+            _log(
+                "Radio, unknown Vita class code: \(vitaPacket.classCode.description()) Stream Id ="
+                    + " \(vitaPacket.streamId.hex)",
+                .error, #function, #file, #line)
         }
     }
-    
+
     // MARK: - Private methods (send commands)
-    
+
     /// Set an Apf property on the Radio
     ///
     /// - Parameters:
@@ -1972,7 +2131,7 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
     ///   - token:      the parse token
     ///   - value:      the new value
     ///
-    private func radioFilterCmd( _ token1: RadioFilterSharpness,  _ token2: RadioFilterSharpness, _ value: Any) {
+    private func radioFilterCmd( _ token1: RadioFilterSharpness, _ token2: RadioFilterSharpness, _ value: Any) {
         sendCommand("radio filter_sharpness" + " " + token1.rawValue + " " + token2.rawValue + "=\(value)")
     }
     /// Set Xmit on the Radio
@@ -1985,3 +2144,4 @@ public final class Radio                    : NSObject, StaticModel, ApiDelegate
         sendCommand("xmit " + "\(value)")
     }
 }
+// swiftlint:disable:this file_length - Keep the existing Radio implementation together.

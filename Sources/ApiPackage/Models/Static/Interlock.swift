@@ -8,9 +8,9 @@
 
 import Foundation
 
-extension Interlock : Encodable {
+extension Interlock: Encodable {
 
-  enum CodingKeys : String, CodingKey {
+  enum CodingKeys: String, CodingKey {
     case _accTxEnabled
     case _accTxDelay
     case _accTxReqEnabled
@@ -65,16 +65,18 @@ extension Interlock : Encodable {
   }
 }
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 /// Interlock Class implementation
 ///
 ///      creates an Interlock instance to be used by a Client to support the
 ///      processing of interlocks. Interlock objects are added, removed and
 ///      updated by the incoming TCP messages.
 ///
-public final class Interlock : NSObject, StaticModel {
-    
+public final class Interlock: NSObject, StaticModel {
+// swiftlint:enable type_body_length
+
   // MARK: - Public properties
-  
+
   @objc dynamic public var tuneTxSuppress: Bool { storage[\.tuneTxSuppress] }
 
   @objc dynamic public var accTxEnabled: Bool {
@@ -94,28 +96,36 @@ public final class Interlock : NSObject, StaticModel {
   @objc dynamic public var accTxReqEnabled: Bool {
     get { storage[\.accTxReqEnabled] }
     set {
-        storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) { interlockCmd(.accTxReqEnabled, newValue.as1or0) }
+            storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) {
+                interlockCmd(.accTxReqEnabled, newValue.as1or0)
+            }
     }
   }
 
   @objc dynamic public var accTxReqPolarity: Bool {
     get { storage[\.accTxReqPolarity] }
     set {
-        storage.update(self, \.accTxReqPolarity, \.accTxReqPolarity, newValue) { interlockCmd(.accTxReqPolarity, newValue.as1or0) }
+            storage.update(self, \.accTxReqPolarity, \.accTxReqPolarity, newValue) {
+                interlockCmd(.accTxReqPolarity, newValue.as1or0)
+            }
     }
   }
 
   @objc dynamic public var rcaTxReqEnabled: Bool {
     get { storage[\.rcaTxReqEnabled] }
     set {
-        storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) { interlockCmd(.rcaTxReqEnabled, newValue.asTF) }
+            storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) {
+                interlockCmd(.rcaTxReqEnabled, newValue.asTF)
+            }
     }
   }
 
   @objc dynamic public var rcaTxReqPolarity: Bool {
     get { storage[\.rcaTxReqPolarity] }
     set {
-        storage.update(self, \.rcaTxReqPolarity, \.rcaTxReqPolarity, newValue) { interlockCmd(.rcaTxReqPolarity, newValue.asTF) }
+            storage.update(self, \.rcaTxReqPolarity, \.rcaTxReqPolarity, newValue) {
+                interlockCmd(.rcaTxReqPolarity, newValue.asTF)
+            }
     }
   }
 
@@ -175,15 +185,15 @@ public final class Interlock : NSObject, StaticModel {
     }
   }
 
-  @objc dynamic public var amplifier      : String  { _amplifier }
-  @objc dynamic public var reason         : String  { _reason }
-  @objc dynamic public var source         : String  { _source }
-  @objc dynamic public var state          : String  { _state }
-  @objc dynamic public var txAllowed      : Bool    { _txAllowed }
-  @objc dynamic public var txClientHandle : Handle    { _txClientHandle }
+  @objc dynamic public var amplifier: String { _amplifier }
+  @objc dynamic public var reason: String { _reason }
+  @objc dynamic public var source: String { _source }
+  @objc dynamic public var state: String { _state }
+  @objc dynamic public var txAllowed: Bool { _txAllowed }
+  @objc dynamic public var txClientHandle: Handle { _txClientHandle }
 
   // MARK: - Internal properties
-  
+
   var _accTxEnabled: Bool {
       get { storage[\.accTxEnabled] }
       set { storage.update(self, \.accTxEnabled, \.accTxEnabled, newValue) }
@@ -264,7 +274,7 @@ public final class Interlock : NSObject, StaticModel {
       get { storage[\.tx3Enabled] }
       set { storage.update(self, \.tx3Enabled, \.tx3Enabled, newValue) }
   }
-  
+
   enum Token: String {
     case tuneTxSuppress = "tune_tx_suppress"
     case accTxEnabled       = "acc_tx_enabled"
@@ -317,13 +327,13 @@ public final class Interlock : NSObject, StaticModel {
   }
 
   // MARK: - Private properties
-  
-  private let _radio        : Radio
+
+  private let _radio: Radio
   private let _log          = LogProxy.sharedInstance.libMessage
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize Interlock
   ///
   /// - Parameters:
@@ -333,13 +343,15 @@ public final class Interlock : NSObject, StaticModel {
     _radio = radio
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
   /// Parse an Interlock status message
-  ///   Format: <"timeout", value> <"acc_txreq_enable", 1|0> <"rca_txreq_enable", 1|0> <"acc_txreq_polarity", 1|0> <"rca_txreq_polarity", 1|0>
-  ///              <"tx1_enabled", 1|0> <"tx1_delay", value> <"tx2_enabled", 1|0> <"tx2_delay", value> <"tx3_enabled", 1|0> <"tx3_delay", value>
+  ///   Format: <"timeout", value> <"acc_txreq_enable", 1|0> <"rca_txreq_enable", 1|0> <"acc_txreq_polarity", 1|0>
+  ///    <"rca_txreq_polarity", 1|0>
+  ///              <"tx1_enabled", 1|0> <"tx1_delay", value> <"tx2_enabled", 1|0> <"tx2_delay", value> <"tx3_enabled",
+  ///    1|0> <"tx3_delay", value>
   ///              <"acc_tx_enabled", 1|0> <"acc_tx_delay", value> <"tx_delay", value>
   ///           OR
   ///   Format: <"state", value> <"tx_allowed", 1|0>
@@ -353,10 +365,10 @@ public final class Interlock : NSObject, StaticModel {
     if properties[0].key == "band" {
       // YES, drop the "band", parse in BandSetting model
       BandSetting.parseStatus(radio, Array(properties.dropFirst()))
-    
+
     } else {
       // NO, process each key/value pair, <key=value>
-      for property in properties {        
+      for property in properties {
         // Check for Unknown Keys
         guard let token = Token(rawValue: property.key)  else {
           // log it and ignore the Key
@@ -365,7 +377,7 @@ public final class Interlock : NSObject, StaticModel {
         }
         // Known tokens, in alphabetical order
         switch token {
-          
+
         case .tuneTxSuppress: storage.update(self, \.tuneTxSuppress, \.tuneTxSuppress, property.value.bValue)
         case .accTxEnabled:     _accTxEnabled = property.value.bValue
         case .accTxDelay:       _accTxDelay = property.value.iValue
@@ -388,14 +400,14 @@ public final class Interlock : NSObject, StaticModel {
         case .tx2Delay:         _tx2Delay = property.value.iValue
         case .tx2Enabled:       _tx2Enabled = property.value.bValue
         case .tx3Delay:         _tx3Delay = property.value.iValue
-        case .tx3Enabled:       _tx3Enabled = property.value.bValue           
+        case .tx3Enabled:       _tx3Enabled = property.value.bValue
         }
       }
     }
   }
-  
+
   // MARK: - Public methods
-  
+
   /// Export model properties as a JSON String
   /// - Throws:       encoding errors
   /// - Returns:      a JSON encoded String
@@ -412,22 +424,22 @@ public final class Interlock : NSObject, StaticModel {
   ///
   public func restore(from json: String) throws {
     // properties to be restored
-    struct Values : Codable {
-      var _accTxEnabled      : Bool
-      var _accTxDelay        : Int
-      var _accTxReqEnabled   : Bool
-      var _accTxReqPolarity  : Bool
-      var _rcaTxReqEnabled   : Bool
-      var _rcaTxReqPolarity  : Bool
-      var _timeout           : Int
-      var _txAllowed         : Bool
-      var _txDelay           : Int
-      var _tx1Delay          : Int
-      var _tx1Enabled        : Bool
-      var _tx2Delay          : Int
-      var _tx2Enabled        : Bool
-      var _tx3Delay          : Int
-      var _tx3Enabled        : Bool
+    struct Values: Codable {
+      var _accTxEnabled: Bool
+      var _accTxDelay: Int
+      var _accTxReqEnabled: Bool
+      var _accTxReqPolarity: Bool
+      var _rcaTxReqEnabled: Bool
+      var _rcaTxReqPolarity: Bool
+      var _timeout: Int
+      var _txAllowed: Bool
+      var _txDelay: Int
+      var _tx1Delay: Int
+      var _tx1Enabled: Bool
+      var _tx2Delay: Int
+      var _tx2Enabled: Bool
+      var _tx3Delay: Int
+      var _tx3Enabled: Bool
     }
     let values = try JSONDecoder().decode(Values.self, from: Data(json.utf8))
 
@@ -460,7 +472,7 @@ public final class Interlock : NSObject, StaticModel {
   private func interlockCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("interlock " + token.rawValue + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -489,7 +501,7 @@ public final class Interlock : NSObject, StaticModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "tuneTxSuppress": return false
       case "accTxEnabled", "accTxDelay", "accTxReqEnabled", "accTxReqPolarity":
@@ -507,3 +519,4 @@ public final class Interlock : NSObject, StaticModel {
       }
   }
 }
+// swiftlint:disable:this file_length - Keep the existing Interlock implementation together.

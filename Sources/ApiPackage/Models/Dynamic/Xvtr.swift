@@ -17,12 +17,12 @@ import Foundation
 ///      the incoming TCP messages. They are collected in the xvtrs
 ///      collection on the Radio object.
 ///
-public final class Xvtr : NSObject, DynamicModel {
-  
+public final class Xvtr: NSObject, DynamicModel {
+
   // MARK: - Public properties
-  
-  public let id : XvtrId
-  
+
+  public let id: XvtrId
+
   @objc dynamic public var ifFrequency: Hz {
     get { storage[\.ifFrequency] }
     set {
@@ -82,10 +82,10 @@ public final class Xvtr : NSObject, DynamicModel {
   }
 
   @objc dynamic public var twoMeterInt: Int { storage[\.twoMeterInt] }
-  
+
   // MARK: - Internal properties
 
-  enum Token : String {
+  enum Token: String {
     case name
     case ifFrequency        = "if_freq"
     case isValid            = "is_valid"
@@ -102,10 +102,10 @@ public final class Xvtr : NSObject, DynamicModel {
   // MARK: - Private properties
 
   private let _log         = LogProxy.sharedInstance.libMessage
-  private let _radio       : Radio
+  private let _radio: Radio
 
   // MARK: - Initialization
-  
+
   /// Initialize an Xvtr
   ///
   /// - Parameters:
@@ -117,7 +117,7 @@ public final class Xvtr : NSObject, DynamicModel {
     self.id = id
     super.init()
   }
-  
+
   // MARK: - Class methods
 
   /// Parse an Xvtr status message
@@ -130,20 +130,20 @@ public final class Xvtr : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true ) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true ) {
     // Format:  <id, > <name, > <"rf_freq", value> <"if_freq", value> <"lo_error", value> <"max_power", value>
     //              <"rx_gain",value> <"order", value> <"rx_only", 1|0> <"is_valid", 1|0> <"preferred", 1|0>
     //              <"two_meter_int", value>
     //      OR
     // Format: <id, > <"in_use", 0>
-    
+
     // get the id
     if let id = properties[0].key.objectId {
       // isthe Xvtr in use?
       if inUse {
         let model = radio.xvtrs[id] ?? radio.xvtrs.insertIfAbsent(Xvtr(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // does it exist?
         if let model = radio.xvtrs[id] {
@@ -151,16 +151,16 @@ public final class Xvtr : NSObject, DynamicModel {
           NC.post(.xvtrWillBeRemoved, object: model)
 
           guard radio.xvtrs.remove(model, forKey: id) else { return }
-          
+
           LogProxy.sharedInstance.libMessage("Xvtr, removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.xvtrHasBeenRemoved, object: id as Any?)
         }
       }
     }
   }
-  
+
   // MARK: - Instance methods
-  
+
   /// Parse Xvtr key/value pairs
   ///
   ///   PropertiesParser protocol method, executes on the parseQ
@@ -179,17 +179,17 @@ public final class Xvtr : NSObject, DynamicModel {
       // Known keys, in alphabetical order
       switch token {
 
-        case .name:         storage.update(self, \.name, \.name, property.value)
-        case .ifFrequency:  storage.update(self, \.ifFrequency, \.ifFrequency, property.value.mhzToHz)
-        case .isValid:      storage.update(self, \.isValid, \.isValid, property.value.bValue)
-        case .loError:      storage.update(self, \.loError, \.loError, property.value.iValue)
-        case .maxPower:     storage.update(self, \.maxPower, \.maxPower, property.value.iValue)
-        case .order:        storage.update(self, \.order, \.order, property.value.iValue)
-        case .preferred:    storage.update(self, \.preferred, \.preferred, property.value.bValue)
-        case .rfFrequency:  storage.update(self, \.rfFrequency, \.rfFrequency, property.value.mhzToHz)
-        case .rxGain:       storage.update(self, \.rxGain, \.rxGain, property.value.iValue)
-        case .rxOnly:       storage.update(self, \.rxOnly, \.rxOnly, property.value.bValue)
-        case .twoMeterInt:  storage.update(self, \.twoMeterInt, \.twoMeterInt, property.value.iValue)
+      case .name:         storage.update(self, \.name, \.name, property.value)
+      case .ifFrequency:  storage.update(self, \.ifFrequency, \.ifFrequency, property.value.mhzToHz)
+      case .isValid:      storage.update(self, \.isValid, \.isValid, property.value.bValue)
+      case .loError:      storage.update(self, \.loError, \.loError, property.value.iValue)
+      case .maxPower:     storage.update(self, \.maxPower, \.maxPower, property.value.iValue)
+      case .order:        storage.update(self, \.order, \.order, property.value.iValue)
+      case .preferred:    storage.update(self, \.preferred, \.preferred, property.value.bValue)
+      case .rfFrequency:  storage.update(self, \.rfFrequency, \.rfFrequency, property.value.mhzToHz)
+      case .rxGain:       storage.update(self, \.rxGain, \.rxGain, property.value.iValue)
+      case .rxOnly:       storage.update(self, \.rxOnly, \.rxOnly, property.value.bValue)
+      case .twoMeterInt:  storage.update(self, \.twoMeterInt, \.twoMeterInt, property.value.iValue)
       }
     }
     // is the waterfall initialized?
@@ -207,13 +207,13 @@ public final class Xvtr : NSObject, DynamicModel {
   ///
   public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("xvtr remove " + "\(id)", replyTo: callback)
-    
+
     // notify all observers
 //    NC.post(.xvtrWillBeRemoved, object: self as Any?)
   }
-  
+
   // MARK: - Private methods
-  
+
   /// Set an Xvtr property on the Radio
   ///
   /// - Parameters:
@@ -223,7 +223,7 @@ public final class Xvtr : NSObject, DynamicModel {
   private func xvtrCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("xvtr set " + "\(id) " + token.rawValue + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -243,7 +243,7 @@ public final class Xvtr : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "ifFrequency", "isValid", "loError", "name":
           return false

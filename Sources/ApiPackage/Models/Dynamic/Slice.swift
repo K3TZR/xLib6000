@@ -11,6 +11,7 @@ import Foundation
 public typealias SliceId  = ObjectId
 public typealias Hz       = Int
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 /// Slice Class implementation
 ///
 ///      creates a Slice instance to be used by a Client to support the
@@ -18,17 +19,17 @@ public typealias Hz       = Int
 ///      updated by the incoming TCP messages. They are collected in the
 ///      slices collection on the Radio object.
 ///
-public final class Slice  : NSObject, DynamicModel {
-  
-  
+public final class Slice: NSObject, DynamicModel {
+// swiftlint:enable type_body_length
+
   // MARK: - Static properties
-  
+
   static let kMinOffset                     = -99_999      // frequency offset range
   static let kMaxOffset                     = 99_999
-  
+
   // MARK: - Public properties
-  
-  public                let id              : SliceId
+
+  public                let id: SliceId
 
   @objc dynamic public var chainMode: String { storage[\.chainMode] }
   @objc dynamic public var agcThresholdMode: String { storage[\.agcThresholdMode] }
@@ -113,19 +114,35 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public var dfmPreDeEmphasisEnabled: Bool {
     get { _dfmPreDeEmphasisEnabled }
-    set { storage.update(self, \.dfmPreDeEmphasisEnabled, \.dfmPreDeEmphasisEnabled, newValue) { sliceCmd(.dfmPreDeEmphasisEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.dfmPreDeEmphasisEnabled, \.dfmPreDeEmphasisEnabled, newValue) {
+                sliceCmd(.dfmPreDeEmphasisEnabled, newValue.as1or0)
+            }
+        }
   }
   @objc dynamic public var digitalLowerOffset: Int {
     get { _digitalLowerOffset }
-    set { storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) { sliceCmd(.digitalLowerOffset, newValue) } }
+        set {
+            storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) {
+                sliceCmd(.digitalLowerOffset, newValue)
+            }
+        }
   }
   @objc dynamic public var digitalUpperOffset: Int {
     get { _digitalUpperOffset }
-    set { storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) { sliceCmd(.digitalUpperOffset, newValue) } }
+        set {
+            storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) {
+                sliceCmd(.digitalUpperOffset, newValue)
+            }
+        }
   }
   @objc dynamic public var diversityEnabled: Bool {
     get { _diversityEnabled }
-    set { storage.update(self, \.diversityEnabled, \.diversityEnabled, newValue) { sliceCmd(.diversityEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.diversityEnabled, \.diversityEnabled, newValue) {
+                sliceCmd(.diversityEnabled, newValue.as1or0)
+            }
+        }
   }
   @objc dynamic public var filterHigh: Int {
     get { _filterHigh }
@@ -151,11 +168,19 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public var fmRepeaterOffset: Float {
     get { _fmRepeaterOffset }
-    set { storage.update(self, \.fmRepeaterOffset, \.fmRepeaterOffset, newValue) { sliceCmd( .fmRepeaterOffset, newValue) } }
+        set {
+            storage.update(self, \.fmRepeaterOffset, \.fmRepeaterOffset, newValue) {
+                sliceCmd(.fmRepeaterOffset, newValue)
+            }
+        }
   }
   @objc dynamic public var fmToneBurstEnabled: Bool {
     get { _fmToneBurstEnabled }
-    set { storage.update(self, \.fmToneBurstEnabled, \.fmToneBurstEnabled, newValue) { sliceCmd( .fmToneBurstEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.fmToneBurstEnabled, \.fmToneBurstEnabled, newValue) {
+                sliceCmd(.fmToneBurstEnabled, newValue.as1or0)
+            }
+        }
   }
   @objc dynamic public var fmToneFreq: Float {
     get { _fmToneFreq }
@@ -208,15 +233,27 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public var playbackEnabled: Bool {
     get { _playbackEnabled }
-    set { storage.update(self, \.playbackEnabled, \.playbackEnabled, newValue) { sliceCmd( .playbackEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.playbackEnabled, \.playbackEnabled, newValue) {
+                sliceCmd(.playbackEnabled, newValue.as1or0)
+            }
+        }
   }
   @objc dynamic public var recordEnabled: Bool {
     get { _recordEnabled }
-    set { storage.update(self, \.recordEnabled, \.recordEnabled, newValue) { sliceCmd(.recordEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.recordEnabled, \.recordEnabled, newValue) {
+                sliceCmd(.recordEnabled, newValue.as1or0)
+            }
+        }
   }
   @objc dynamic public var repeaterOffsetDirection: String {
     get { _repeaterOffsetDirection }
-    set { storage.update(self, \.repeaterOffsetDirection, \.repeaterOffsetDirection, newValue) { sliceCmd( .repeaterOffsetDirection, newValue) } }
+        set {
+            storage.update(self, \.repeaterOffsetDirection, \.repeaterOffsetDirection, newValue) {
+                sliceCmd(.repeaterOffsetDirection, newValue)
+            }
+        }
   }
   @objc dynamic public var rfGain: Int {
     get { _rfGain }
@@ -256,7 +293,11 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public var squelchEnabled: Bool {
     get { _squelchEnabled }
-    set { storage.update(self, \.squelchEnabled, \.squelchEnabled, newValue) { sliceCmd( .squelchEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.squelchEnabled, \.squelchEnabled, newValue) {
+                sliceCmd(.squelchEnabled, newValue.as1or0)
+            }
+        }
   }
   @objc dynamic public var squelchLevel: Int {
     get { _squelchLevel }
@@ -296,7 +337,6 @@ public final class Slice  : NSObject, DynamicModel {
     set { storage.update(self, \.xitOffset, \.xitOffset, newValue) { sliceCmd( .xitOffset, newValue) } }
   }
 
-  
   @objc dynamic public var autoPan: Bool {
     get { _autoPan }
     set { storage.update(self, \.autoPan, \.autoPan, newValue) }
@@ -324,7 +364,7 @@ public final class Slice  : NSObject, DynamicModel {
     set { if _diversityParent != newValue { if _diversityIsAllowed { _diversityParent = newValue } }}}
   @objc dynamic public var inUse: Bool {
     return _inUse }
-  
+
   @objc dynamic public var modeList: [String] {
     get { _modeList }
     set { storage.update(self, \.modeList, \.modeList, newValue) }
@@ -364,17 +404,17 @@ public final class Slice  : NSObject, DynamicModel {
   @objc dynamic public var rxAntList: [Radio.AntennaPort] {
     get { _rxAntList }
     set { _rxAntList = newValue } }
-  
+
   @objc dynamic public var clientHandle: Handle {
     return _clientHandle }
-  
+
   @objc dynamic public var sliceLetter: String? {
     return _sliceLetter }
-  
+
   @objc dynamic public var txAntList: [Radio.AntennaPort] {
     get { _txAntList }
     set { _txAntList = newValue } }
-  
+
   @objc dynamic public var wide: Bool {
     get { _wide }
     set { _wide = newValue } }
@@ -385,326 +425,326 @@ public final class Slice  : NSObject, DynamicModel {
   }
   @objc dynamic public  let daxChoices      = Api.kDaxChannels
 
-  public enum Offset : String, Sendable {
+  public enum Offset: String, Sendable {
     case up
     case down
     case simplex
   }
-  public enum AgcMode : String, CaseIterable, Sendable {
+  public enum AgcMode: String, CaseIterable, Sendable {
     case off
     case slow
     case med
     case fast
-    
+
     static func names() -> [String] {
       return [AgcMode.off.rawValue, AgcMode.slow.rawValue, AgcMode.med.rawValue, AgcMode.fast.rawValue]
     }
   }
 
   // MARK: - Internal properties
-  
-  var _active : Bool {
+
+  var _active: Bool {
     get { storage[\.active] }
     set { storage.update(self, \.active, \.active, newValue) }
   }
-  var _agcMode : String {
+  var _agcMode: String {
     get { storage[\.agcMode] }
     set { storage.update(self, \.agcMode, \.agcMode, newValue) }
   }
-  var _agcOffLevel : Int {
+  var _agcOffLevel: Int {
     get { storage[\.agcOffLevel] }
     set { storage.update(self, \.agcOffLevel, \.agcOffLevel, newValue) }
   }
-  var _agcThreshold : Int {
+  var _agcThreshold: Int {
     get { storage[\.agcThreshold] }
     set { storage.update(self, \.agcThreshold, \.agcThreshold, newValue) }
   }
-  var _anfEnabled : Bool {
+  var _anfEnabled: Bool {
     get { storage[\.anfEnabled] }
     set { storage.update(self, \.anfEnabled, \.anfEnabled, newValue) }
   }
-  var _anfLevel : Int {
+  var _anfLevel: Int {
     get { storage[\.anfLevel] }
     set { storage.update(self, \.anfLevel, \.anfLevel, newValue) }
   }
-  var _apfEnabled : Bool {
+  var _apfEnabled: Bool {
     get { storage[\.apfEnabled] }
     set { storage.update(self, \.apfEnabled, \.apfEnabled, newValue) }
   }
-  var _apfLevel : Int {
+  var _apfLevel: Int {
     get { storage[\.apfLevel] }
     set { storage.update(self, \.apfLevel, \.apfLevel, newValue) }
   }
-  var _audioGain : Int {
+  var _audioGain: Int {
     get { storage[\.audioGain] }
     set { storage.update(self, \.audioGain, \.audioGain, newValue) }
   }
-  var _audioMute : Bool {
+  var _audioMute: Bool {
     get { storage[\.audioMute] }
     set { storage.update(self, \.audioMute, \.audioMute, newValue) }
   }
-  var _audioPan : Int {
+  var _audioPan: Int {
     get { storage[\.audioPan] }
     set { storage.update(self, \.audioPan, \.audioPan, newValue) }
   }
-  var _autoPan : Bool {
+  var _autoPan: Bool {
     get { storage[\.autoPan] }
     set { storage.update(self, \.autoPan, \.autoPan, newValue) }
   }
-  var _clientHandle : Handle {
+  var _clientHandle: Handle {
     get { storage[\.clientHandle] }
     set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
   }
-  var _daxChannel : Int {
+  var _daxChannel: Int {
     get { storage[\.daxChannel] }
     set { storage.update(self, \.daxChannel, \.daxChannel, newValue) }
   }
-  var _daxClients : Int {
+  var _daxClients: Int {
     get { storage[\.daxClients] }
     set { storage.update(self, \.daxClients, \.daxClients, newValue) }
   }
-  var _daxTxEnabled : Bool {
+  var _daxTxEnabled: Bool {
     get { storage[\.daxTxEnabled] }
     set { storage.update(self, \.daxTxEnabled, \.daxTxEnabled, newValue) }
   }
-  var _detached : Bool {
+  var _detached: Bool {
     get { storage[\.detached] }
     set { storage.update(self, \.detached, \.detached, newValue) }
   }
-  var _dfmPreDeEmphasisEnabled : Bool {
+  var _dfmPreDeEmphasisEnabled: Bool {
     get { storage[\.dfmPreDeEmphasisEnabled] }
     set { storage.update(self, \.dfmPreDeEmphasisEnabled, \.dfmPreDeEmphasisEnabled, newValue) }
   }
-  var _digitalLowerOffset : Int {
+  var _digitalLowerOffset: Int {
     get { storage[\.digitalLowerOffset] }
     set { storage.update(self, \.digitalLowerOffset, \.digitalLowerOffset, newValue) }
   }
-  var _digitalUpperOffset : Int {
+  var _digitalUpperOffset: Int {
     get { storage[\.digitalUpperOffset] }
     set { storage.update(self, \.digitalUpperOffset, \.digitalUpperOffset, newValue) }
   }
-  var _diversityChild : Bool {
+  var _diversityChild: Bool {
     get { storage[\.diversityChild] }
     set { storage.update(self, \.diversityChild, \.diversityChild, newValue) }
   }
-  var _diversityEnabled : Bool {
+  var _diversityEnabled: Bool {
     get { storage[\.diversityEnabled] }
     set { storage.update(self, \.diversityEnabled, \.diversityEnabled, newValue) }
   }
-  var _diversityIndex : Int {
+  var _diversityIndex: Int {
     get { storage[\.diversityIndex] }
     set { storage.update(self, \.diversityIndex, \.diversityIndex, newValue) }
   }
-  var _diversityParent : Bool {
+  var _diversityParent: Bool {
     get { storage[\.diversityParent] }
     set { storage.update(self, \.diversityParent, \.diversityParent, newValue) }
   }
-  var _filterHigh : Int {
+  var _filterHigh: Int {
     get { storage[\.filterHigh] }
     set { storage.update(self, \.filterHigh, \.filterHigh, newValue) }
   }
-  var _filterLow : Int {
+  var _filterLow: Int {
     get { storage[\.filterLow] }
     set { storage.update(self, \.filterLow, \.filterLow, newValue) }
   }
-  var _fmDeviation : Int {
+  var _fmDeviation: Int {
     get { storage[\.fmDeviation] }
     set { storage.update(self, \.fmDeviation, \.fmDeviation, newValue) }
   }
-  var _fmRepeaterOffset : Float {
+  var _fmRepeaterOffset: Float {
     get { storage[\.fmRepeaterOffset] }
     set { storage.update(self, \.fmRepeaterOffset, \.fmRepeaterOffset, newValue) }
   }
-  var _fmToneBurstEnabled : Bool {
+  var _fmToneBurstEnabled: Bool {
     get { storage[\.fmToneBurstEnabled] }
     set { storage.update(self, \.fmToneBurstEnabled, \.fmToneBurstEnabled, newValue) }
   }
-  var _fmToneFreq : Float {
+  var _fmToneFreq: Float {
     get { storage[\.fmToneFreq] }
     set { storage.update(self, \.fmToneFreq, \.fmToneFreq, newValue) }
   }
-  var _fmToneMode : String {
+  var _fmToneMode: String {
     get { storage[\.fmToneMode] }
     set { storage.update(self, \.fmToneMode, \.fmToneMode, newValue) }
   }
-  var _frequency : Hz {
+  var _frequency: Hz {
     get { storage[\.frequency] }
     set { storage.update(self, \.frequency, \.frequency, newValue) }
   }
-  var _inUse : Bool {
+  var _inUse: Bool {
     get { storage[\.inUse] }
     set { storage.update(self, \.inUse, \.inUse, newValue) }
   }
-  var _locked : Bool {
+  var _locked: Bool {
     get { storage[\.locked] }
     set { storage.update(self, \.locked, \.locked, newValue) }
   }
-  var _loopAEnabled : Bool {
+  var _loopAEnabled: Bool {
     get { storage[\.loopAEnabled] }
     set { storage.update(self, \.loopAEnabled, \.loopAEnabled, newValue) }
   }
-  var _loopBEnabled : Bool {
+  var _loopBEnabled: Bool {
     get { storage[\.loopBEnabled] }
     set { storage.update(self, \.loopBEnabled, \.loopBEnabled, newValue) }
   }
-  var _mode : String {
+  var _mode: String {
     get { storage[\.mode] }
     set { storage.update(self, \.mode, \.mode, newValue) }
   }
-  var _modeList : [String] {
+  var _modeList: [String] {
     get { storage[\.modeList] }
     set { storage.update(self, \.modeList, \.modeList, newValue) }
   }
-  var _nbEnabled : Bool {
+  var _nbEnabled: Bool {
     get { storage[\.nbEnabled] }
     set { storage.update(self, \.nbEnabled, \.nbEnabled, newValue) }
   }
-  var _nbLevel : Int {
+  var _nbLevel: Int {
     get { storage[\.nbLevel] }
     set { storage.update(self, \.nbLevel, \.nbLevel, newValue) }
   }
-  var _nrEnabled : Bool {
+  var _nrEnabled: Bool {
     get { storage[\.nrEnabled] }
     set { storage.update(self, \.nrEnabled, \.nrEnabled, newValue) }
   }
-  var _nrLevel : Int {
+  var _nrLevel: Int {
     get { storage[\.nrLevel] }
     set { storage.update(self, \.nrLevel, \.nrLevel, newValue) }
   }
-  var _nr2 : Int {
+  var _nr2: Int {
     get { storage[\.nr2] }
     set { storage.update(self, \.nr2, \.nr2, newValue) }
   }
-  var _owner : Int {
+  var _owner: Int {
     get { storage[\.owner] }
     set { storage.update(self, \.owner, \.owner, newValue) }
   }
-  var _panadapterId     : PanadapterStreamId  {
+  var _panadapterId: PanadapterStreamId {
     get { storage[\.panadapterId] }
     set { storage.update(self, \.panadapterId, \.panadapterId, newValue) }
   }
-  var _playbackEnabled : Bool {
+  var _playbackEnabled: Bool {
     get { storage[\.playbackEnabled] }
     set { storage.update(self, \.playbackEnabled, \.playbackEnabled, newValue) }
   }
-  var _postDemodBypassEnabled : Bool {
+  var _postDemodBypassEnabled: Bool {
     get { storage[\.postDemodBypassEnabled] }
     set { storage.update(self, \.postDemodBypassEnabled, \.postDemodBypassEnabled, newValue) }
   }
-  var _postDemodHigh : Int {
+  var _postDemodHigh: Int {
     get { storage[\.postDemodHigh] }
     set { storage.update(self, \.postDemodHigh, \.postDemodHigh, newValue) }
   }
-  var _postDemodLow : Int {
+  var _postDemodLow: Int {
     get { storage[\.postDemodLow] }
     set { storage.update(self, \.postDemodLow, \.postDemodLow, newValue) }
   }
-  var _qskEnabled : Bool {
+  var _qskEnabled: Bool {
     get { storage[\.qskEnabled] }
     set { storage.update(self, \.qskEnabled, \.qskEnabled, newValue) }
   }
-  var _recordEnabled : Bool {
+  var _recordEnabled: Bool {
     get { storage[\.recordEnabled] }
     set { storage.update(self, \.recordEnabled, \.recordEnabled, newValue) }
   }
-  var _recordLength : Float {
+  var _recordLength: Float {
     get { storage[\.recordLength] }
     set { storage.update(self, \.recordLength, \.recordLength, newValue) }
   }
-  var _repeaterOffsetDirection : String {
+  var _repeaterOffsetDirection: String {
     get { storage[\.repeaterOffsetDirection] }
     set { storage.update(self, \.repeaterOffsetDirection, \.repeaterOffsetDirection, newValue) }
   }
-  var _rfGain : Int {
+  var _rfGain: Int {
     get { storage[\.rfGain] }
     set { storage.update(self, \.rfGain, \.rfGain, newValue) }
   }
-  var _ritEnabled : Bool {
+  var _ritEnabled: Bool {
     get { storage[\.ritEnabled] }
     set { storage.update(self, \.ritEnabled, \.ritEnabled, newValue) }
   }
-  var _ritOffset : Int {
+  var _ritOffset: Int {
     get { storage[\.ritOffset] }
     set { storage.update(self, \.ritOffset, \.ritOffset, newValue) }
   }
-  var _rttyMark : Int {
+  var _rttyMark: Int {
     get { storage[\.rttyMark] }
     set { storage.update(self, \.rttyMark, \.rttyMark, newValue) }
   }
-  var _rttyShift : Int {
+  var _rttyShift: Int {
     get { storage[\.rttyShift] }
     set { storage.update(self, \.rttyShift, \.rttyShift, newValue) }
   }
-  var _rxAnt : String {
+  var _rxAnt: String {
     get { storage[\.rxAnt] }
     set { storage.update(self, \.rxAnt, \.rxAnt, newValue) }
   }
-  var _rxAntList : [String] {
+  var _rxAntList: [String] {
     get { storage[\.rxAntList] }
     set { storage.update(self, \.rxAntList, \.rxAntList, newValue) }
   }
-  var _sampleRate : Int {
+  var _sampleRate: Int {
     get { storage[\.sampleRate] }
     set { storage.update(self, \.sampleRate, \.sampleRate, newValue) }
   }
-  var _sliceLetter : String? {
+  var _sliceLetter: String? {
     get { storage[\.sliceLetter] }
     set { storage.update(self, \.sliceLetter, \.sliceLetter, newValue) }
   }
-  var _step : Int {
+  var _step: Int {
     get { storage[\.step] }
     set { storage.update(self, \.step, \.step, newValue) }
   }
-  var _squelchEnabled : Bool {
+  var _squelchEnabled: Bool {
     get { storage[\.squelchEnabled] }
     set { storage.update(self, \.squelchEnabled, \.squelchEnabled, newValue) }
   }
-  var _squelchLevel : Int {
+  var _squelchLevel: Int {
     get { storage[\.squelchLevel] }
     set { storage.update(self, \.squelchLevel, \.squelchLevel, newValue) }
   }
-  var _stepList : String {
+  var _stepList: String {
     get { storage[\.stepList] }
     set { storage.update(self, \.stepList, \.stepList, newValue) }
   }
-  var _txAnt : String {
+  var _txAnt: String {
     get { storage[\.txAnt] }
     set { storage.update(self, \.txAnt, \.txAnt, newValue) }
   }
-  var _txAntList : [String] {
+  var _txAntList: [String] {
     get { storage[\.txAntList] }
     set { storage.update(self, \.txAntList, \.txAntList, newValue) }
   }
-  var _txEnabled : Bool {
+  var _txEnabled: Bool {
     get { storage[\.txEnabled] }
     set { storage.update(self, \.txEnabled, \.txEnabled, newValue) }
   }
-  var _txOffsetFreq : Float {
+  var _txOffsetFreq: Float {
     get { storage[\.txOffsetFreq] }
     set { storage.update(self, \.txOffsetFreq, \.txOffsetFreq, newValue) }
   }
-  var _wide : Bool {
+  var _wide: Bool {
     get { storage[\.wide] }
     set { storage.update(self, \.wide, \.wide, newValue) }
   }
-  var _wnbEnabled : Bool {
+  var _wnbEnabled: Bool {
     get { storage[\.wnbEnabled] }
     set { storage.update(self, \.wnbEnabled, \.wnbEnabled, newValue) }
   }
-  var _wnbLevel : Int {
+  var _wnbLevel: Int {
     get { storage[\.wnbLevel] }
     set { storage.update(self, \.wnbLevel, \.wnbLevel, newValue) }
   }
-  var _xitEnabled : Bool {
+  var _xitEnabled: Bool {
     get { storage[\.xitEnabled] }
     set { storage.update(self, \.xitEnabled, \.xitEnabled, newValue) }
   }
-  var _xitOffset : Int {
+  var _xitOffset: Int {
     get { storage[\.xitOffset] }
     set { storage.update(self, \.xitOffset, \.xitOffset, newValue) }
   }
-  
-  enum Token : String {
+
+  enum Token: String {
     case chainMode = "chain_mode"
     case agcThresholdMode = "agc_threshold_mode"
     case daxIqChannel = "dax_iq_channel"
@@ -931,7 +971,7 @@ public final class Slice  : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "chainMode", "agcThresholdMode", "daxIqChannel", "nrWindowLength": return false
     case "nrDelay", "nrAdaptMode", "nrIsdftMode", "nrlEnabled": return false
@@ -959,16 +999,16 @@ public final class Slice  : NSObject, DynamicModel {
     default: return super.automaticallyNotifiesObservers(forKey: key)
     }
   }
-  
-  private var _diversityIsAllowed   : Bool { return _radio.radioModel == "FLEX-6700" || _radio.radioModel == "FLEX-6700R" }
+
+  private var _diversityIsAllowed: Bool { return _radio.radioModel == "FLEX-6700" || _radio.radioModel == "FLEX-6700R" }
   private let _log                  = LogProxy.sharedInstance.libMessage
-  private let _radio                : Radio
+  private let _radio: Radio
 
   private let kTuneStepList         = [1, 10, 50, 100, 500, 1_000, 2_000, 3_000]
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a Slice status message
   ///   Format: <sliceId> <key=value> <key=value> ...<key=value>
   ///
@@ -980,14 +1020,14 @@ public final class Slice  : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     // get the Id
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
         let model = radio.slices[id] ?? radio.slices.insertIfAbsent(xLib6000.Slice(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // does it exist?
         if let model = radio.slices[id] {
@@ -995,7 +1035,7 @@ public final class Slice  : NSObject, DynamicModel {
           NC.post(.sliceWillBeRemoved, object: model)
 
           guard radio.slices.remove(model, forKey: id) else { return }
-          
+
           LogProxy.sharedInstance.libMessage("Slice removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.sliceHasBeenRemoved, object: id as Any?)
         }
@@ -1004,7 +1044,7 @@ public final class Slice  : NSObject, DynamicModel {
   }
 
   // MARK: - Initialization
-  
+
   /// Initialize a Slice
   ///
   /// - Parameters:
@@ -1015,18 +1055,18 @@ public final class Slice  : NSObject, DynamicModel {
     _radio = radio
     self.id = id
     super.init()
-    
+
     // setup the Step List
-    var stepListString = kTuneStepList.reduce("") {start , value in "\(start), \(String(describing: value))" }
+    var stepListString = kTuneStepList.reduce("") {start, value in "\(start), \(String(describing: value))" }
     stepListString = String(stepListString.dropLast())
     _stepList = stepListString
-    
+
     // set filterLow & filterHigh to default values
     setupDefaultFilters(_mode)
   }
-  
+
   // MARK: - Instance methods
-  
+
   /// Set the default Filter widths
   ///
   /// - Parameters:
@@ -1034,7 +1074,7 @@ public final class Slice  : NSObject, DynamicModel {
   ///
   func setupDefaultFilters(_ mode: String) {
     switch mode.uppercased() {
-      
+
     case "FM", "NFM":
       _filterLow = -8_000
       _filterHigh = 8_000
@@ -1069,9 +1109,9 @@ public final class Slice  : NSObject, DynamicModel {
   ///
   func filterHighLimits(_ value: Int) -> Int {
     var newValue = (value < filterLow + 10 ? filterLow + 10 : value)
-    
+
     switch mode.uppercased() {
-      
+
     case "FM", "NFM":
       _log("Slice, cannot change Filter width in FM mode", .info, #function, #file, #line)
       newValue = value
@@ -1104,9 +1144,9 @@ public final class Slice  : NSObject, DynamicModel {
   ///
   func filterLowLimits(_ value: Int) -> Int {
     var newValue = (value > filterHigh - 10 ? filterHigh - 10 : value)
-    
+
     switch mode.uppercased() {
-      
+
     case "FM", "NFM":
       _log("Slice, cannot change Filter width in FM mode", .info, #function, #file, #line)
       newValue = value
@@ -1129,6 +1169,7 @@ public final class Slice  : NSObject, DynamicModel {
     }
     return newValue
   }
+  // swiftlint:disable function_body_length - Keep the protocol fields and dispatch paths together.
   /// Parse Slice key/value pairs
   ///
   ///   PropertiesParser protocol method, executes on the parseQ
@@ -1136,6 +1177,7 @@ public final class Slice  : NSObject, DynamicModel {
   /// - Parameter properties:       a KeyValuesArray
   ///
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
+  // swiftlint:enable function_body_length
     // process each key/value pair, <key=value>
     for property in properties {
       // check for unknown Keys
@@ -1146,7 +1188,7 @@ public final class Slice  : NSObject, DynamicModel {
       }
       // Known keys, in alphabetical order
       switch token {
-        
+
       case .chainMode: storage.update(self, \.chainMode, \.chainMode, property.value)
       case .agcThresholdMode: storage.update(self, \.agcThresholdMode, \.agcThresholdMode, property.value)
       case .daxIqChannel: storage.update(self, \.daxIqChannel, \.daxIqChannel, property.value.iValue)
@@ -1206,7 +1248,7 @@ public final class Slice  : NSObject, DynamicModel {
       case .diversityEnabled:         _diversityEnabled = property.value.bValue
       case .diversityChild:           _diversityChild = property.value.bValue
       case .diversityIndex:           _diversityIndex = property.value.iValue
-        
+
       case .filterHigh:               _filterHigh = property.value.iValue
       case .filterLow:                _filterLow = property.value.iValue
       case .fmDeviation:              _fmDeviation = property.value.iValue
@@ -1215,7 +1257,10 @@ public final class Slice  : NSObject, DynamicModel {
       case .fmToneMode:               _fmToneMode = property.value
       case .fmToneFreq:               _fmToneFreq = property.value.fValue
       case .frequency:                _frequency = property.value.mhzToHz
-      case .ghost:                    _log("Slice, unprocessed property: \( property.key).\(property.value)", .warning, #function, #file, #line)
+      case .ghost:
+          _log(
+              "Slice, unprocessed property: \( property.key).\(property.value)", .warning, #function, #file,
+              #line)
       case .inUse:                    _inUse = property.value.bValue
       case .locked:                   _locked = property.value.bValue
       case .loopAEnabled:             _loopAEnabled = property.value.bValue
@@ -1243,7 +1288,7 @@ public final class Slice  : NSObject, DynamicModel {
       case .rttyShift:                _rttyShift = property.value.iValue
       case .rxAnt:                    _rxAnt = property.value
       case .rxAntList:                _rxAntList = property.value.list
-      case .sampleRate:               _sampleRate = property.value.iValue           // FIXME: ????? not in v3.2.15 source code
+      case .sampleRate: _sampleRate = property.value.iValue  // Absent from v3.2.15.
       case .sliceLetter:              _sliceLetter = property.value
       case .squelchEnabled:           _squelchEnabled = property.value.bValue
       case .squelchLevel:             _squelchLevel = property.value.iValue
@@ -1261,10 +1306,14 @@ public final class Slice  : NSObject, DynamicModel {
       case .daxClients, .diversityParent, .recordTime: break // ignored
       }
     }
-    if storage.markInitialized(\.initialized, when: { $0.inUse == true && $0.panadapterId != 0 && $0.frequency != 0 && $0.mode != "" }) {
+        if storage.markInitialized(
+            \.initialized, when: { $0.inUse == true && $0.panadapterId != 0 && $0.frequency != 0 && $0.mode != "" }
+        ) {
 
       // notify all observers
-      _log("Slice, added: id = \(id), frequency = \(_frequency), panadapter = \(_panadapterId.hex)", .debug, #function, #file, #line)
+            _log(
+                "Slice, added: id = \(id), frequency = \(_frequency), panadapter = \(_panadapterId.hex)", .debug,
+                #function, #file, #line)
       NC.post(.sliceHasBeenAdded, object: self)
     }
   }
@@ -1272,7 +1321,7 @@ public final class Slice  : NSObject, DynamicModel {
   ///
   public func remove() {
     _radio.sendCommand("slice remove \(id)")
-    
+
     // notify all observers
 //    NC.post(.sliceWillBeRemoved, object: self as Any?)
   }
@@ -1295,7 +1344,7 @@ public final class Slice  : NSObject, DynamicModel {
   public func setRecord(_ value: Bool) {
     _radio.sendCommand("slice set " + "\(id) record=\(value.as1or0)")
   }
-  
+
   public func setPlay(_ value: Bool) {
     _radio.sendCommand("slice set " + "\(id) play=\(value.as1or0)")
   }
@@ -1315,13 +1364,13 @@ public final class Slice  : NSObject, DynamicModel {
   public func sliceLock(_ value: String) {
     _radio.sendCommand("slice " + value + " \(id)")
   }
-  
+
   // MARK: - Private methods
-  
+
   private func sliceCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("slice set " + "\(id) " + token.rawValue + "=\(value)")
   }
-  
+
   private func audioGainCmd(_ value: Int) {
     if _radio.version.isNewApi {
       _radio.sendCommand("slice set " + "\(id) audio_level" + "=\(value)")
@@ -1346,8 +1395,9 @@ public final class Slice  : NSObject, DynamicModel {
     }
   }
 
-  private func filterCmd(low: Any, high: Any) {    
+  private func filterCmd(low: Any, high: Any) {
     _radio.sendCommand("filt " + "\(id)" + " \(low)" + " \(high)")
   }
 
 }
+// swiftlint:disable:this file_length - Keep the existing Slice implementation together.

@@ -17,13 +17,13 @@ public typealias BandId = ObjectId
 ///      updated by the incoming TCP messages. They are collected in the bandSettings
 ///      collection on the Radio object.
 ///
-public final class BandSetting  : NSObject, DynamicModel {
-  
+public final class BandSetting: NSObject, DynamicModel {
+
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
-  
-  public let id : BandId
-  
+
+  public let id: BandId
+
   @objc dynamic public var tuneTxSuppress: Bool { storage[\.tuneTxSuppress] }
 
   @objc dynamic public var accTxEnabled: Bool {
@@ -36,7 +36,9 @@ public final class BandSetting  : NSObject, DynamicModel {
   @objc dynamic public var accTxReqEnabled: Bool {
     get { storage[\.accTxReqEnabled] }
     set {
-        storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) { interlockSet(.accTxReqEnabled, newValue.as1or0) }
+            storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, newValue) {
+                interlockSet(.accTxReqEnabled, newValue.as1or0)
+            }
     }
   }
 
@@ -64,7 +66,9 @@ public final class BandSetting  : NSObject, DynamicModel {
   @objc dynamic public var rcaTxReqEnabled: Bool {
     get { storage[\.rcaTxReqEnabled] }
     set {
-        storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) { interlockSet(.rcaTxReqEnabled, newValue.as1or0) }
+            storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, newValue) {
+                interlockSet(.rcaTxReqEnabled, newValue.as1or0)
+            }
     }
   }
 
@@ -102,15 +106,15 @@ public final class BandSetting  : NSObject, DynamicModel {
         storage.update(self, \.tx3Enabled, \.tx3Enabled, newValue) { interlockSet(.tx3Enabled, newValue.as1or0) }
     }
   }
-  
+
   // MARK: - Internal properties
-  
+
   var _bandName: String {
       get { storage[\.bandName] }
       set { storage.update(self, \.bandName, \.bandName, newValue) }
   }
-  
-  enum Token : String {
+
+  enum Token: String {
     case tuneTxSuppress = "tune_tx_suppress"
     case accTxEnabled             = "acc_tx_enabled"
     case accTxReqEnabled          = "acc_txreq_enable"
@@ -126,14 +130,14 @@ public final class BandSetting  : NSObject, DynamicModel {
   }
 
   // MARK: - Private properties
-  
+
   private let _api                          = Api.sharedInstance
   private let _log                          = LogProxy.sharedInstance.libMessage
-  private let _radio                        : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Protocol class methods
-  
+
   /// Parse a BandSetting status message
   ///
   ///   StatusParser Protocol method, executes on the parseQ
@@ -144,38 +148,42 @@ public final class BandSetting  : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-    // Format:  <band, > <bandId, > <"band_name", name> <"rfpower", power> <"tunepower", tunepower> <"hwalc_enabled", 0/1> <"inhinit", 0/1>
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+    // Format:  <band, > <bandId, > <"band_name", name> <"rfpower", power> <"tunepower", tunepower> <"hwalc_enabled",
+    //    0/1> <"inhinit", 0/1>
     //              OR
-    //          <band, > <bandId, > <"band_name", name> <"acc_txreq_enabled", 0/1> <"rca_txreq_enabled", 0/1> <"acc_tx_enabled", 0/1> <"tx1_enabled", 0/1> <"tx2_enabled", 0/1> <"tx3_enabled", 0/1>
+    //          <band, > <bandId, > <"band_name", name> <"acc_txreq_enabled", 0/1> <"rca_txreq_enabled", 0/1>
+    //    <"acc_tx_enabled", 0/1> <"tx1_enabled", 0/1> <"tx2_enabled", 0/1> <"tx3_enabled", 0/1>
     //              OR
     //          <band, > <bandId, > <"removed", >
-    
+
     // get the Id
     if let id = properties[0].key.objectId {
       // is the object in use?
       if inUse {
-        let model = radio.bandSettings[id] ?? radio.bandSettings.insertIfAbsent(BandSetting(radio: radio, id: id), forKey: id)
+                let model =
+                    radio.bandSettings[id]
+                    ?? radio.bandSettings.insertIfAbsent(BandSetting(radio: radio, id: id), forKey: id)
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-      
+
       } else {
         // does it exist?
         if let model = radio.bandSettings[id] {
           // YES, remove it, notify observers
           NC.post(.bandSettingWillBeRemoved, object: model)
-          
+
           guard radio.bandSettings.remove(model, forKey: id) else { return }
-          
+
           LogProxy.sharedInstance.libMessage("BandSetting removed: id = \(id)", .debug, #function, #file, #line)
           NC.post(.bandSettingHasBeenRemoved, object: id as Any?)
         }
       }
     }
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize a BandSetting
   ///
   /// - Parameters:
@@ -184,13 +192,13 @@ public final class BandSetting  : NSObject, DynamicModel {
   ///
   public init(radio: Radio, id: BandId) {
     _radio = radio
-    self.id = id    
+    self.id = id
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Protocol instance methods
-  
+
   /// Parse BandSetting key/value pairs
   ///
   ///   PropertiesParser Protocol method, , executes on the parseQ
@@ -209,18 +217,18 @@ public final class BandSetting  : NSObject, DynamicModel {
       // Known keys, in alphabetical order
       switch token {
 
-        case .tuneTxSuppress: storage.update(self, \.tuneTxSuppress, \.tuneTxSuppress, property.value.bValue)
-        case .accTxEnabled:     storage.update(self, \.accTxEnabled, \.accTxEnabled, property.value.bValue)
-        case .accTxReqEnabled:  storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, property.value.bValue)
-        case .bandName:         _bandName = property.value
-        case .hwAlcEnabled:     storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, property.value.bValue)
-        case .inhibit:          storage.update(self, \.inhibit, \.inhibit, property.value.bValue)
-        case .rcaTxReqEnabled:  storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, property.value.bValue)
-        case .rfPower:          storage.update(self, \.rfPower, \.rfPower, property.value.iValue)
-        case .tunePower:        storage.update(self, \.tunePower, \.tunePower, property.value.iValue)
-        case .tx1Enabled:       storage.update(self, \.tx1Enabled, \.tx1Enabled, property.value.bValue)
-        case .tx2Enabled:       storage.update(self, \.tx2Enabled, \.tx2Enabled, property.value.bValue)
-        case .tx3Enabled:       storage.update(self, \.tx3Enabled, \.tx3Enabled, property.value.bValue)
+      case .tuneTxSuppress: storage.update(self, \.tuneTxSuppress, \.tuneTxSuppress, property.value.bValue)
+      case .accTxEnabled:     storage.update(self, \.accTxEnabled, \.accTxEnabled, property.value.bValue)
+      case .accTxReqEnabled:  storage.update(self, \.accTxReqEnabled, \.accTxReqEnabled, property.value.bValue)
+      case .bandName:         _bandName = property.value
+      case .hwAlcEnabled:     storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, property.value.bValue)
+      case .inhibit:          storage.update(self, \.inhibit, \.inhibit, property.value.bValue)
+      case .rcaTxReqEnabled:  storage.update(self, \.rcaTxReqEnabled, \.rcaTxReqEnabled, property.value.bValue)
+      case .rfPower:          storage.update(self, \.rfPower, \.rfPower, property.value.iValue)
+      case .tunePower:        storage.update(self, \.tunePower, \.tunePower, property.value.iValue)
+      case .tx1Enabled:       storage.update(self, \.tx1Enabled, \.tx1Enabled, property.value.bValue)
+      case .tx2Enabled:       storage.update(self, \.tx2Enabled, \.tx2Enabled, property.value.bValue)
+      case .tx3Enabled:       storage.update(self, \.tx3Enabled, \.tx3Enabled, property.value.bValue)
       }
     }
     // is the BandSetting initialized?
@@ -236,18 +244,18 @@ public final class BandSetting  : NSObject, DynamicModel {
   /// - Parameter callback:   ReplyHandler (optional)
   ///
   public func remove(callback: ReplyHandler? = nil) {
-    
-    // TODO: test this
-    
+
+    // Removal has not been verified against hardware.
+
     // tell the Radio to remove a Stream
     _radio.sendCommand("transmit band remove " + "\(id)", replyTo: callback)
-    
+
     // notify all observers
 //    NC.post(.bandSettingWillBeRemoved, object: self as Any?)
   }
-  
-  // Mark: - Private methods
-  
+
+  // MARK: - Private methods
+
   /// Set a Transmit property on the Radio
   ///
   /// - Parameters:
@@ -263,10 +271,10 @@ public final class BandSetting  : NSObject, DynamicModel {
   ///   - token:      the parse token
   ///   - value:      the new value
   ///
-  private func interlockSet(_ token: Token, _ value: Any) {    
+  private func interlockSet(_ token: Token, _ value: Any) {
     _radio.sendCommand("interlock bandset \(id) " + token.rawValue + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -287,7 +295,7 @@ public final class BandSetting  : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "tuneTxSuppress": return false
       case "accTxEnabled", "accTxReqEnabled", "bandName", "hwAlcEnabled":

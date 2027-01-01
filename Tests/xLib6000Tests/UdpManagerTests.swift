@@ -18,6 +18,7 @@ struct UdpManagerTests {
         func udpStreamHandler(_ vita: Vita) { streams.continuation.yield(vita.streamId) }
     }
 
+    // swiftlint:disable:next function_body_length - Hardware setup and teardown.
     @Test func registrationAndStreaming() async throws {
         let queue = DispatchQueue(label: "UdpManagerTests.peer")
         let (messages, continuation) = AsyncStream<UdpSocket.Datagram>.makeStream()

@@ -23,7 +23,8 @@ struct TcpConnectionTests {
         }
     }
 
-    private func startListener(on queue: DispatchQueue, accept: @escaping @Sendable (NWConnection) -> Void) async throws -> (NWListener, NWEndpoint.Port) {
+    private func startListener(on queue: DispatchQueue, accept: @escaping @Sendable (NWConnection) -> Void)
+        async throws -> (NWListener, NWEndpoint.Port) {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         let listener = try NWListener(using: parameters)

@@ -10,9 +10,10 @@ import Foundation
 import Network
 
 public typealias SequenceNumber = UInt
-public typealias ReplyHandler = (_ command: String, _ seqNumber: SequenceNumber, _ responseValue: String, _ reply: String) -> Void
+public typealias ReplyHandler = (
+    _ command: String, _ seqNumber: SequenceNumber, _ responseValue: String, _ reply: String
+) -> Void
 public typealias ReplyTuple = (replyTo: ReplyHandler?, command: String)
-
 
 /// Delegate protocol for the TcpManager class
 ///
@@ -48,10 +49,10 @@ protocol TcpManagerDelegate: AnyObject {
   func didDisconnect(reason: String)
 }
 
-///  TcpManager Class implementation
-///
-///      manages all TCP communication between the API and the Radio (hardware)
-///
+//  TcpManager Class implementation
+//
+//      manages all TCP communication between the API and the Radio (hardware)
+//
 // The serial send queue owns all mutable connection state. The weak delegate
 // is assigned only during initialization and callbacks run outside that queue.
 final class TcpManager: @unchecked Sendable {
@@ -90,7 +91,7 @@ final class TcpManager: @unchecked Sendable {
 
   // MARK: - Private properties
 
-  private weak var _delegate    : TcpManagerDelegate?
+  private weak var _delegate: TcpManagerDelegate?
 
   private let _tcpReceiveQ: DispatchQueue
   private let _tcpSendQ: DispatchQueue
@@ -236,7 +237,7 @@ final class TcpManager: @unchecked Sendable {
   /// Registration runs on the send queue and must not call out to delegates.
   @discardableResult
   func send(_ cmd: String, diagnostic: Bool = false, register: (UInt) -> Void = { _ in }) -> UInt {
-    var lastSeqNum : UInt = 0
+    var lastSeqNum: UInt = 0
     var command = ""
 
     _tcpSendQ.sync {

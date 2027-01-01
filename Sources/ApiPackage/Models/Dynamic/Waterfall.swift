@@ -11,6 +11,7 @@ import CoreGraphics
 
 public typealias WaterfallStreamId = StreamId
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 /// Waterfall Class implementation
 ///
 ///       creates a Waterfall instance to be used by a Client to support the
@@ -20,23 +21,28 @@ public typealias WaterfallStreamId = StreamId
 ///       on the Radio object.
 ///
 
-public final class Waterfall : NSObject, DynamicModelWithStream {
+public final class Waterfall: NSObject, DynamicModelWithStream {
+// swiftlint:enable type_body_length
 
     // MARK: - Public properties
-    
-    public let id : WaterfallStreamId
 
-    public var isStreaming : Bool {
+    public let id: WaterfallStreamId
+
+    public var isStreaming: Bool {
         get { storage[\.isStreaming] }
         set { storage.modify { $0.isStreaming = newValue } }
     }
-    public var delegate : StreamHandler? {
+    public var delegate: StreamHandler? {
         get { storage.withWriter { _delegate } }
         set { storage.withWriter { _delegate = newValue } }
     }
     @objc dynamic public var autoBlackEnabled: Bool {
         get { _autoBlackEnabled }
-        set { storage.update(self, \.autoBlackEnabled, \.autoBlackEnabled, newValue) { waterfallCmd( .autoBlackEnabled, newValue.as1or0) } }
+        set {
+            storage.update(self, \.autoBlackEnabled, \.autoBlackEnabled, newValue) {
+                waterfallCmd(.autoBlackEnabled, newValue.as1or0)
+            }
+        }
     }
     @objc dynamic public var autoBlackLevel: UInt32 {
         return _autoBlackLevel }
@@ -51,19 +57,26 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     }
     @objc dynamic public var gradientIndex: Int {
         get { _gradientIndex }
-        set { storage.update(self, \.gradientIndex, \.gradientIndex, newValue) { waterfallCmd( .gradientIndex, newValue) } }
+        set {
+            storage.update(self, \.gradientIndex, \.gradientIndex, newValue) {
+                waterfallCmd(.gradientIndex, newValue)
+            }
+        }
     }
     @objc dynamic public var lineDuration: Int {
         get { _lineDuration }
-        set { storage.update(self, \.lineDuration, \.lineDuration, newValue) { waterfallCmd( .lineDuration, newValue) } }
+        set {
+            storage.update(self, \.lineDuration, \.lineDuration, newValue) {
+                waterfallCmd(.lineDuration, newValue)
+            }
+        }
     }
     @objc dynamic public var panadapterId: PanadapterStreamId { _panadapterId }
-
 
     private var packetFrame = -1
 
     // MARK: - Internal properties
-    
+
     var _autoBlackEnabled: Bool {
         get { storage[\.autoBlackEnabled] }
         set { storage.update(self, \.autoBlackEnabled, \.autoBlackEnabled, newValue) }
@@ -96,8 +109,8 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
         get { storage[\.panadapterId] }
         set { storage.update(self, \.panadapterId, \.panadapterId, newValue) }
     }
-    
-    enum Token : String {
+
+    enum Token: String {
         case clientHandle         = "client_handle"   // New Api only
 
         // on Waterfall
@@ -130,7 +143,7 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     private struct PayloadHeader {  // struct to mimic payload layout
         var firstBinFreq: UInt64    // 8 bytes
         var binBandwidth: UInt64    // 8 bytes
-        var lineDuration : UInt32   // 4 bytes
+        var lineDuration: UInt32   // 4 bytes
         var numberOfBins: UInt16    // 2 bytes
         var height: UInt16          // 2 bytes
         var receivedFrame: UInt32   // 4 bytes
@@ -160,7 +173,7 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     private var _delegate: StreamHandler?
     private let receiveLock = NSRecursiveLock()
 
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
         case "autoBlackEnabled", "autoBlackLevel", "blackLevel", "clientHandle", "colorGain": return false
         case "gradientIndex", "lineDuration", "panadapterId": return false
@@ -207,23 +220,29 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
     ///   - queue:          a parse Queue for the object
     ///   - inUse:          false = "to be deleted"
     ///
-    class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
-        // Format: <"waterfall", ""> <streamId, ""> <"x_pixels", value> <"center", value> <"bandwidth", value> <"line_duration", value>
-        //          <"rfgain", value> <"rxant", value> <"wide", 1|0> <"loopa", 1|0> <"loopb", 1|0> <"band", value> <"daxiq", value>
-        //          <"daxiq_rate", value> <"capacity", value> <"available", value> <"panadapter", streamId>=40000000 <"color_gain", value>
+    static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+        // Format: <"waterfall", ""> <streamId, ""> <"x_pixels", value> <"center", value> <"bandwidth", value>
+        //    <"line_duration", value>
+        //          <"rfgain", value> <"rxant", value> <"wide", 1|0> <"loopa", 1|0> <"loopb", 1|0> <"band", value>
+        //    <"daxiq", value>
+        //          <"daxiq_rate", value> <"capacity", value> <"available", value> <"panadapter", streamId>=40000000
+        //    <"color_gain", value>
         //          <"auto_black", 1|0> <"black_level", value> <"gradient_index", value> <"xvtr", value>
         //      OR
         // Format: <"waterfall", ""> <streamId, ""> <"rxant", value> <"loopa", 1|0> <"loopb", 1|0>
         //      OR
         // Format: <"waterfall", ""> <streamId, ""> <"rfgain", value>
         //      OR
-        // Format: <"waterfall", ""> <streamId, ""> <"daxiq", value> <"daxiq_rate", value> <"capacity", value> <"available", value>
+        // Format: <"waterfall", ""> <streamId, ""> <"daxiq", value> <"daxiq_rate", value> <"capacity", value>
+        //    <"available", value>
 
         // get the Id
         if let id = properties[1].key.streamId {
             // is the object in use?
             if inUse {
-                let model = radio.waterfalls[id] ?? radio.waterfalls.insertIfAbsent(Waterfall(radio: radio, id: id), forKey: id)
+                let model =
+                    radio.waterfalls[id]
+                    ?? radio.waterfalls.insertIfAbsent(Waterfall(radio: radio, id: id), forKey: id)
                 model.parseProperties(radio, Array(properties.dropFirst(2)))
 
             } else {
@@ -231,17 +250,19 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
                 if let model = radio.waterfalls[id] {
                     // YES, remove the Panadapter & Waterfall, notify all observers
                     let panadapterId = model.panadapterId
-                    
+
                     radio.panadapters[panadapterId] = nil
 
-                    LogProxy.sharedInstance.libMessage("Panadapter, removed: id = \(panadapterId.hex)", .debug, #function, #file, #line)
+                    LogProxy.sharedInstance.libMessage(
+                        "Panadapter, removed: id = \(panadapterId.hex)", .debug, #function, #file, #line)
                     NC.post(.panadapterHasBeenRemoved, object: id as Any?)
 
                     NC.post(.waterfallWillBeRemoved, object: model)
-                    
+
                     guard radio.waterfalls.remove(model, forKey: id) else { return }
 
-                    LogProxy.sharedInstance.libMessage("Waterfall, removed: id = \(id.hex)", .debug, #function, #file, #line)
+                    LogProxy.sharedInstance.libMessage(
+                        "Waterfall, removed: id = \(id.hex)", .debug, #function, #file, #line)
                     NC.post(.waterfallHasBeenRemoved, object: id as Any?)
                 }
             }
@@ -276,7 +297,8 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
             case .lineDuration:     _lineDuration = property.value.iValue
             case .panadapterId:     _panadapterId = property.value.streamId ?? 0
             case .available, .band, .bandwidth, .bandZoomEnabled, .capacity, .center, .daxIq, .daxIqChannel,
-                 .daxIqRate, .loopA, .loopB, .rfGain, .rxAnt, .segmentZoomEnabled, .wide, .xPixels, .xvtr:  break   // ignored here
+                .daxIqRate, .loopA, .loopB, .rfGain, .rxAnt, .segmentZoomEnabled, .wide, .xPixels, .xvtr:
+                break  // ignored here
             }
         }
         // is the waterfall initialized?
@@ -338,12 +360,16 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
 
         case (let expected, let received) where received < expected:
             // from a previous group, ignore it
-            _log("Waterfall delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
+            _log(
+                "Waterfall delayed frame(s) ignored: expected = \(expected), received = \(received)", .warning,
+                #function, #file, #line)
             return nil
 
         case (let expected, let received) where received > expected:
             // from a later group, jump forward
-            _log("Waterfall missing frame(s) skipped: expected = \(expected), received = \(received)", .warning, #function, #file, #line)
+            _log(
+                "Waterfall missing frame(s) skipped: expected = \(expected), received = \(received)", .warning,
+                #function, #file, #line)
             packetFrame = received
             fallthrough
 
@@ -352,7 +378,8 @@ public final class Waterfall : NSObject, DynamicModelWithStream {
             vita.payloadData.withUnsafeBytes { ptr in
                 // Swap the byte ordering of the data & place it in the bins
                 for i in 0..<_frames[index].binsInThisFrame {
-                    _frames[index].bins[i+_frames[index].startingBin] = CFSwapInt16BigToHost( ptr.load(fromByteOffset: byteOffsetToBins + (2 * i), as: UInt16.self) )
+                    _frames[index].bins[i + _frames[index].startingBin] = CFSwapInt16BigToHost(
+                        ptr.load(fromByteOffset: byteOffsetToBins + (2 * i), as: UInt16.self))
                 }
             }
             _frames[index].binsInThisFrame += _frames[index].startingBin
@@ -406,3 +433,4 @@ public struct WaterfallFrame: Sendable {
         self.bins = [UInt16](repeating: 0, count: frameSize)
     }
 }
+// swiftlint:disable:this file_length - Keep the existing Waterfall implementation together.

@@ -14,10 +14,10 @@ import Foundation
 ///      rendering of a Cwx. Cwx objects are added, removed and updated
 ///      by the incoming TCP messages.
 ///
-public final class Cwx : NSObject, StaticModel {
+public final class Cwx: NSObject, StaticModel {
 
   // MARK: - Public properties
-  
+
   // Keep the existing non-Sendable callback API. Copy handlers under the lock and invoke outside it.
   private let handlerLock = NSLock()
   private var charSent: ((Int) -> Void)?
@@ -69,7 +69,7 @@ public final class Cwx : NSObject, StaticModel {
   private static let macroCount = 12
   internal var kMaxNumberOfMacros: Int { Self.macroCount }
 
-  internal enum Token : String {
+  internal enum Token: String {
     case daxSidetoneEnabled = "dax_sidetone_enabled"
     case mfSidetoneEnabled = "mf_sidetone_enabled"
     case breakInDelay   = "break_in_delay"
@@ -81,13 +81,13 @@ public final class Cwx : NSObject, StaticModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
-  
+
   private let _log                          = LogProxy.sharedInstance.libMessage
-  private let _radio                        : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize Cwx
   ///
   /// - Parameters:
@@ -95,13 +95,13 @@ public final class Cwx : NSObject, StaticModel {
   ///
   init(radio: Radio) {
     _radio = radio
-    
+
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Public instance methods
-  
+
   /// Get the specified Cwx Macro
   ///
   ///     NOTE:
@@ -115,14 +115,14 @@ public final class Cwx : NSObject, StaticModel {
   ///
   public func getMacro(index: Int, macro: inout String) -> Bool {
     if index < 0 || index > kMaxNumberOfMacros - 1 { return false }
-    
+
     macro = storage[\.macros][index]
     return true
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
-  
+
   /// Process a Cwx command reply
   ///
   /// - Parameters:
@@ -132,13 +132,13 @@ public final class Cwx : NSObject, StaticModel {
   ///   - reply:          the reply
   ///
   func replyHandler(_ command: String, seqNum: UInt, responseValue: String, reply: String) {
-    
+
     // if a block was specified for the "cwx send" command the response is "charPos,block"
     // if no block was given the response is "charPos"
     let values = reply.components(separatedBy: ",")
-    
+
     let components = values.count
-    
+
     // if zero or anything greater than 2 it's an error, log it and ignore the Reply
     guard components == 1 || components == 2 else {
       _log("Cwx, Invalid reply: to \(command)", .warning, #function, #file, #line)
@@ -146,7 +146,7 @@ public final class Cwx : NSObject, StaticModel {
     }
     // get the character position
     let charPos = Int(values[0])
-    
+
     // if not an integer, log it and ignore the Reply
     guard charPos != nil else {
       _log("Cwx, Invalid character position: for \(command)", .warning, #function, #file, #line)
@@ -155,17 +155,17 @@ public final class Cwx : NSObject, StaticModel {
 
     if components == 1 {
       // 1 component - no block number
-      
+
       // inform the Event Handler (if any), use 0 as a block identifier
       messageQueuedEventHandler?(charPos!, 0)
-      
+
     } else {
       // 2 components - get the block number
       let block = Int(values[1])
-      
+
       // not an integer, log it and ignore the Reply
       guard block != nil else {
-        
+
         _log("Cwx, Invalid block: for \(command)", .warning, #function, #file, #line)
         return
       }
@@ -180,23 +180,23 @@ public final class Cwx : NSObject, StaticModel {
   ///
   /// - Parameter properties:       a KeyValuesArray
   ///
-  func parseProperties(_ radio: Radio, _ properties: KeyValuesArray)  {
+  func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
     for property in properties {
       // is it a Macro?
       if property.key.hasPrefix("macro") && property.key.lengthOfBytes(using: String.Encoding.ascii) > 5 {
-        
+
         // YES, get the index
         let oIndex = property.key.firstIndex(of: "o")!
         let numberIndex = property.key.index(after: oIndex)
         let index = Int( property.key[numberIndex...] ) ?? 0
-        
+
         // ignore invalid indexes
         if index < 1 || index > kMaxNumberOfMacros { continue }
-        
+
         // update the macro after "unFixing" the string
         storage.modify { $0.macros[index - 1] = property.value.unfix() }
-        
+
       } else {
         // Check for Unknown Keys
         guard let token = Token(rawValue: property.key) else {
@@ -206,8 +206,9 @@ public final class Cwx : NSObject, StaticModel {
         }
         // Known tokens, in alphabetical order
         switch token {
-          
-        case .daxSidetoneEnabled: storage.update(self, \.daxSidetoneEnabled, \.daxSidetoneEnabled, property.value.bValue)
+
+        case .daxSidetoneEnabled:
+            storage.update(self, \.daxSidetoneEnabled, \.daxSidetoneEnabled, property.value.bValue)
         case .mfSidetoneEnabled: storage.update(self, \.mfSidetoneEnabled, \.mfSidetoneEnabled, property.value.bValue)
         case .erase:
           let values = property.value.components(separatedBy: ",")
@@ -258,10 +259,10 @@ public final class Cwx : NSObject, StaticModel {
   public func insert(_ string: String, index: Int, block: Int? = nil) {
     // replace spaces with 0x7f
     let msg = String(string.map { $0 == " " ? "\u{7f}" : $0 })
-    
+
     if let block = block {
       _radio.sendCommand("cwx insert " + "\(index) \"" + msg + "\" \(block)", replyTo: replyHandler)
-      
+
     } else {
       _radio.sendCommand("cwx insert " + "\(index) \"" + msg + "\"", replyTo: replyHandler)
     }
@@ -279,10 +280,10 @@ public final class Cwx : NSObject, StaticModel {
   ///
   public func saveMacro(index: Int, msg: String) -> Bool {
     if index < 0 || index > kMaxNumberOfMacros - 1 { return false }
-    
+
     storage.modify { $0.macros[index] = msg }
     _radio.sendCommand("cwx macro " + "save \(index+1)" + " \"" + msg + "\"")
-    
+
     return true
   }
   /// Send a string of Cw, optionally with a block
@@ -294,10 +295,10 @@ public final class Cwx : NSObject, StaticModel {
   public func send(_ string: String, block: Int? = nil) {
     // replace spaces with 0x7f
     let msg = String(string.map { $0 == " " ? "\u{7f}" : $0 })
-    
+
     if let block = block {
       _radio.sendCommand("cwx send " + "\"" + msg + "\" \(block)", replyTo: replyHandler)
-      
+
     } else {
       _radio.sendCommand("cwx send " + "\"" + msg + "\"", replyTo: replyHandler)
     }
@@ -310,10 +311,10 @@ public final class Cwx : NSObject, StaticModel {
   ///
   public func sendMacro(index: Int, block: Int? = nil) {
     if index < 0 || index > kMaxNumberOfMacros { return }
-    
+
     if let block = block {
       _radio.sendCommand("cwx macro " + "send \(index) \(block)", replyTo: replyHandler)
-      
+
     } else {
       _radio.sendCommand("cwx macro " + "send \(index)", replyTo: replyHandler)
     }
@@ -339,7 +340,7 @@ public final class Cwx : NSObject, StaticModel {
   private func cwxCmd(_ token: String, _ value: Any) {
     _radio.sendCommand("cwx " + token + " \(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -353,7 +354,7 @@ public final class Cwx : NSObject, StaticModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "daxSidetoneEnabled", "mfSidetoneEnabled": return false
       case "breakInDelay", "qskEnabled", "wpm":

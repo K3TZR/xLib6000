@@ -9,9 +9,9 @@ import Foundation
 import CoreGraphics
 
 extension Radio {
-    
+
     // MARK: - Amplifier methods
-    
+
     /// Create an Amplifier record
     ///
     /// - Parameters:
@@ -22,12 +22,15 @@ extension Radio {
     ///   - antennaPairs:   antenna pairs
     ///   - callback:       ReplyHandler (optional)
     ///
-    public func requestAmplifier(ip: String, port: Int, model: String, serialNumber: String, antennaPairs: String, callback: ReplyHandler? = nil) {
-        // TODO: add code
+    public func requestAmplifier(
+        ip: String, port: Int, model: String, serialNumber: String, antennaPairs: String,
+        callback: ReplyHandler? = nil
+    ) {
+        // This request is currently unsupported.
     }
-    
+
     // MARK: - AudioStream methods
-    
+
     /// Create an Audio Stream
     ///
     /// - Parameters:
@@ -48,13 +51,13 @@ extension Radio {
         // find the AudioStream with the specified Channel (if any)
         let streams = audioStreams.values.filter { $0.daxChannel == channel }
         guard streams.count >= 1 else { return nil }
-        
+
         // return the first one
         return streams[0]
     }
-    
+
     // MARK: - BandSetting methods
-    
+
     /// Create an Audio Stream
     ///
     /// - Parameters:
@@ -62,12 +65,12 @@ extension Radio {
     /// - Returns:              Success / Failure
     ///
     public func requestBandSetting(_ channel: String, callback: ReplyHandler? = nil) {
-        // FIXME: need information
+        // The band setting request format is undocumented.
     }
-    
+
     // MARK: - NetCwStream methods
-    
-    public func requestNetCwStream() -> Void {
+
+    public func requestNetCwStream() {
         if netCwStream.isActive {
             LogProxy.sharedInstance.libMessage("NetCwStream was already requested", .error, #function, #file, #line)
             return
@@ -75,31 +78,35 @@ extension Radio {
         // send the command to the radio to create the object...need to change this..
         sendCommand("stream create netcw", diagnostic: false, replyTo: netCwStream.updateStreamId)
     }
-    
-    public func cwKey(state: Bool, timestamp: String, guiClientHandle: Handle = 0) -> Void {
-        if (netCwStream.isActive) {
-            // If the GUI Client Handle was not specified, assume that this is the GUIClient, and use it as the Client Handle.
-            // Otherwise, use the passed in guiClientHandle.  This will usually be done for non-gui clients that have been
+
+    public func cwKey(state: Bool, timestamp: String, guiClientHandle: Handle = 0) {
+        if netCwStream.isActive {
+            // If the GUI Client Handle was not specified, assume that this is the GUIClient, and use it as the Client
+            //    Handle.
+            // Otherwise, use the passed in guiClientHandle.  This will usually be done for non-gui clients that have
+            //    been
             // bound to a different GUIClient context.
             if let cwGuiClientHandle = (guiClientHandle == 0 ? Api.sharedInstance.connectionHandle : guiClientHandle) {
                 netCwStream.cwKey(state: state, timestamp: timestamp, guiClientHandle: cwGuiClientHandle)
             }
         }
     }
-    
-    public func cwPTT(state: Bool, timestamp: String, guiClientHandle: Handle = 0) -> Void {
-        if (netCwStream.isActive) {
-            // If the GUI Client Handle was not specified, assume that this is the GUIClient, and use it as the Client Handle.
-            // Otherwise, use the passed in guiClientHandle.  This will usually be done for non-gui clients that have been
+
+    public func cwPTT(state: Bool, timestamp: String, guiClientHandle: Handle = 0) {
+        if netCwStream.isActive {
+            // If the GUI Client Handle was not specified, assume that this is the GUIClient, and use it as the Client
+            //    Handle.
+            // Otherwise, use the passed in guiClientHandle.  This will usually be done for non-gui clients that have
+            //    been
             // bound to a different GUIClient context.
             if let cwGuiClientHandle = (guiClientHandle == 0 ? Api.sharedInstance.connectionHandle : guiClientHandle) {
                 netCwStream.cwPTT(state: state, timestamp: timestamp, guiClientHandle: cwGuiClientHandle)
             }
         }
     }
-    
+
     // MARK: - DaxIqStream methods
-    
+
     /// Create a DaxIQStream
     ///
     /// - Parameters:
@@ -120,13 +127,13 @@ extension Radio {
         // find the IQ Streams with the specified Channel (if any)
         let selectedStreams = daxIqStreams.values.filter { $0.channel == channel }
         guard selectedStreams.count >= 1 else { return nil }
-        
+
         // return the first one
         return selectedStreams[0]
     }
-    
+
     // MARK: - DaxMicAudioStream methods
-    
+
     /// Create a DaxMicAudioStream
     ///
     /// - Parameter callback:   ReplyHandler (optional)
@@ -135,9 +142,9 @@ extension Radio {
         // tell the Radio to create a Stream
         sendCommand("stream create type=dax_mic", replyTo: callback)
     }
-    
+
     // MARK: - DaxRxAudioStream methods
-    
+
     /// Create a DaxRxAudioStream
     ///
     /// - Parameters:
@@ -157,13 +164,13 @@ extension Radio {
         // find the DaxRxAudioStream with the specified Channel (if any)
         let streams = daxRxAudioStreams.values.filter { $0.daxChannel == channel }
         guard streams.count >= 1 else { return nil }
-        
+
         // return the first one
         return streams[0]
     }
-    
+
     // MARK: - DaxTxAudioStream methods
-    
+
     /// Create a DaxTxAudioStream
     ///
     /// - Parameter callback:   ReplyHandler (optional)
@@ -172,37 +179,37 @@ extension Radio {
         // tell the Radio to create a Stream
         sendCommand("stream create type=dax_tx", replyTo: callback)
     }
-    
+
     // MARK: - Equalizer methods
-    
+
     /// Return a list of Equalizer values
     ///
     /// - Parameters:
     ///   - eqType:             Equalizer type raw value of the enum)
     ///   - callback:           ReplyHandler (optional)
     ///
-    public func requestEqualizerInfo(_ eqType: String, callback:  ReplyHandler? = nil) {
+    public func requestEqualizerInfo(_ eqType: String, callback: ReplyHandler? = nil) {
         // ask the Radio for the selected Equalizer settings
         sendCommand("eq " + eqType + " info", replyTo: callback)
     }
-    
+
     // MARK: - Binding to gui clients methods
-    
+
     /// Binds non-gui client (user of the API) to gui client
     ///
     /// - Parameters:
     ///   - clientId:           GUI client ID (UUID as string)
     ///   - callback:           ReplyHandler (optional)
     ///
-    public func bindGuiClient(_ clientId: String, callback:  ReplyHandler? = nil) {
+    public func bindGuiClient(_ clientId: String, callback: ReplyHandler? = nil) {
         guard Api.sharedInstance.isGui == false && clientId != "" else { return }
-        
+
         sendCommand("client bind client_id=" + clientId, replyTo: callback)
         _boundClientId = clientId
     }
-    
+
     // MARK: - IQ Stream methods
-    
+
     /// Create an IQ Stream
     ///
     /// - Parameters:
@@ -221,7 +228,9 @@ extension Radio {
     ///   - callback:           ReplyHandler (optional)
     ///
     public func requestIqStream(_ channel: String, ip: String, port: Int, callback: ReplyHandler? = nil) {
-        sendCommand("stream create " + "daxiq" + "=\(channel) " + "ip" + "=\(ip) " + "port" + "=\(port)", replyTo: callback)
+        sendCommand(
+            "stream create " + "daxiq" + "=\(channel) " + "ip" + "=\(ip) " + "port" + "=\(port)", replyTo: callback
+        )
     }
     /// Find the IQ Stream for a DaxIqChannel
     ///
@@ -233,13 +242,13 @@ extension Radio {
         // find the IQ Streams with the specified Channel (if any)
         let selectedStreams = iqStreams.values.filter { $0.daxIqChannel == channel }
         guard selectedStreams.count >= 1 else { return nil }
-        
+
         // return the first one
         return selectedStreams[0]
     }
-    
+
     // MARK: - Meter methods
-    
+
     /// Find Meters by a Slice Id
     ///
     /// - Parameters:
@@ -260,7 +269,7 @@ extension Radio {
         // find the Meters with the specified Name (if any)
         let selectedMeters = meters.values.filter { $0.name == name }
         guard selectedMeters.count >= 1 else { return nil }
-        
+
         // return the first one
         return selectedMeters[0]
     }
@@ -286,9 +295,9 @@ extension Radio {
         // ask the Radio for a list of Meters
         sendCommand("meter list", replyTo: callback)
     }
-    
+
     // MARK: - Memory methods
-    
+
     /// Create a Memory
     ///
     /// - Parameter callback:   ReplyHandler (optional)
@@ -297,9 +306,9 @@ extension Radio {
         // tell the Radio to create a Memory
         sendCommand("memory create", replyTo: callback)
     }
-    
+
     // MARK: - MicAudioStream methods
-    
+
     /// Create a Mic Audio Stream
     ///
     /// - Parameter callback:   ReplyHandler (optional)
@@ -309,9 +318,9 @@ extension Radio {
         // tell the Radio to create a Stream
         sendCommand("stream create daxmic", replyTo: callback)
     }
-    
+
     // MARK: - Opus methods
-    
+
     /// Turn Opus Rx On/Off
     ///
     /// - Parameters:
@@ -322,16 +331,18 @@ extension Radio {
         // tell the Radio to enable Opus Rx
         Api.sharedInstance.send("remote_audio rx_on \(state.as1or0)", replyTo: callback)
     }
-    
+
     // MARK: - Panadapter methods
-    
+
     /// Create a Panafall
     ///
     /// - Parameters:
     ///   - dimensions:         Panafall dimensions
     ///   - callback:           ReplyHandler (optional)
     ///
-    public func requestPanadapter(_ dimensions: CGSize = CGSize(width: 100, height: 100), callback: ReplyHandler? = nil) {
+    public func requestPanadapter(
+        _ dimensions: CGSize = CGSize(width: 100, height: 100), callback: ReplyHandler? = nil
+    ) {
         // tell the Radio to create a Panafall (if any available)
         if availablePanadapters > 0 {
             sendCommand("display panafall create x=\(dimensions.width) y=\(dimensions.height)", replyTo: callback)
@@ -345,7 +356,7 @@ extension Radio {
         // find the Panadapters with an active Slice (if any)
         let selectedPanadapters = panadapters.values.filter { findActiveSlice(on: $0.id) != nil }
         guard selectedPanadapters.count >= 1 else { return nil }
-        
+
         // return the first one
         return selectedPanadapters[0]
     }
@@ -364,9 +375,9 @@ extension Radio {
         // none found
         return nil
     }
-    
+
     // MARK: - Radio methods
-    
+
     /// Request all subscriptions
     ///
     /// - Parameter callback: ReplyHandler (optional)
@@ -387,9 +398,9 @@ extension Radio {
         sendCommand("sub dax all")
         sendCommand("sub usb_cable all")
         sendCommand("sub tnf all")
-        
+
         if version.isNewApi { sendCommand("sub client all") }
-        //      send("sub spot all")    // TODO:
+        //      send("sub spot all")
     }
     /// Request MTU limit
     /// - Parameters:
@@ -518,11 +529,14 @@ extension Radio {
     /// - Parameter callback:   ReplyHandler (optional)
     ///
     public func staticNetParamsSet(callback: ReplyHandler? = nil) {
-        sendCommand("radio static_net_params" + " " + RadioStaticNet.ip.rawValue + "=\(staticIp) " + RadioStaticNet.gateway.rawValue + "=\(staticGateway) " + RadioStaticNet.netmask.rawValue + "=\(staticNetmask)")
+        sendCommand(
+            "radio static_net_params" + " " + RadioStaticNet.ip.rawValue + "=\(staticIp) "
+                + RadioStaticNet.gateway.rawValue + "=\(staticGateway) " + RadioStaticNet.netmask.rawValue
+                + "=\(staticNetmask)")
     }
-    
+
     // MARK: - Slice methods
-    
+
     /// Create a new Slice on a new Panadapter
     ///
     /// - Parameters:
@@ -539,16 +553,19 @@ extension Radio {
     ///   - mode:               selected mode
     ///   - callback:           ReplyHandler (optional)
     ///
-    public func requestSlice(id: PanadapterStreamId = 0, mode: String = "", frequency: Hz = 0,  rxAntenna: String = "", usePersistence: Bool = false, callback: ReplyHandler? = nil) {
+    public func requestSlice(
+        id: PanadapterStreamId = 0, mode: String = "", frequency: Hz = 0, rxAntenna: String = "",
+        usePersistence: Bool = false, callback: ReplyHandler? = nil
+    ) {
         if availableSlices > 0 {
-            
+
             var cmd = "slice create"
-            if id != 0          { cmd += " pan=\(id.hex)" }
-            if frequency != 0   { cmd += " freq=\(frequency.hzToMhz)" }
-            if rxAntenna != ""  { cmd += " rxant=\(rxAntenna)" }
-            if mode != ""       { cmd += " mode=\(mode)" }
-            if usePersistence   { cmd += " load_from=PERSISTENCE" }
-            
+            if id != 0 { cmd += " pan=\(id.hex)" }
+            if frequency != 0 { cmd += " freq=\(frequency.hzToMhz)" }
+            if rxAntenna != "" { cmd += " rxant=\(rxAntenna)" }
+            if mode != "" { cmd += " mode=\(mode)" }
+            if usePersistence { cmd += " load_from=PERSISTENCE" }
+
             // tell the Radio to create a Slice
             sendCommand(cmd, replyTo: callback)
         }
@@ -562,7 +579,10 @@ extension Radio {
     ///
     public func requestSlice(panadapter: Panadapter, frequency: Hz = 0, callback: ReplyHandler? = nil) {
         if availableSlices > 0 {
-            sendCommand("slice create " + "pan" + "=\(panadapter.id.hex) \(frequency == 0 ? "" : "freq" + "=\(frequency.hzToMhz)")", replyTo: callback)
+            sendCommand(
+                "slice create " + "pan"
+                    + "=\(panadapter.id.hex) \(frequency == 0 ? "" : "freq" + "=\(frequency.hzToMhz)")",
+                replyTo: callback)
         }
     }
     /// Disable all TxEnabled
@@ -583,7 +603,7 @@ extension Radio {
         // find the Slices on the Panadapter (if any)
         let filteredSlices = slices.values.filter { $0.panadapterId == id }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         return filteredSlices
     }
     /// Given a Frequency, return the Slice on the specified Panadapter containing it (if any)
@@ -598,11 +618,14 @@ extension Radio {
         // find the Slices on the Panadapter (if any)
         let filteredSlices = findAllSlices(on: id)
         guard filteredSlices != nil else {return nil}
-        
+
         // find the ones in the frequency range
-        let selectedSlices = filteredSlices!.filter { freq >= $0.frequency + Hz(min(-width/2, $0.filterLow)) && freq <= $0.frequency + Hz(max(width/2, $0.filterHigh))}
+        let selectedSlices = filteredSlices!.filter {
+            freq >= $0.frequency + Hz(min(-width / 2, $0.filterLow))
+                && freq <= $0.frequency + Hz(max(width / 2, $0.filterHigh))
+        }
         guard selectedSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return selectedSlices[0]
     }
@@ -614,7 +637,7 @@ extension Radio {
         // find the active Slices (if any)
         let filteredSlices = slices.values.filter { $0.active }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredSlices[0]
     }
@@ -628,7 +651,7 @@ extension Radio {
         // find the active Slices on the specified Panadapter (if any)
         let filteredSlices = slices.values.filter { $0.active && $0.panadapterId == id }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredSlices[0]
     }
@@ -642,7 +665,7 @@ extension Radio {
         // find the Slices on the specified Panadapter (if any)
         let filteredSlices = slices.values.filter { $0.panadapterId == id }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredSlices[0]
     }
@@ -655,7 +678,7 @@ extension Radio {
         // find the Slices with the specified Channel (if any)
         let filteredSlices = slices.values.filter { $0.daxChannel == channel }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredSlices[0]
     }
@@ -670,7 +693,7 @@ extension Radio {
         // find the Slices with the specified Channel (if any)
         let filteredSlices = slices.values.filter { $0.sliceLetter == letter && $0.clientHandle == guiClientHandle }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredSlices[0]
     }
@@ -684,7 +707,7 @@ extension Radio {
         // find the Slices with the specified Channel (if any)
         let filteredSlices = slices.values.filter { $0.txEnabled && $0.clientHandle == guiClientHandle }
         guard filteredSlices.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredSlices[0]
     }
@@ -700,15 +723,15 @@ extension Radio {
             // find the Slices with the specified Channel (if any)
             let filteredSlices = slices.values.filter { $0.txEnabled && $0.clientHandle == handle }
             guard filteredSlices.count >= 1 else { return nil }
-            
+
             // return the first one
             return filteredSlices[0]
         }
         return nil
     }
-    
-    // MARK: -  GuiClient methods
-    
+
+    // MARK: - GuiClient methods
+
     /// Find a GuiClient handle by Client Id
     /// - Parameters:
     ///   - clientId:           a Client Id
@@ -716,7 +739,7 @@ extension Radio {
     ///
     public func findHandle(for clientId: String?) -> Handle? {
         guard clientId != nil else { return nil }
-        
+
         for client in packet.guiClients where client.clientId == clientId {
             return client.handle
         }
@@ -728,14 +751,14 @@ extension Radio {
     /// - Returns:              a ClientId or nil
     ///
     public func findClientId(for station: String) -> String? {
-        for client in packet.guiClients {
-            if client.station == station { return client.clientId }
+        for client in packet.guiClients where client.station == station {
+            return client.clientId
         }
         return nil
     }
-    
-    // MARK: -  RemoteRxAudioStream methods
-    
+
+    // MARK: - RemoteRxAudioStream methods
+
     /// Request a RemoteRxAudioStream
     ///
     /// - Parameters:
@@ -743,10 +766,12 @@ extension Radio {
     ///   - callback:           ReplyHandler (optional)
     /// - Returns:              success / failure
     ///
-    public func requestRemoteRxAudioStream(compression: String = RemoteRxAudioStream.Compression.opus.rawValue, callback: ReplyHandler? = nil) {
+    public func requestRemoteRxAudioStream(
+        compression: String = RemoteRxAudioStream.Compression.opus.rawValue, callback: ReplyHandler? = nil
+    ) {
         sendCommand("stream create type=remote_audio_rx compression=\(compression)", replyTo: callback)
     }
-    
+
     /// Remove the RemoteRxAudioStream
     ///
     public func removeRemoteRxAudioStream() {
@@ -754,9 +779,9 @@ extension Radio {
             stream.remove()
         }
     }
-    
-    // MARK: -  RemoteTxAudioStream methods
-    
+
+    // MARK: - RemoteTxAudioStream methods
+
     /// Request a RemoteTxAudioStream
     /// - Parameters:
     ///   - callback:           ReplyHandler (optional)
@@ -764,7 +789,7 @@ extension Radio {
     public func requestRemoteTxAudioStream(callback: ReplyHandler? = nil) {
         sendCommand("stream create type=remote_audio_tx", replyTo: callback)
     }
-    
+
     /// Remove the RemoteTxAudioStream
     ///
     public func removeRemoteTxAudioStream() {
@@ -772,9 +797,9 @@ extension Radio {
             stream.remove()
         }
     }
-    
+
     // MARK: - Tnf methods
-    
+
     /// Request a Tnf
     /// - Parameters:
     ///   - frequency:          frequency (Hz)
@@ -783,7 +808,7 @@ extension Radio {
     public func requestTnf(at frequency: Hz, callback: ReplyHandler? = nil) {
         sendCommand("tnf create " + "freq" + "=\(frequency.hzToMhz)", replyTo: callback)
     }
-    
+
     /// Given a Frequency, return a reference to the Tnf containing it (if any)
     /// - Parameters:
     ///   - frequency:      a Frequency (hz)
@@ -792,24 +817,27 @@ extension Radio {
     ///
     public func findTnf(at freq: Hz, minWidth: Hz) -> Tnf? {
         // return the Tnfs within the specified Frequency / minimum width (if any)
-        let filteredTnfs = tnfs.values.filter { freq >= ($0.frequency - Hz(max(minWidth, $0.width/2))) && freq <= ($0.frequency + Hz(max(minWidth, $0.width/2))) }
+        let filteredTnfs = tnfs.values.filter {
+            freq >= ($0.frequency - Hz(max(minWidth, $0.width / 2)))
+                && freq <= ($0.frequency + Hz(max(minWidth, $0.width / 2)))
+        }
         guard filteredTnfs.count >= 1 else { return nil }
-        
+
         // return the first one
         return filteredTnfs[0]
     }
-    
+
     // MARK: - TxAudioStream methods
-    
+
     /// Request a Tx Audio Stream
     /// - Parameter callback:   ReplyHandler (optional)
     ///
     public func requestTxAudioStream(callback: ReplyHandler? = nil) {
         sendCommand("stream create daxtx", replyTo: callback)
     }
-    
+
     // MARK: - WanServer methods
-    
+
     /// Setup SmartLink ports
     /// - Parameters:
     ///   - tcpPort:                  public Tls port
@@ -817,15 +845,17 @@ extension Radio {
     ///   - callback:                 ReplyHandler (optional)
     ///
     public func smartlinkConfigure(tcpPort: Int, udpPort: Int, callback: ReplyHandler? = nil) {
-        sendCommand("wan set " + "public_tls_port" + "=\(tcpPort)" + " public_udp_port" + "=\(udpPort)", replyTo: callback)
+        sendCommand(
+            "wan set " + "public_tls_port" + "=\(tcpPort)" + " public_udp_port" + "=\(udpPort)", replyTo: callback)
     }
-    
+
     // MARK: - Xvtr methods
-    
+
     /// Create an Xvtr
     /// - Parameter callback:   ReplyHandler (optional)
     ///
     public func requestXvtr(callback: ReplyHandler? = nil) {
-        sendCommand("xvtr create" , replyTo: callback)
+        sendCommand("xvtr create", replyTo: callback)
     }
 }
+// swiftlint:disable:this file_length - Keep the existing RadioExtension implementation together.

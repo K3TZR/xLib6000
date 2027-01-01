@@ -14,25 +14,25 @@ import Foundation
 ///      processing of the internal Gps (if installed). Gps objects are added,
 ///      removed and updated by the incoming TCP messages.
 ///
-public final class Gps : NSObject, StaticModel {
+public final class Gps: NSObject, StaticModel {
 
   // MARK: - Static properties
-  
+
   static let kGpsCmd                        = "radio gps "
-  
+
   // MARK: - Public properties
-  
-  @objc dynamic public var altitude       : String  { storage[\.altitude] }
-  @objc dynamic public var frequencyError : Double  { storage[\.frequencyError] }
-  @objc dynamic public var grid           : String  { storage[\.grid] }
-  @objc dynamic public var latitude       : String  { storage[\.latitude] }
-  @objc dynamic public var longitude      : String  { storage[\.longitude] }
-  @objc dynamic public var speed          : String  { storage[\.speed] }
-  @objc dynamic public var status         : Bool    { storage[\.status] }
-  @objc dynamic public var time           : String  { storage[\.time] }
-  @objc dynamic public var track          : Double  { storage[\.track] }
-  @objc dynamic public var tracked        : Bool    { storage[\.tracked] }
-  @objc dynamic public var visible        : Bool    { storage[\.visible] }
+
+  @objc dynamic public var altitude: String { storage[\.altitude] }
+  @objc dynamic public var frequencyError: Double { storage[\.frequencyError] }
+  @objc dynamic public var grid: String { storage[\.grid] }
+  @objc dynamic public var latitude: String { storage[\.latitude] }
+  @objc dynamic public var longitude: String { storage[\.longitude] }
+  @objc dynamic public var speed: String { storage[\.speed] }
+  @objc dynamic public var status: Bool { storage[\.status] }
+  @objc dynamic public var time: String { storage[\.time] }
+  @objc dynamic public var track: Double { storage[\.track] }
+  @objc dynamic public var tracked: Bool { storage[\.tracked] }
+  @objc dynamic public var visible: Bool { storage[\.visible] }
 
   // MARK: - Internal properties
 
@@ -51,18 +51,18 @@ public final class Gps : NSObject, StaticModel {
   }
 
   // MARK: - Private properties
-  
+
   private let _log        = LogProxy.sharedInstance.libMessage
-  private let _radio      : Radio
+  private let _radio: Radio
 
   // MARK: - Class methods
-  
+
   /// Gps Install
   ///
   /// - Parameters:
   ///   - callback:           ReplyHandler (optional)
   ///
-  public class func gpsInstall(callback: ReplyHandler? = nil) {
+  public static func gpsInstall(callback: ReplyHandler? = nil) {
     Api.sharedInstance.send(kGpsCmd + "install", replyTo: callback)
   }
   /// Gps Un-Install
@@ -70,13 +70,13 @@ public final class Gps : NSObject, StaticModel {
   /// - Parameters:
   ///   - callback:           ReplyHandler (optional)
   ///
-  public class func gpsUnInstall(callback: ReplyHandler? = nil) {
+  public static func gpsUnInstall(callback: ReplyHandler? = nil) {
     Api.sharedInstance.send(kGpsCmd + "uninstall", replyTo: callback)
   }
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize Gps
   ///
   /// - Parameters:
@@ -86,12 +86,13 @@ public final class Gps : NSObject, StaticModel {
     _radio = radio
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
   /// Parse a Gps status message
-  ///   Format: <"lat", value> <"lon", value> <"grid", value> <"altitude", value> <"tracked", value> <"visible", value> <"speed", value>
+  ///   Format: <"lat", value> <"lon", value> <"grid", value> <"altitude", value> <"tracked", value> <"visible",
+  ///    value> <"speed", value>
   ///         <"freq_error", value> <"status", "Not Present" | "Present"> <"time", value> <"track", value>
   ///
   ///   PropertiesParser protocol method, executes on the parseQ
@@ -100,7 +101,7 @@ public final class Gps : NSObject, StaticModel {
   ///
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
     // process each key/value pair, <key=value>
-    for property in properties {      
+    for property in properties {
       // Check for Unknown Keys
       guard let token = Token(rawValue: property.key)  else {
         // log it and ignore the Key
@@ -123,7 +124,7 @@ public final class Gps : NSObject, StaticModel {
       }
     }
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -142,7 +143,7 @@ public final class Gps : NSObject, StaticModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "altitude", "frequencyError", "grid", "latitude":
           return false

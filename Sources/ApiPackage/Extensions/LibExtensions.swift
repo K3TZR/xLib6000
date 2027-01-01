@@ -11,7 +11,7 @@ import CoreGraphics
 
 typealias NC                    = NotificationCenter
 
-public typealias KeyValuesArray = [(key:String, value:String)]
+public typealias KeyValuesArray = [(key: String, value: String)]
 public typealias ValuesArray    = [String]
 public typealias StreamId       = UInt32
 public typealias Handle         = UInt32
@@ -29,9 +29,8 @@ public let kMaxBreakInDelay = 2_000
 public let kMinApfQ = 0
 public let kMaxApfQ = 33
 
-
 public extension Date {
-    
+
     /// Create a Date/Time in the local time zone
     ///
     /// - Returns: a DateTime string
@@ -40,13 +39,13 @@ public extension Date {
         let dtf = DateFormatter()
         dtf.timeZone = TimeZone.current
         dtf.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        
+
         return dtf.string(from: self)
     }
 }
 
 public extension NotificationCenter {
-    
+
     /// post a Notification by Name
     ///
     /// - Parameters:
@@ -74,7 +73,8 @@ public extension NotificationCenter {
     ///   - object:         associated object (if any)
     ///
     class func makeObserver(_ observer: Any, with selector: Selector, of name: String, object: Any? = nil) {
-        NotificationCenter.default.addObserver(observer, selector: selector, name: NSNotification.Name(rawValue: name), object: object)
+        NotificationCenter.default.addObserver(
+            observer, selector: selector, name: NSNotification.Name(rawValue: name), object: object)
     }
     /// setup a Notification Observer by Type
     ///
@@ -85,7 +85,8 @@ public extension NotificationCenter {
     ///   - object:         associated object (if any)
     ///
     class func makeObserver(_ observer: Any, with selector: Selector, of type: NotificationType, object: Any? = nil) {
-        NotificationCenter.default.addObserver(observer, selector: selector, name: NSNotification.Name(rawValue: type.rawValue), object: object)
+        NotificationCenter.default.addObserver(
+            observer, selector: selector, name: NSNotification.Name(rawValue: type.rawValue), object: object)
     }
     /// remove a Notification Observer by Type
     ///
@@ -95,20 +96,21 @@ public extension NotificationCenter {
     ///   - object:         associated object (if any)
     ///
     class func deleteObserver(_ observer: Any, of type: NotificationType, object: Any?) {
-        NotificationCenter.default.removeObserver(observer, name: NSNotification.Name(rawValue: type.rawValue), object: object)
+        NotificationCenter.default.removeObserver(
+            observer, name: NSNotification.Name(rawValue: type.rawValue), object: object)
     }
 }
 
 public extension Sequence {
-    
+
     /// Find an element in an array
     ///
     /// - Parameters:
     ///   - match:      comparison closure
     /// - Returns:      the element (or nil)
     ///
-    func findElement(_ match:(Iterator.Element)->Bool) -> Iterator.Element? {
-        
+    func findElement(_ match: (Iterator.Element) -> Bool) -> Iterator.Element? {
+
         for element in self where match(element) {
             return element
         }
@@ -117,23 +119,27 @@ public extension Sequence {
 }
 
 public extension String {
-    
-    var bValue          : Bool            { (Int(self) ?? 0) == 1 ? true : false }
-    var cgValue         : CGFloat         { CGFloat(self) }
-    var dValue          : Double          { Double(self) ?? 0 }
-    var fValue          : Float           { Float(self) ?? 0 }
-    var handle          : Handle?         { self.hasPrefix("0x") ? UInt32(String(self.dropFirst(2)), radix: 16) : UInt32(self, radix: 16) }
-    var iValue          : Int             { Int(self) ?? 0 }
-    var list            : [String]        { self.components(separatedBy: ",") }
-    var mhzToHz         : Hz              { Hz( (Double(self) ?? 0) * 1_000_000 ) }
-    var objectId        : ObjectId?       { UInt16(self, radix: 10) }
-    var sequenceNumber  : SequenceNumber  { UInt(self, radix: 10) ?? 0 }
-    var streamId        : StreamId?       { self.hasPrefix("0x") ? UInt32(String(self.dropFirst(2)), radix: 16) : UInt32(self, radix: 16) }
-    var trimmed         : String          { self.trimmingCharacters(in: CharacterSet.whitespaces) }
-    var tValue          : Bool            { self.lowercased() == "true" ? true : false }
-    var uValue          : UInt            { UInt(self) ?? 0 }
-    var uValue32        : UInt32          { UInt32(self) ?? 0 }
-    
+
+    var bValue: Bool { (Int(self) ?? 0) == 1 ? true : false }
+    var cgValue: CGFloat { CGFloat(self) }
+    var dValue: Double { Double(self) ?? 0 }
+    var fValue: Float { Float(self) ?? 0 }
+    var handle: Handle? {
+        self.hasPrefix("0x") ? UInt32(String(self.dropFirst(2)), radix: 16) : UInt32(self, radix: 16)
+    }
+    var iValue: Int { Int(self) ?? 0 }
+    var list: [String] { self.components(separatedBy: ",") }
+    var mhzToHz: Hz { Hz( (Double(self) ?? 0) * 1_000_000 ) }
+    var objectId: ObjectId? { UInt16(self, radix: 10) }
+    var sequenceNumber: SequenceNumber { UInt(self, radix: 10) ?? 0 }
+    var streamId: StreamId? {
+        self.hasPrefix("0x") ? UInt32(String(self.dropFirst(2)), radix: 16) : UInt32(self, radix: 16)
+    }
+    var trimmed: String { self.trimmingCharacters(in: CharacterSet.whitespaces) }
+    var tValue: Bool { self.lowercased() == "true" ? true : false }
+    var uValue: UInt { UInt(self) ?? 0 }
+    var uValue32: UInt32 { UInt32(self) ?? 0 }
+
     /// Replace spaces with a specified value
     ///
     /// - Parameters:
@@ -151,32 +157,37 @@ public extension String {
     ///   - valuesToLower:      convert all values to lower case (defaults to NO)
     /// - Returns:              a KeyValues array
     ///
-    func keyValuesArray(delimiter: String = " ", keysToLower: Bool = true, valuesToLower: Bool = false) -> KeyValuesArray {
+    func keyValuesArray(delimiter: String = " ", keysToLower: Bool = true, valuesToLower: Bool = false)
+        -> KeyValuesArray {
         var kvArray = KeyValuesArray()
-        
+
         // split it into an array of <key=value> values
         let keyAndValues = self.components(separatedBy: delimiter)
-        
+
         for index in 0..<keyAndValues.count {
             // separate each entry into a Key and a Value
             var kv = keyAndValues[index].components(separatedBy: "=")
-            
+
             // when "delimiter" is last character there will be an empty entry, don't include it
             if kv[0] != "" {
                 // if no "=", set value to empty String (helps with strings with a prefix to KeyValues)
                 // make sure there are no whitespaces before or after the entries
                 if kv.count == 1 {
-                    
+
                     // remove leading & trailing whitespace
-                    kvArray.append( (kv[0].trimmingCharacters(in: NSCharacterSet.whitespaces),"") )
+                    kvArray.append( (kv[0].trimmingCharacters(in: NSCharacterSet.whitespaces), "") )
                 }
                 if kv.count == 2 {
                     // lowercase as needed
                     if keysToLower { kv[0] = kv[0].lowercased() }
                     if valuesToLower { kv[1] = kv[1].lowercased() }
-                    
+
                     // remove leading & trailing whitespace
-                    kvArray.append( (kv[0].trimmingCharacters(in: NSCharacterSet.whitespaces),kv[1].trimmingCharacters(in: NSCharacterSet.whitespaces)) )
+                    kvArray.append(
+                        (
+                            kv[0].trimmingCharacters(in: NSCharacterSet.whitespaces),
+                            kv[1].trimmingCharacters(in: NSCharacterSet.whitespaces)
+                        ))
                 }
             }
         }
@@ -191,11 +202,14 @@ public extension String {
     ///
     func valuesArray(delimiter: String = " ", valuesToLower: Bool = false) -> ValuesArray {
         guard self != "" else {return [String]() }
-        
+
         // split it into an array of <value> values, lowercase as needed
-        var array = valuesToLower ? self.components(separatedBy: delimiter).map {$0.lowercased()} : self.components(separatedBy: delimiter)
+        var array =
+            valuesToLower
+            ? self.components(separatedBy: delimiter).map { $0.lowercased() }
+            : self.components(separatedBy: delimiter)
         array = array.map { $0.trimmingCharacters(in: .whitespaces) }
-        
+
         return array
     }
     /// Replace spaces and equal signs in a CWX Macro with alternate characters
@@ -205,20 +219,22 @@ public extension String {
     func fix(spaceReplacement: String = "\u{007F}", equalsReplacement: String = "*") -> String {
         var newString: String = ""
         var quotes = false
-        
+
         // We could have spaces inside quotes, so we have to convert them to something else for key/value parsing.
-        // We could also have an equal sign '=' (for Prosign BT) inside the quotes, so we're converting to a '*' so that the split on "="
-        // will still work.  This will prevent the character '*' from being stored in a macro.  Using the ascii byte for '=' will not work.
+        // We could also have an equal sign '=' (for Prosign BT) inside the quotes, so we're converting to a '*' so
+        //    that the split on "="
+        // will still work.  This will prevent the character '*' from being stored in a macro.  Using the ascii byte
+        //    for '=' will not work.
         for char in self {
             if char == "\"" {
                 quotes = !quotes
-                
+
             } else if char == " " && quotes {
                 newString += spaceReplacement
-                
+
             } else if char == "=" && quotes {
                 newString += equalsReplacement
-                
+
             } else {
                 newString.append(char)
             }
@@ -231,14 +247,14 @@ public extension String {
     ///
     func unfix(spaceReplacement: String = "\u{007F}", equalsReplacement: String = "*") -> String {
         var newString: String = ""
-        
+
         for char in self {
             if char == Character(spaceReplacement) {
                 newString += " "
-                
+
             } else if char == Character(equalsReplacement) {
                 newString += "="
-                
+
             } else {
                 newString.append(char)
             }
@@ -252,32 +268,32 @@ public extension String {
     func isValidIP4() -> Bool {
         // check for 4 values separated by period
         let parts = self.components(separatedBy: ".")
-        
+
         // convert each value to an Int
         #if swift(>=4.1)
         let nums = parts.compactMap { Int($0) }
         #else
         let nums = parts.flatMap { Int($0) }
         #endif
-        
+
         // must have 4 values containing 4 numbers & 0 <= number < 256
         return parts.count == 4 && nums.count == 4 && nums.filter { $0 >= 0 && $0 < 256}.count == 4
     }
 }
 
 public extension String {
-    var asInt:  Int     { Int(self, radix: 10) ?? 0 }
-    var asBool: Bool    { self == "1" ? true : false }
+    var asInt: Int { Int(self, radix: 10) ?? 0 }
+    var asBool: Bool { self == "1" ? true : false }
 }
 
-public extension Bool {  
-    var as1or0Int   : Int     { self ? 1 : 0 }
-    var as1or0      : String  { self ? "1" : "0" }
-    var asTrueFalse : String  { self ? "True" : "False" }
-    var asTF        : String  { self ? "T" : "F" }
-    var asOnOff     : String  { self ? "on" : "off" }
-    var asPassFail  : String  { self ? "PASS" : "FAIL" }
-    var asYesNo     : String  { self ? "YES" : "NO" }
+public extension Bool {
+    var as1or0Int: Int { self ? 1 : 0 }
+    var as1or0: String { self ? "1" : "0" }
+    var asTrueFalse: String { self ? "True" : "False" }
+    var asTF: String { self ? "T" : "F" }
+    var asOnOff: String { self ? "on" : "off" }
+    var asPassFail: String { self ? "PASS" : "FAIL" }
+    var asYesNo: String { self ? "YES" : "NO" }
 }
 
 public extension Float {
@@ -292,7 +308,7 @@ public extension Float {
 }
 
 public extension Int {
-    var hzToMhz     : String { String(format: "%02.6f", Double(self) / 1_000_000.0) }
+    var hzToMhz: String { String(format: "%02.6f", Double(self) / 1_000_000.0) }
     /// Determine if a value is between two other values (inclusive)
     ///
     /// - Parameters:
@@ -301,7 +317,7 @@ public extension Int {
     /// - Returns:      true - self within two values
     ///
     func within(_ value1: Int, _ value2: Int) -> Bool { (self >= value1) && (self <= value2) }
-    
+
     /// Force a value to be between two other values (inclusive)
     ///
     /// - Parameters:
@@ -313,7 +329,7 @@ public extension Int {
         let newValue = self < value1 ? value1 : self
         return newValue > value2 ? value2 : newValue
     }
-    
+
     func rangeCheck(_ range: ClosedRange<Int>) -> Int {
         if self < range.lowerBound { return range.lowerBound }
         if self > range.upperBound { return range.upperBound }
@@ -322,7 +338,7 @@ public extension Int {
 }
 
 public extension UInt {
-    var hzToMhz : String { String(format: "%02.6f", Double(self) / 1_000_000.0) }
+    var hzToMhz: String { String(format: "%02.6f", Double(self) / 1_000_000.0) }
 }
 
 public extension UInt16 {
@@ -336,7 +352,7 @@ public extension UInt32 {
 }
 
 public extension CGFloat {
-    
+
     /// Force a CGFloat to be within a min / max value range
     ///
     /// - Parameters:
@@ -345,7 +361,7 @@ public extension CGFloat {
     /// - Returns:      adjusted value
     ///
     func bracket(_ min: CGFloat, _ max: CGFloat) -> CGFloat {
-        
+
         var value = self
         if self < min { value = min }
         if self > max { value = max }
@@ -374,16 +390,15 @@ public extension CGFloat {
     }
 }
 
-
 /// Struct to hold a Semantic Version number
 ///     with provision for a Build Number
 ///
 public struct Version: Sendable {
-    var major     : Int = 1
-    var minor     : Int = 0
-    var patch     : Int = 0
-    var build     : Int = 1
-    
+    var major: Int = 1
+    var minor: Int = 0
+    var patch: Int = 0
+    var build: Int = 1
+
     public init(_ versionString: String = "1.0.0") {
         let components = versionString.components(separatedBy: ".")
         switch components.count {
@@ -404,31 +419,33 @@ public struct Version: Sendable {
             build = 1
         }
     }
-    
+
     public init() {
         // only useful for Apps & Frameworks (which have a Bundle), not Packages
-        let versions = Bundle.main.infoDictionary!["CFBundleShortVersionString"] as! String
-        let build   = Bundle.main.infoDictionary![kCFBundleVersionKey as String] as! String
+        let versions = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        let build   = Bundle.main.infoDictionary?[kCFBundleVersionKey as String] as? String ?? "0"
         self.init(versions + ".\(build)")
     }
-    
-    public var longString       : String  { "\(major).\(minor).\(patch) (\(build))" }
-    public var string           : String  { "\(major).\(minor).\(patch)" }
-    
-    public var isV3             : Bool    { major >= 3 }
-    public var isV2NewApi       : Bool    { major == 2 && minor >= 5 }
-    public var isGreaterThanV22 : Bool    { major >= 2 && minor >= 2 }
-    public var isV2             : Bool    { major == 2 && minor < 5 }
-    public var isV1             : Bool    { major == 1 }
-    
-    public var isNewApi         : Bool    { isV3 || isV2NewApi }
-    public var isOldApi         : Bool    { isV1 || isV2 }
-    
-    static func ==(lhs: Version, rhs: Version) -> Bool { lhs.major == rhs.major && lhs.minor == rhs.minor && lhs.patch == rhs.patch }
-    
-    static func <(lhs: Version, rhs: Version) -> Bool {
+
+    public var longString: String { "\(major).\(minor).\(patch) (\(build))" }
+    public var string: String { "\(major).\(minor).\(patch)" }
+
+    public var isV3: Bool { major >= 3 }
+    public var isV2NewApi: Bool { major == 2 && minor >= 5 }
+    public var isGreaterThanV22: Bool { major >= 2 && minor >= 2 }
+    public var isV2: Bool { major == 2 && minor < 5 }
+    public var isV1: Bool { major == 1 }
+
+    public var isNewApi: Bool { isV3 || isV2NewApi }
+    public var isOldApi: Bool { isV1 || isV2 }
+
+    static func == (lhs: Version, rhs: Version) -> Bool {
+        lhs.major == rhs.major && lhs.minor == rhs.minor && lhs.patch == rhs.patch
+    }
+
+    static func < (lhs: Version, rhs: Version) -> Bool {
         switch (lhs, rhs) {
-        
+
         case (let l, let r) where l == r: return false
         case (let l, let r) where l.major < r.major: return true
         case (let l, let r) where l.major == r.major && l.minor < r.minor: return true
@@ -437,7 +454,6 @@ public struct Version: Sendable {
         }
     }
 }
-
 
 /// Create a String representing a Hex Dump of a UInt8 array
 ///
@@ -464,20 +480,19 @@ public func hexDump(data: [UInt8], len: Int) -> String {
 /// - Returns:          true if a mtch
 ///
 public func isForThisClient(_ properties: KeyValuesArray, connectionHandle: Handle?) -> Bool {
-    var clientHandle : Handle = 0
-    
+    var clientHandle: Handle = 0
+
     guard connectionHandle != nil else { return false }
-    
+
     // allow a Tester app to see all Streams
     guard Api.sharedInstance.testerModeEnabled == false else { return true }
-    
+
     // find the handle property
     for property in properties.dropFirst(2) where property.key == "client_handle" {
         clientHandle = property.value.handle ?? 0
     }
     return clientHandle == connectionHandle
 }
-
 
 // PropertyWrappers
 
@@ -486,7 +501,7 @@ public func isForThisClient(_ properties: KeyValuesArray, connectionHandle: Hand
 public struct Barrier<Element> {
     private let lock = NSLock()
     private var _value: Element
-    
+
     public var wrappedValue: Element {
         get { lock.withLock { _value } }
         set { lock.withLock { _value = newValue } }
@@ -496,7 +511,7 @@ public struct Barrier<Element> {
             yield &_value
         }
     }
-    
+
     public init(wrappedValue: Element) {
         _value = wrappedValue
     }
@@ -509,15 +524,15 @@ extension Barrier: Sendable where Element: Sendable {}
 ///     while limiting its value to arange
 ///
 struct BarrierClamped<Element: Comparable> {
-    private var _value      : Element
-    private let _q          : DispatchQueue
-    private let _range      : ClosedRange<Element>
-    
+    private var _value: Element
+    private let _q: DispatchQueue
+    private let _range: ClosedRange<Element>
+
     var wrappedValue: Element {
         get { _q.sync { _value }}
         set { _q.sync(flags: .barrier) { _value = min( max(_range.lowerBound, newValue), _range.upperBound) }}
     }
-    
+
     init(_ value: Element, _ queue: DispatchQueue, range: ClosedRange<Element>) {
         _q = queue
         _range = range
@@ -527,27 +542,27 @@ struct BarrierClamped<Element: Comparable> {
 
 @propertyWrapper
 class Atomic {
-    
+
     var projectedValue: Atomic { return self }
-    
-    private let q     : DispatchQueue
-    private var value : Int
-    
+
+    private let q: DispatchQueue
+    private var value: Int
+
     init(_ wrappedValue: Int, q: DispatchQueue) {
         self.value = wrappedValue
         self.q = q
     }
-    
+
     var wrappedValue: Int {
         get { q.sync { value }}
         set { q.sync(flags: .barrier) { value = newValue }} }
-    
+
     func mutate(_ mutation: (inout Int) -> Void) {
         return q.sync(flags: .barrier) { mutation(&value) }
     }
 }
 
-
+// swiftlint:disable cyclomatic_complexity - Compare each supported reflected value type.
 /// Compare the properties of two instances of the same class
 /// - Parameters:
 ///   - lhs:          one instance
@@ -555,32 +570,44 @@ class Atomic {
 ///   - ignoring:     property names to ignore
 ///
 public func compare<T>(_ a: T, to b: T, ignoring: [String] ) {
-    
+// swiftlint:enable cyclomatic_complexity
+
     func printProperty(_ label: String, _ bValue: Any, _ aValue: Any) {
-        Swift.print(label.padding(toLength: 25, withPad: " ", startingAt: 0) + ": " + "\(aValue)".padding(toLength: 25, withPad: " ", startingAt: 0) + " -> " +  "\(bValue)".padding(toLength: 25, withPad: " ", startingAt: 0))
+        Swift.print(
+            label.padding(toLength: 25, withPad: " ", startingAt: 0) + ": "
+                + "\(aValue)".padding(toLength: 25, withPad: " ", startingAt: 0) + " -> "
+                + "\(bValue)".padding(toLength: 25, withPad: " ", startingAt: 0))
     }
-    
-    for aProperty in Mirror(reflecting: a).children {
-        
-        if !ignoring.contains( aProperty.label!) {
-            for bProperty in Mirror(reflecting: b).children where bProperty.label == aProperty.label {
-                if let value = bProperty.value as? String {
-                    if value != aProperty.value as? String { printProperty(aProperty.label!, bProperty.value, aProperty.value) }
-                    
-                } else if let value = bProperty.value as? Int {
-                    if value != aProperty.value as? Int { printProperty(aProperty.label!, bProperty.value, aProperty.value) }
-                    
-                } else if let value = bProperty.value as? Float {
-                    if value != aProperty.value as? Float { printProperty(aProperty.label!, bProperty.value, aProperty.value) }
-                    
-                } else if let value = bProperty.value as? Bool {
-                    if value != aProperty.value as? Bool { printProperty(aProperty.label!, bProperty.value, aProperty.value) }
-                    
-                } else if let value = bProperty.value as? Date {
-                    if value != aProperty.value as? Date { printProperty(aProperty.label!, bProperty.value, aProperty.value) }
-                    
-                } else { Swift.print("aProperty.label >\(aProperty.label!)< has unknown type") }
-            }
+
+    for aProperty in Mirror(reflecting: a).children where !ignoring.contains(aProperty.label ?? "") {
+        for bProperty in Mirror(reflecting: b).children where bProperty.label == aProperty.label {
+            if let value = bProperty.value as? String {
+                if value != aProperty.value as? String {
+                    printProperty(aProperty.label!, bProperty.value, aProperty.value)
+                }
+
+            } else if let value = bProperty.value as? Int {
+                if value != aProperty.value as? Int {
+                    printProperty(aProperty.label!, bProperty.value, aProperty.value)
+                }
+
+            } else if let value = bProperty.value as? Float {
+                if value != aProperty.value as? Float {
+                    printProperty(aProperty.label!, bProperty.value, aProperty.value)
+                }
+
+            } else if let value = bProperty.value as? Bool {
+                if value != aProperty.value as? Bool {
+                    printProperty(aProperty.label!, bProperty.value, aProperty.value)
+                }
+
+            } else if let value = bProperty.value as? Date {
+                if value != aProperty.value as? Date {
+                    printProperty(aProperty.label!, bProperty.value, aProperty.value)
+                }
+
+            } else { Swift.print("aProperty.label >\(aProperty.label!)< has unknown type") }
         }
     }
 }
+// swiftlint:disable:this file_length - Keep the existing LibExtensions implementation together.

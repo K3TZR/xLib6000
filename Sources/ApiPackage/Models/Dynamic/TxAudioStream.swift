@@ -17,14 +17,14 @@ import Foundation
 ///      objects are added / removed by the incoming TCP messages. TxAudioStream
 ///      objects periodically send Tx Audio in a UDP stream.
 ///
-public final class TxAudioStream : NSObject, DynamicModel {
-  
+public final class TxAudioStream: NSObject, DynamicModel {
+
   // ------------------------------------------------------------------------------
   // MARK: - Public properties
-  
-  public let id : TxStreamId
-  
-  public var isStreaming : Bool {
+
+  public let id: TxStreamId
+
+  public var isStreaming: Bool {
     get { storage[\.isStreaming] }
     set { storage.modify { $0.isStreaming = newValue } }
   }
@@ -46,44 +46,44 @@ public final class TxAudioStream : NSObject, DynamicModel {
     get { _txGain }
     set { _txGain = newValue }
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
-  
-  var _clientHandle : Handle {
+
+  var _clientHandle: Handle {
     get { storage[\.clientHandle] }
     set { storage.update(self, \.clientHandle, \.clientHandle, newValue) }
   }
-  var _ip : String {
+  var _ip: String {
     get { storage[\.ip] }
     set { storage.update(self, \.ip, \.ip, newValue) }
   }
-  var _port : Int {
+  var _port: Int {
     get { storage[\.port] }
     set { storage.update(self, \.port, \.port, newValue) }
   }
-  var _transmit : Bool {
+  var _transmit: Bool {
     get { storage[\.transmit] }
     set { storage.update(self, \.transmit, \.transmit, newValue) }
   }
-  var _txGain : Int {
+  var _txGain: Int {
     get { storage[\.txGain] }
     set { storage.update(self, \.txGain, \.txGain, newValue) }
   }
-  var _txGainScalar : Float {
+  var _txGainScalar: Float {
     get { storage[\.txGainScalar] }
     set { storage.modify { $0.txGainScalar = newValue } }
   }
-  
+
   enum Token: String {
     case clientHandle   = "client_handle"
     case daxTx          = "dax_tx"
     case inUse          = "in_use"
     case ip
     case port
-    
+
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
 
@@ -106,21 +106,21 @@ public final class TxAudioStream : NSObject, DynamicModel {
   private let storage = ModelStorage(Storage())
   private let transmitLock = NSRecursiveLock()
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
     switch key {
     case "clientHandle", "ip", "port", "transmit", "txGain": return false
     default: return super.automaticallyNotifiesObservers(forKey: key)
     }
   }
-  
+
   private var _api                          = Api.sharedInstance
   private var _log                          = LogProxy.sharedInstance.libMessage
-  private let _radio                        : Radio
+  private let _radio: Radio
   private var _txSequenceNumber             = 0
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a TxAudioStream status message
   ///   format: <TxAudioStreamId> <key=value> <key=value> ...<key=value>
   ///
@@ -132,9 +132,9 @@ public final class TxAudioStream : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     // Format:  <streamId, > <"dax_tx", channel> <"in_use", 1|0> <"ip", ip> <"port", port>
-    
+
     // get the Id
     if let id =  properties[0].key.streamId {
       // is the object in use?
@@ -147,14 +147,14 @@ public final class TxAudioStream : NSObject, DynamicModel {
           model = radio.txAudioStreams.insertIfAbsent(TxAudioStream(radio: radio, id: id), forKey: id)
         }
         model.parseProperties(radio, Array(properties.dropFirst(1)) )
-        
+
       } else {
         // NOTE: This code will never be called
         //    TxAudioStream does not send status on removal
-        
+
         // does the object exist?
         if radio.txAudioStreams.removeValue(forKey: id) != nil {
-          
+
           // notify all observers
           LogProxy.sharedInstance.libMessage("TxAudioStream removed: id = \(id.hex)", .debug, #function, #file, #line)
           NC.post(.txAudioStreamHasBeenRemoved, object: id as Any?)
@@ -162,9 +162,9 @@ public final class TxAudioStream : NSObject, DynamicModel {
       }
     }
   }
-  
+
   // MARK: - Initialization
-  
+
   /// Initialize an TX Audio Stream
   ///
   /// - Parameters:
@@ -176,10 +176,10 @@ public final class TxAudioStream : NSObject, DynamicModel {
     self.id = id
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
-  
+
   /// Parse TX Audio Stream key/value pairs
   ///
   ///   PropertiesParser protocol method, executes on the parseQ
@@ -197,17 +197,17 @@ public final class TxAudioStream : NSObject, DynamicModel {
       }
       // known keys, in alphabetical order
       switch token {
-      
+
       case .clientHandle: _clientHandle = property.value.handle ?? 0
       case .daxTx:        _transmit = property.value.bValue
       case .inUse:        break   // included to inhibit unknown token warnings
       case .ip:           _ip = property.value
-      case .port:         _port = property.value.iValue               
+      case .port:         _port = property.value.iValue
       }
     }
     // is the AudioStream acknowledged by the radio?
     if storage.markInitialized(\.initialized, when: { $0.ip != "" }) {
-      
+
       // notify all observers
       _log("TxAudioStream, added: id = \(id.hex), handle = \(_clientHandle.hex)", .debug, #function, #file, #line)
       NC.post(.txAudioStreamHasBeenAdded, object: self as Any?)
@@ -220,12 +220,12 @@ public final class TxAudioStream : NSObject, DynamicModel {
   ///
   public func remove(callback: ReplyHandler? = nil) {
     _radio.sendCommand("stream remove \(id.hex)", replyTo: callback)
-    
+
     NC.post(.txAudioStreamWillBeRemoved, object: self as Any?)
   }
-  
+
   // MARK: - Stream methods
-  
+
   private var _vita: Vita?
   /// Send Tx Audio to the Radio
   ///
@@ -241,59 +241,59 @@ public final class TxAudioStream : NSObject, DynamicModel {
     let gainScalar = _txGainScalar
     // skip this if we are not the DAX TX Client
     guard _transmit else { return false }
-    
+
     // get a TxAudio Vita
     if _vita == nil { _vita = Vita(type: .txAudio, streamId: id) }
-    
+
     let kMaxSamplesToSend = 128     // maximum packet samples (per channel)
     let kNumberOfChannels = 2       // 2 channels
-    
+
     // create new array for payload (interleaved L/R samples)
     var floatArray = [Float](repeating: 0, count: kMaxSamplesToSend * kNumberOfChannels)
-    
+
     var samplesSent = 0
     while samplesSent < samples {
       // how many samples this iteration? (kMaxSamplesToSend or remainder if < kMaxSamplesToSend)
       let samplesToSend = min(kMaxSamplesToSend, samples - samplesSent)
       let numFloatsToSend = samplesToSend * kNumberOfChannels
-      
+
       // interleave the payload & scale with tx gain
-      for i in 0..<samplesToSend {                                         // TODO: use Accelerate
+      for i in 0..<samplesToSend {
         floatArray[2 * i] = left[i + samplesSent] * gainScalar
         floatArray[(2 * i) + 1] = left[i + samplesSent] * gainScalar
       }
-      
-      floatArray.withUnsafeMutableBytes{ bytePtr in
+
+      floatArray.withUnsafeMutableBytes { bytePtr in
         let uint32Ptr = bytePtr.bindMemory(to: UInt32.self)
-        
+
         // swap endianess of the samples
         for i in 0..<numFloatsToSend {
           uint32Ptr[i] = CFSwapInt32HostToBig(uint32Ptr[i])
         }
       }
       _vita!.payloadData = floatArray.withUnsafeBytes { Array($0) }
-      
+
       // set the length of the packet
       _vita!.payloadSize = numFloatsToSend * MemoryLayout<UInt32>.size            // 32-Bit L/R samples
       _vita!.packetSize = _vita!.payloadSize + MemoryLayout<VitaHeader>.size      // payload size + header size
-      
+
       // set the sequence number
       _vita!.sequence = _txSequenceNumber
-      
+
       // encode the Vita class as data and send to radio
       if let data = Vita.encodeAsData(_vita!) { _radio.sendVita(data) }
-      
+
       // increment the sequence number (mod 16)
       _txSequenceNumber = (_txSequenceNumber + 1) % 16
-      
+
       // adjust the samples sent
       samplesSent += samplesToSend
     }
     return true
   }
-  
+
   // MARK: - Private methods
-  
+
   /// Send a command to Set a TxAudioStream property
   ///
   /// - Parameters:
@@ -305,4 +305,3 @@ public final class TxAudioStream : NSObject, DynamicModel {
   }
 
 }
-

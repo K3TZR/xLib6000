@@ -18,17 +18,17 @@ public typealias ProfileName                 = String
 ///      updated by the incoming TCP messages. They are collected in the profiles
 ///      collection on the Radio object.
 ///
-public final class Profile                  : NSObject, StaticModel {
+public final class Profile: NSObject, StaticModel {
 
   // MARK: - Static properties
-  
+
   public static let kGlobal                 = "global"
   public static let kMic                    = "mic"
   public static let kTx                     = "tx"
 
   // MARK: - Public properties
-  
-  public let id                             : ProfileId
+
+  public let id: ProfileId
 
   @objc dynamic public var selection: ProfileName {
     get { storage[\.selection] }
@@ -39,7 +39,7 @@ public final class Profile                  : NSObject, StaticModel {
 
   @objc dynamic public var list: [ProfileName] { _list }
 
-  public enum Group : String, Sendable {
+  public enum Group: String, Sendable {
     case global
     case mic
     case tx
@@ -50,20 +50,20 @@ public final class Profile                  : NSObject, StaticModel {
   }
 
   // MARK: - Internal properties
-  
+
   var _list: [ProfileName] {
       get { storage[\.list] }
       set { storage.update(self, \.list, \.list, newValue) }
   }
 
   // MARK: - Private properties
-  
+
   private let _log                          = LogProxy.sharedInstance.libMessage
-  private let _radio                        : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a Profile status message
   ///   Format: global list=<value>^<value>^...<value>^
   ///   Format: global current=<value>
@@ -80,14 +80,14 @@ public final class Profile                  : NSObject, StaticModel {
   ///   - queue:              a parse Queue for the object
   ///   - inUse:              false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     let components = properties[0].key.split(separator: " ")
-    
+
     // get the Id
     let id = String(components[0])
 
     // check for unknown Keys
-    guard let _ = Group(rawValue: id) else {
+    guard Group(rawValue: id) != nil else {
       // log it and ignore the Key
       LogProxy.sharedInstance.libMessage("Unknown Profile group: \(id)", .warning, #function, #file, #line)
       return
@@ -95,14 +95,14 @@ public final class Profile                  : NSObject, StaticModel {
     // remove the Id from the KeyValues
     var adjustedProperties = properties
     adjustedProperties[0].key = String(components[1])
-    
+
     let model = radio.profiles[id] ?? radio.profiles.insertIfAbsent(Profile(radio: radio, id: id), forKey: id)
     model.parseProperties(radio, adjustedProperties )
   }
 
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize Profile
   ///
   /// - Parameters:
@@ -114,7 +114,7 @@ public final class Profile                  : NSObject, StaticModel {
     self.id = id
     super.init()
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Instance methods
 
@@ -139,11 +139,13 @@ public final class Profile                  : NSObject, StaticModel {
       _log("Profile, unknown token: \(properties[0].key) = \(properties[0].value)", .warning, #function, #file, #line)
       return
     }
-    
+
     switch token {
-    case .list:         let temp = Array(properties[1].key.valuesArray( delimiter: "^" )) ; _list = (temp.last == "" ? Array(temp.dropLast()) : temp)
+    case .list:
+        let temp = Array(properties[1].key.valuesArray(delimiter: "^"))
+        _list = (temp.last == "" ? Array(temp.dropLast()) : temp)
     case .selection:    storage.update(self, \.selection, \.selection, (properties.count > 1 ? properties[1].key : ""))
-      
+
     }
     // is the Profile initialized?
     if storage.markInitialized(\.initialized, when: { !$0.list.isEmpty }) {
@@ -162,7 +164,7 @@ public final class Profile                  : NSObject, StaticModel {
   ///
   public func remove(_ name: String, callback: ReplyHandler? = nil) {
     _radio.sendCommand("profile "  + "\(id)" + " delete \"" + name + "\"", replyTo: callback)
-    
+
     // notify all observers
     NC.post(.profileWillBeRemoved, object: self as Any?)
   }
@@ -188,7 +190,7 @@ public final class Profile                  : NSObject, StaticModel {
   private func profileCmd(_ value: Any) {
     _radio.sendCommand("profile "  + id + " load \"\(value)\"")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -199,7 +201,7 @@ public final class Profile                  : NSObject, StaticModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "list", "selection":
           return false

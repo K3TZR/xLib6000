@@ -34,7 +34,10 @@ struct SmartLinkTests {
         server.didReceive("radio connect_ready handle=1234 serial=TEST\n")
         #expect(delegate.ready?.0 == "1234")
         #expect(delegate.ready?.1 == "TEST")
-        server.didReceive("radio test_connection serial=TEST nat_supports_hole_punch=true forward_tcp_port_working=false upnp_udp_port_working=true\n")
+        server.didReceive(
+            "radio test_connection serial=TEST nat_supports_hole_punch=true forward_tcp_port_working=false"
+                + " upnp_udp_port_working=true\n"
+        )
         #expect(delegate.results?.radioSerial == "TEST")
         #expect(delegate.results?.natSupportsHolePunch == true)
         #expect(delegate.results?.forwardTcpPortWorking == false)

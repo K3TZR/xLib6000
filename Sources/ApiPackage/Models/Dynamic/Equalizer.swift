@@ -21,11 +21,11 @@ public typealias EqualizerId = String
 ///            The "sc" version is the standard for API Version 1.4 and greater
 ///
 
-public final class Equalizer : NSObject, DynamicModel {
-  
+public final class Equalizer: NSObject, DynamicModel {
+
   // MARK: - Public properties
-  
-  public let id             : EqualizerId
+
+  public let id: EqualizerId
 
   @objc dynamic public var eqEnabled: Bool {
     get { storage[\.eqEnabled] }
@@ -100,7 +100,7 @@ public final class Equalizer : NSObject, DynamicModel {
   // ------------------------------------------------------------------------------
   // MARK: - Internal properties
 
-  enum Token : String {
+  enum Token: String {
     case level63Hz                          = "63hz"
     case level125Hz                         = "125hz"
     case level250Hz                         = "250hz"
@@ -114,13 +114,13 @@ public final class Equalizer : NSObject, DynamicModel {
 
   // ------------------------------------------------------------------------------
   // MARK: - Private properties
-  
+
   private let _log          = LogProxy.sharedInstance.libMessage
-  private let _radio        : Radio
+  private let _radio: Radio
 
   // ------------------------------------------------------------------------------
   // MARK: - Class methods
-  
+
   /// Parse a Stream status message
   ///   Format: <type, ""> <"mode", 1|0>, <"63Hz", value> <"125Hz", value> <"250Hz", value> <"500Hz", value>
   ///         <"1000Hz", value> <"2000Hz", value> <"4000Hz", value> <"8000Hz", value>
@@ -133,15 +133,15 @@ public final class Equalizer : NSObject, DynamicModel {
   ///   - queue:          a parse Queue for the object
   ///   - inUse:          false = "to be deleted"
   ///
-  class func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
+  static func parseStatus(_ radio: Radio, _ properties: KeyValuesArray, _ inUse: Bool = true) {
     var equalizer: Equalizer?
-    
+
     // get the Type
     let type = properties[0].key
-    
+
     // determine the type of Equalizer
     switch type {
-      
+
     case EqType.txsc.rawValue:  equalizer = radio.equalizers[.txsc]
     case EqType.rxsc.rawValue:  equalizer = radio.equalizers[.rxsc]
     case EqType.rx.rawValue, EqType.tx.rawValue:  break // obslete types, ignore
@@ -153,10 +153,10 @@ public final class Equalizer : NSObject, DynamicModel {
       equalizer.parseProperties(radio, Array(properties.dropFirst(1)) )
     }
   }
-  
+
   // ------------------------------------------------------------------------------
   // MARK: - Initialization
-  
+
   /// Initialize an Equalizer
   ///
   /// - Parameters:
@@ -179,7 +179,7 @@ public final class Equalizer : NSObject, DynamicModel {
   /// - Parameter properties:       a KeyValuesArray
   ///
   func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
-    
+
     // process each key/value pair, <key=value>
     for property in properties {
       // check for unknown Keys
@@ -190,7 +190,7 @@ public final class Equalizer : NSObject, DynamicModel {
       }
       // known Keys, in alphabetical order
       switch token {
-        
+
       case .level63Hz:    storage.update(self, \.level63Hz, \.level63Hz, property.value.iValue)
       case .level125Hz:   storage.update(self, \.level125Hz, \.level125Hz, property.value.iValue)
       case .level250Hz:   storage.update(self, \.level250Hz, \.level250Hz, property.value.iValue)
@@ -210,7 +210,7 @@ public final class Equalizer : NSObject, DynamicModel {
       NC.post(.equalizerHasBeenAdded, object: self as Any?)
     }
   }
-  
+
   // MARK: - Private  methods
 
   /// Set an Equalizer property on the Radio
@@ -219,7 +219,7 @@ public final class Equalizer : NSObject, DynamicModel {
   ///   - token:      the parse token
   ///   - value:      the new value
   ///
-  private func eqCmd(_ token: Token, _ value: Any) {    
+  private func eqCmd(_ token: Token, _ value: Any) {
     _radio.sendCommand("eq " + id + " " + token.rawValue + "=\(value)")
   }
   /// Set an Equalizer property on the Radio
@@ -233,7 +233,7 @@ public final class Equalizer : NSObject, DynamicModel {
     //      e.g. see EqualizerCommands.swift where "63hz" is received vs "63Hz" must be sent
     _radio.sendCommand("eq " + id + " " + token + "=\(value)")
   }
-  
+
   // MARK: - Synchronized storage
 
   private struct Storage {
@@ -251,7 +251,7 @@ public final class Equalizer : NSObject, DynamicModel {
 
   private let storage = ModelStorage(Storage())
 
-  public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+  public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
       switch key {
       case "eqEnabled", "level63Hz", "level125Hz", "level250Hz":
           return false

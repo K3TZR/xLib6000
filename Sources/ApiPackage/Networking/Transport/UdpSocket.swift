@@ -22,8 +22,10 @@ final class UdpSocket {
     // Accessed only by the read source, which serializes its event handler.
     private var buffer = [UInt8](repeating: 0, count: 65_535)
 
+    // swiftlint:disable cyclomatic_complexity - Validate socket setup before use.
     /// Port zero requests an ephemeral port. Enable reuse for shared discovery listeners.
     init(port: UInt16, reusePort: Bool = false, queue: DispatchQueue,
+    // swiftlint:enable cyclomatic_complexity
          onReceive: @escaping @Sendable (Result<Datagram, POSIXError>) -> Void) throws {
         let fd = Darwin.socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { throw Self.socketError() }
@@ -130,7 +132,8 @@ final class UdpSocket {
             throw Self.socketError()
         }
         let bytes = host.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-        let sender = Endpoint(host: String(decoding: bytes, as: UTF8.self), port: UInt16(bigEndian: address.sin_port))
+        guard let hostAddress = String(bytes: bytes, encoding: .utf8) else { throw POSIXError(.EINVAL) }
+        let sender = Endpoint(host: hostAddress, port: UInt16(bigEndian: address.sin_port))
         return Datagram(data: Data(buffer.prefix(count)), sender: sender)
     }
 

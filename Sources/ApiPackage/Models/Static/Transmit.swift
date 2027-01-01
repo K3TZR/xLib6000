@@ -8,7 +8,7 @@
 
 import Foundation
 
-//extension Transmit : Encodable {
+// extension Transmit : Encodable {
 //
 //  enum CodingKeys : String, CodingKey {
 //    case _hwAlcEnabled
@@ -24,18 +24,20 @@ import Foundation
 //    try container.encode(_rfPower, forKey: ._rfPower)
 //
 //  }
-//}
+// }
 
+// swiftlint:disable type_body_length - Keep existing members together for private storage access.
 /// Transmit Class implementation
 ///
 ///      creates a Transmit instance to be used by a Client to support the
 ///      processing of the Transmit-related activities. Transmit objects are added,
 ///      removed and updated by the incoming TCP messages.
 ///
-public final class Transmit : NSObject, StaticModel {
-    
+public final class Transmit: NSObject, StaticModel {
+// swiftlint:enable type_body_length
+
     // MARK: - Public properties
-    
+
     @objc dynamic public var tuneMode: String { storage[\.tuneMode] }
     @objc dynamic public var pttMicOverride: Bool { storage[\.pttMicOverride] }
     @objc dynamic public var maxInternalPaPower: Int { storage[\.maxInternalPaPower] }
@@ -50,14 +52,18 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var companderEnabled: Bool {
         get { storage[\.companderEnabled] }
         set {
-            storage.update(self, \.companderEnabled, \.companderEnabled, newValue) { transmitCmd(.companderEnabled, newValue.as1or0) }
+            storage.update(self, \.companderEnabled, \.companderEnabled, newValue) {
+                transmitCmd(.companderEnabled, newValue.as1or0)
+            }
         }
     }
 
     @objc dynamic public var companderLevel: Int {
         get { storage[\.companderLevel] }
         set {
-            storage.update(self, \.companderLevel, \.companderLevel, newValue) { transmitCmd(.companderLevel, newValue) }
+            storage.update(self, \.companderLevel, \.companderLevel, newValue) {
+                transmitCmd(.companderLevel, newValue)
+            }
         }
     }
 
@@ -71,14 +77,18 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var cwBreakInEnabled: Bool {
         get { storage[\.cwBreakInEnabled] }
         set {
-            storage.update(self, \.cwBreakInEnabled, \.cwBreakInEnabled, newValue) { cwCmd(.cwBreakInEnabled, newValue.as1or0) }
+            storage.update(self, \.cwBreakInEnabled, \.cwBreakInEnabled, newValue) {
+                cwCmd(.cwBreakInEnabled, newValue.as1or0)
+            }
         }
     }
 
     @objc dynamic public var cwIambicEnabled: Bool {
         get { storage[\.cwIambicEnabled] }
         set {
-            storage.update(self, \.cwIambicEnabled, \.cwIambicEnabled, newValue) { cwCmd(.cwIambicEnabled, newValue.as1or0) }
+            storage.update(self, \.cwIambicEnabled, \.cwIambicEnabled, newValue) {
+                cwCmd(.cwIambicEnabled, newValue.as1or0)
+            }
         }
     }
 
@@ -106,7 +116,9 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var cwSidetoneEnabled: Bool {
         get { storage[\.cwSidetoneEnabled] }
         set {
-            storage.update(self, \.cwSidetoneEnabled, \.cwSidetoneEnabled, newValue) { cwCmd(.cwSidetoneEnabled, newValue.as1or0) }
+            storage.update(self, \.cwSidetoneEnabled, \.cwSidetoneEnabled, newValue) {
+                cwCmd(.cwSidetoneEnabled, newValue.as1or0)
+            }
         }
     }
 
@@ -127,7 +139,9 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var cwSyncCwxEnabled: Bool {
         get { storage[\.cwSyncCwxEnabled] }
         set {
-            storage.update(self, \.cwSyncCwxEnabled, \.cwSyncCwxEnabled, newValue) { cwCmd(.cwSyncCwxEnabled, newValue.as1or0) }
+            storage.update(self, \.cwSyncCwxEnabled, \.cwSyncCwxEnabled, newValue) {
+                cwCmd(.cwSyncCwxEnabled, newValue.as1or0)
+            }
         }
     }
 
@@ -148,7 +162,9 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var hwAlcEnabled: Bool {
         get { storage[\.hwAlcEnabled] }
         set {
-            storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, newValue) { transmitCmd(.hwAlcEnabled, newValue.as1or0) }
+            storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, newValue) {
+                transmitCmd(.hwAlcEnabled, newValue.as1or0)
+            }
         }
     }
 
@@ -169,7 +185,9 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var metInRxEnabled: Bool {
         get { storage[\.metInRxEnabled] }
         set {
-            storage.update(self, \.metInRxEnabled, \.metInRxEnabled, newValue) { transmitCmd(.metInRxEnabled, newValue.as1or0) }
+            storage.update(self, \.metInRxEnabled, \.metInRxEnabled, newValue) {
+                transmitCmd(.metInRxEnabled, newValue.as1or0)
+            }
         }
     }
 
@@ -208,7 +226,7 @@ public final class Transmit : NSObject, StaticModel {
         }
     }
 
-    @objc dynamic public var rawIqEnabled: Bool       { storage[\.rawIqEnabled] }
+    @objc dynamic public var rawIqEnabled: Bool { storage[\.rawIqEnabled] }
     @objc dynamic public var rfPower: Int {
         get { storage[\.rfPower] }
         set {
@@ -219,14 +237,18 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var speechProcessorEnabled: Bool {
         get { storage[\.speechProcessorEnabled] }
         set {
-            storage.update(self, \.speechProcessorEnabled, \.speechProcessorEnabled, newValue) { transmitCmd(.speechProcessorEnabled, newValue.as1or0) }
+            storage.update(self, \.speechProcessorEnabled, \.speechProcessorEnabled, newValue) {
+                transmitCmd(.speechProcessorEnabled, newValue.as1or0)
+            }
         }
     }
 
     @objc dynamic public var speechProcessorLevel: Int {
         get { storage[\.speechProcessorLevel] }
         set {
-            storage.update(self, \.speechProcessorLevel, \.speechProcessorLevel, newValue) { transmitCmd(.speechProcessorLevel, newValue) }
+            storage.update(self, \.speechProcessorLevel, \.speechProcessorLevel, newValue) {
+                transmitCmd(.speechProcessorLevel, newValue)
+            }
         }
     }
 
@@ -251,7 +273,7 @@ public final class Transmit : NSObject, StaticModel {
         }
     }
 
-    @objc dynamic public var txFilterChanges: Bool    { storage[\.txFilterChanges] }
+    @objc dynamic public var txFilterChanges: Bool { storage[\.txFilterChanges] }
     @objc dynamic public var txFilterHigh: Int {
         get { storage[\.txFilterHigh] }
         set {
@@ -275,7 +297,9 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var txInWaterfallEnabled: Bool {
         get { storage[\.txInWaterfallEnabled] }
         set {
-            storage.update(self, \.txInWaterfallEnabled, \.txInWaterfallEnabled, newValue) { transmitCmd(.txInWaterfallEnabled, newValue.as1or0) }
+            storage.update(self, \.txInWaterfallEnabled, \.txInWaterfallEnabled, newValue) {
+                transmitCmd(.txInWaterfallEnabled, newValue.as1or0)
+            }
         }
     }
 
@@ -283,39 +307,49 @@ public final class Transmit : NSObject, StaticModel {
     @objc dynamic public var txMonitorEnabled: Bool {
         get { storage[\.txMonitorEnabled] }
         set {
-            storage.update(self, \.txMonitorEnabled, \.txMonitorEnabled, newValue) { transmitCmd("mon", newValue.as1or0) }
+            storage.update(self, \.txMonitorEnabled, \.txMonitorEnabled, newValue) {
+                transmitCmd("mon", newValue.as1or0)
+            }
         }
     }
 
     @objc dynamic public var txMonitorGainCw: Int {
         get { storage[\.txMonitorGainCw] }
         set {
-            storage.update(self, \.txMonitorGainCw, \.txMonitorGainCw, newValue) { transmitCmd(.txMonitorGainCw, newValue) }
+            storage.update(self, \.txMonitorGainCw, \.txMonitorGainCw, newValue) {
+                transmitCmd(.txMonitorGainCw, newValue)
+            }
         }
     }
 
     @objc dynamic public var txMonitorGainSb: Int {
         get { storage[\.txMonitorGainSb] }
         set {
-            storage.update(self, \.txMonitorGainSb, \.txMonitorGainSb, newValue) { transmitCmd(.txMonitorGainSb, newValue) }
+            storage.update(self, \.txMonitorGainSb, \.txMonitorGainSb, newValue) {
+                transmitCmd(.txMonitorGainSb, newValue)
+            }
         }
     }
 
     @objc dynamic public var txMonitorPanCw: Int {
         get { storage[\.txMonitorPanCw] }
         set {
-            storage.update(self, \.txMonitorPanCw, \.txMonitorPanCw, newValue) { transmitCmd(.txMonitorPanCw, newValue) }
+            storage.update(self, \.txMonitorPanCw, \.txMonitorPanCw, newValue) {
+                transmitCmd(.txMonitorPanCw, newValue)
+            }
         }
     }
 
     @objc dynamic public var txMonitorPanSb: Int {
         get { storage[\.txMonitorPanSb] }
         set {
-            storage.update(self, \.txMonitorPanSb, \.txMonitorPanSb, newValue) { transmitCmd(.txMonitorPanSb, newValue) }
+            storage.update(self, \.txMonitorPanSb, \.txMonitorPanSb, newValue) {
+                transmitCmd(.txMonitorPanSb, newValue)
+            }
         }
     }
 
-    @objc dynamic public var txRfPowerChanges: Bool   { storage[\.txRfPowerChanges] }
+    @objc dynamic public var txRfPowerChanges: Bool { storage[\.txRfPowerChanges] }
     @objc dynamic public var txSliceMode: String {
         get { storage[\.txSliceMode] }
         set {
@@ -345,7 +379,7 @@ public final class Transmit : NSObject, StaticModel {
     }
 
     // MARK: - Internal properties
-    
+
     var _hwAlcEnabled: Bool {
         get { storage[\.hwAlcEnabled] }
         set { storage.update(self, \.hwAlcEnabled, \.hwAlcEnabled, newValue) }
@@ -358,7 +392,7 @@ public final class Transmit : NSObject, StaticModel {
         get { storage[\.tunePower] }
         set { storage.update(self, \.tunePower, \.tunePower, newValue) }
     }
-    
+
     enum Token: String {
         case tuneMode = "tune_mode"
         case pttMicOverride = "ptt_mic_override"
@@ -410,15 +444,15 @@ public final class Transmit : NSObject, StaticModel {
         case voxDelay                 = "vox_delay"
         case voxLevel                 = "vox_level"
     }
-    
+
     // MARK: - Private properties
-    
+
     private let _log                          = LogProxy.sharedInstance.libMessage
-    private let _radio                        : Radio
-    
+    private let _radio: Radio
+
     // ------------------------------------------------------------------------------
     // MARK: - Initialization
-    
+
     /// Initialize Transmit
     /// - Parameters:
     ///   - radio:        the Radio instance
@@ -427,15 +461,28 @@ public final class Transmit : NSObject, StaticModel {
         _radio = radio
         super.init()
     }
-    
+
     // ------------------------------------------------------------------------------
     // MARK: - Instance methods
-    
+
     // format:
-    // tx_rf_power_changes_allowed=1 tune=0 show_tx_in_waterfall=0 mon_available=1 max_power_level=100transmit tx_rf_power_changes_allowed=1 tune=0 show_tx_in_waterfall=0 mon_available=1 max_power_level=100
+    // tx_rf_power_changes_allowed=1 tune=0 show_tx_in_waterfall=0 mon_available=1 max_power_level=100transmit
+    //    tx_rf_power_changes_allowed=1 tune=0 show_tx_in_waterfall=0 mon_available=1 max_power_level=100
     //      OR
-    // freq=14.100000 rfpower=100 tunepower=10 tx_slice_mode=USB hwalc_enabled=0 inhibit=0 dax=0 sb_monitor=0 mon_gain_sb=75 mon_pan_sb=50 met_in_rx=0 am_carrier_level=100 mic_selection=MIC mic_level=40 mic_boost=1 mic_bias=0 mic_acc=0 compander=1 compander_level=70 vox_enable=0 vox_level=50 vox_delay=2075607040 speech_processor_enable=1 speech_processor_level=0 lo=100 hi=2900 tx_filter_changes_allowed=1 tx_antenna=ANT1 pitch=600 speed=30 iambic=1 iambic_mode=1 swap_paddles=0 break_in=1 break_in_delay=41 cwl_enabled=0 sidetone=1 mon_gain_cw=80 mon_pan_cw=50 synccwx=1transmit freq=14.100000 rfpower=100 tunepower=10 tx_slice_mode=USB hwalc_enabled=0 inhibit=0 dax=0 sb_monitor=0 mon_gain_sb=75 mon_pan_sb=50 met_in_rx=0 am_carrier_level=100 mic_selection=MIC mic_level=40 mic_boost=1 mic_bias=0 mic_acc=0 compander=1 compander_level=70 vox_enable=0 vox_level=50 vox_delay=2075607040 speech_processor_enable=1 speech_processor_level=0 lo=100 hi=2900 tx_filter_changes_allowed=1 tx_antenna=ANT1 pitch=600 speed=30 iambic=1 iambic_mode=1 swap_paddles=0 break_in=1 break_in_delay=41 cwl_enabled=0 sidetone=1 mon_gain_cw=80 mon_pan_cw=50 synccwx=1
-        
+    // freq=14.100000 rfpower=100 tunepower=10 tx_slice_mode=USB hwalc_enabled=0 inhibit=0 dax=0 sb_monitor=0
+    //    mon_gain_sb=75 mon_pan_sb=50 met_in_rx=0 am_carrier_level=100 mic_selection=MIC mic_level=40 mic_boost=1
+    //    mic_bias=0 mic_acc=0 compander=1 compander_level=70 vox_enable=0 vox_level=50 vox_delay=2075607040
+    //    speech_processor_enable=1 speech_processor_level=0 lo=100 hi=2900 tx_filter_changes_allowed=1
+    //    tx_antenna=ANT1 pitch=600 speed=30 iambic=1 iambic_mode=1 swap_paddles=0 break_in=1 break_in_delay=41
+    //    cwl_enabled=0 sidetone=1 mon_gain_cw=80 mon_pan_cw=50 synccwx=1transmit freq=14.100000 rfpower=100
+    //    tunepower=10 tx_slice_mode=USB hwalc_enabled=0 inhibit=0 dax=0 sb_monitor=0 mon_gain_sb=75 mon_pan_sb=50
+    //    met_in_rx=0 am_carrier_level=100 mic_selection=MIC mic_level=40 mic_boost=1 mic_bias=0 mic_acc=0 compander=1
+    //    compander_level=70 vox_enable=0 vox_level=50 vox_delay=2075607040 speech_processor_enable=1
+    //    speech_processor_level=0 lo=100 hi=2900 tx_filter_changes_allowed=1 tx_antenna=ANT1 pitch=600 speed=30
+    //    iambic=1 iambic_mode=1 swap_paddles=0 break_in=1 break_in_delay=41 cwl_enabled=0 sidetone=1 mon_gain_cw=80
+    //    mon_pan_cw=50 synccwx=1
+
+    // swiftlint:disable function_body_length - Keep the protocol fields and dispatch paths together.
     /// Parse a Transmit status message
     ///   format: <key=value> <key=value> ...<key=value>
     ///
@@ -444,6 +491,7 @@ public final class Transmit : NSObject, StaticModel {
     /// - Parameter properties:       a KeyValuesArray
     ///
     func parseProperties(_ radio: Radio, _ properties: KeyValuesArray) {
+    // swiftlint:enable function_body_length
         // process each key/value pair, <key=value>
         for property in properties {
             // Check for Unknown Keys
@@ -454,50 +502,66 @@ public final class Transmit : NSObject, StaticModel {
             }
             // Known tokens, in alphabetical order
             switch token {
-            
+
             case .tuneMode: storage.update(self, \.tuneMode, \.tuneMode, property.value)
             case .pttMicOverride: storage.update(self, \.pttMicOverride, \.pttMicOverride, property.value.bValue)
-            case .maxInternalPaPower: storage.update(self, \.maxInternalPaPower, \.maxInternalPaPower, property.value.iValue)
+            case .maxInternalPaPower:
+                storage.update(self, \.maxInternalPaPower, \.maxInternalPaPower, property.value.iValue)
             case .amCarrierLevel:         storage.update(self, \.carrierLevel, \.carrierLevel, property.value.iValue)
-            case .companderEnabled:       storage.update(self, \.companderEnabled, \.companderEnabled, property.value.bValue)
-            case .companderLevel:         storage.update(self, \.companderLevel, \.companderLevel, property.value.iValue)
-            case .cwBreakInEnabled:       storage.update(self, \.cwBreakInEnabled, \.cwBreakInEnabled, property.value.bValue)
-            case .cwBreakInDelay:         storage.update(self, \.cwBreakInDelay, \.cwBreakInDelay, property.value.iValue)
-            case .cwIambicEnabled:        storage.update(self, \.cwIambicEnabled, \.cwIambicEnabled, property.value.bValue)
+            case .companderEnabled:
+                storage.update(self, \.companderEnabled, \.companderEnabled, property.value.bValue)
+            case .companderLevel: storage.update(self, \.companderLevel, \.companderLevel, property.value.iValue)
+            case .cwBreakInEnabled:
+                storage.update(self, \.cwBreakInEnabled, \.cwBreakInEnabled, property.value.bValue)
+            case .cwBreakInDelay: storage.update(self, \.cwBreakInDelay, \.cwBreakInDelay, property.value.iValue)
+            case .cwIambicEnabled:
+                storage.update(self, \.cwIambicEnabled, \.cwIambicEnabled, property.value.bValue)
             case .cwIambicMode:           storage.update(self, \.cwIambicMode, \.cwIambicMode, property.value.iValue)
             case .cwlEnabled:             storage.update(self, \.cwlEnabled, \.cwlEnabled, property.value.bValue)
             case .cwPitch:                storage.update(self, \.cwPitch, \.cwPitch, property.value.iValue)
-            case .cwSidetoneEnabled:      storage.update(self, \.cwSidetoneEnabled, \.cwSidetoneEnabled, property.value.bValue)
+            case .cwSidetoneEnabled:
+                storage.update(self, \.cwSidetoneEnabled, \.cwSidetoneEnabled, property.value.bValue)
             case .cwSpeed:                storage.update(self, \.cwSpeed, \.cwSpeed, property.value.iValue)
             case .cwSwapPaddles:          storage.update(self, \.cwSwapPaddles, \.cwSwapPaddles, property.value.bValue)
-            case .cwSyncCwxEnabled:       storage.update(self, \.cwSyncCwxEnabled, \.cwSyncCwxEnabled, property.value.bValue)
+            case .cwSyncCwxEnabled:
+                storage.update(self, \.cwSyncCwxEnabled, \.cwSyncCwxEnabled, property.value.bValue)
             case .daxEnabled:             storage.update(self, \.daxEnabled, \.daxEnabled, property.value.bValue)
             case .frequency:              storage.update(self, \.frequency, \.frequency, property.value.mhzToHz)
             case .hwAlcEnabled:           _hwAlcEnabled = property.value.bValue
             case .inhibit:                storage.update(self, \.inhibit, \.inhibit, property.value.bValue)
             case .maxPowerLevel:          storage.update(self, \.maxPowerLevel, \.maxPowerLevel, property.value.iValue)
-            case .metInRxEnabled:         storage.update(self, \.metInRxEnabled, \.metInRxEnabled, property.value.bValue)
+            case .metInRxEnabled: storage.update(self, \.metInRxEnabled, \.metInRxEnabled, property.value.bValue)
             case .micAccEnabled:          storage.update(self, \.micAccEnabled, \.micAccEnabled, property.value.bValue)
-            case .micBoostEnabled:        storage.update(self, \.micBoostEnabled, \.micBoostEnabled, property.value.bValue)
-            case .micBiasEnabled:         storage.update(self, \.micBiasEnabled, \.micBiasEnabled, property.value.bValue)
+            case .micBoostEnabled:
+                storage.update(self, \.micBoostEnabled, \.micBoostEnabled, property.value.bValue)
+            case .micBiasEnabled: storage.update(self, \.micBiasEnabled, \.micBiasEnabled, property.value.bValue)
             case .micLevel:               storage.update(self, \.micLevel, \.micLevel, property.value.iValue)
             case .micSelection:           storage.update(self, \.micSelection, \.micSelection, property.value)
             case .rawIqEnabled:           storage.update(self, \.rawIqEnabled, \.rawIqEnabled, property.value.bValue)
             case .rfPower:                _rfPower = property.value.iValue
-            case .speechProcessorEnabled: storage.update(self, \.speechProcessorEnabled, \.speechProcessorEnabled, property.value.bValue)
-            case .speechProcessorLevel:   storage.update(self, \.speechProcessorLevel, \.speechProcessorLevel, property.value.iValue)
+            case .speechProcessorEnabled:
+                storage.update(self, \.speechProcessorEnabled, \.speechProcessorEnabled, property.value.bValue)
+            case .speechProcessorLevel:
+                storage.update(self, \.speechProcessorLevel, \.speechProcessorLevel, property.value.iValue)
             case .txAntenna:              storage.update(self, \.txAntenna, \.txAntenna, property.value)
-            case .txFilterChanges:        storage.update(self, \.txFilterChanges, \.txFilterChanges, property.value.bValue)
+            case .txFilterChanges:
+                storage.update(self, \.txFilterChanges, \.txFilterChanges, property.value.bValue)
             case .txFilterHigh:           storage.update(self, \.txFilterHigh, \.txFilterHigh, property.value.iValue)
             case .txFilterLow:            storage.update(self, \.txFilterLow, \.txFilterLow, property.value.iValue)
-            case .txInWaterfallEnabled:   storage.update(self, \.txInWaterfallEnabled, \.txInWaterfallEnabled, property.value.bValue)
-            case .txMonitorAvailable:     storage.update(self, \.txMonitorAvailable, \.txMonitorAvailable, property.value.bValue)
-            case .txMonitorEnabled:       storage.update(self, \.txMonitorEnabled, \.txMonitorEnabled, property.value.bValue)
-            case .txMonitorGainCw:        storage.update(self, \.txMonitorGainCw, \.txMonitorGainCw, property.value.iValue)
-            case .txMonitorGainSb:        storage.update(self, \.txMonitorGainSb, \.txMonitorGainSb, property.value.iValue)
-            case .txMonitorPanCw:         storage.update(self, \.txMonitorPanCw, \.txMonitorPanCw, property.value.iValue)
-            case .txMonitorPanSb:         storage.update(self, \.txMonitorPanSb, \.txMonitorPanSb, property.value.iValue)
-            case .txRfPowerChanges:       storage.update(self, \.txRfPowerChanges, \.txRfPowerChanges, property.value.bValue)
+            case .txInWaterfallEnabled:
+                storage.update(self, \.txInWaterfallEnabled, \.txInWaterfallEnabled, property.value.bValue)
+            case .txMonitorAvailable:
+                storage.update(self, \.txMonitorAvailable, \.txMonitorAvailable, property.value.bValue)
+            case .txMonitorEnabled:
+                storage.update(self, \.txMonitorEnabled, \.txMonitorEnabled, property.value.bValue)
+            case .txMonitorGainCw:
+                storage.update(self, \.txMonitorGainCw, \.txMonitorGainCw, property.value.iValue)
+            case .txMonitorGainSb:
+                storage.update(self, \.txMonitorGainSb, \.txMonitorGainSb, property.value.iValue)
+            case .txMonitorPanCw: storage.update(self, \.txMonitorPanCw, \.txMonitorPanCw, property.value.iValue)
+            case .txMonitorPanSb: storage.update(self, \.txMonitorPanSb, \.txMonitorPanSb, property.value.iValue)
+            case .txRfPowerChanges:
+                storage.update(self, \.txRfPowerChanges, \.txRfPowerChanges, property.value.bValue)
             case .txSliceMode:            storage.update(self, \.txSliceMode, \.txSliceMode, property.value)
             case .tune:                   storage.update(self, \.tune, \.tune, property.value.bValue)
             case .tunePower:              _tunePower = property.value.iValue
@@ -508,40 +572,40 @@ public final class Transmit : NSObject, StaticModel {
         }
         // is Transmit initialized?
         if storage.markInitialized(\.initialized) {
-            
+
             // notify all observers
             NC.post(.transmitHasBeenAdded, object: self as Any?)
         }
     }
-    
+
     func txFilterHighLimits(_ low: Int, _ high: Int) -> Int {
         let newValue = ( high < low + 50 ? low + 50 : high )
         return newValue > 10_000 ? 10_000 : newValue
     }
-    
+
     func txFilterLowLimits(_ low: Int, _ high: Int) -> Int {
         let newValue = ( low > high - 50 ? high - 50 : low )
         return newValue < 0 ? 0 : newValue
     }
-    
+
     // MARK: - Public methods
-    
+
     // FUTURE:
-    
-    /// Export model properties as a JSON String
-    /// - Throws:       encoding errors
-    /// - Returns:      a JSON encoded String
-    ///
+
+    // Export model properties as a JSON String
+    // - Throws:       encoding errors
+    // - Returns:      a JSON encoded String
+    //
     //  public func export() throws -> String {
     //    // encode the JSON (may fail & throw)
     //    let encoder = JSONEncoder()
     //    encoder.outputFormatting = .prettyPrinted
     //    return String(data: try encoder.encode(self), encoding: .utf8)!
     //  }
-    /// Restore model properties from a JSON String
-    /// - Parameter json:   a JSON encoded String
-    /// - Throws:           decoding errors
-    ///
+    // Restore model properties from a JSON String
+    // - Parameter json:   a JSON encoded String
+    // - Throws:           decoding errors
+    //
     //  public func restore(from json: String) throws {
     //    // properties to be restored
     //    struct Values : Codable {
@@ -561,9 +625,9 @@ public final class Transmit : NSObject, StaticModel {
     //    model._tunePower    = _values._tunePower
     //    model._rfPower      = _values._rfPower
     //  }
-    
+
     // MARK: - Private methods
-    
+
     /// Set the Tune property on the Radio
     /// - Parameters:
     ///   - token:      the parse token
@@ -572,7 +636,7 @@ public final class Transmit : NSObject, StaticModel {
     private func tuneCmd(_ token: Token, _ value: Any) {
         Api.sharedInstance.send("transmit " + token.rawValue + " \(value)")
     }
-    
+
     /// Set a Transmit property on the Radio
     /// - Parameters:
     ///   - token:      the parse token
@@ -581,7 +645,7 @@ public final class Transmit : NSObject, StaticModel {
     private func transmitCmd(_ token: Token, _ value: Any) {
         Api.sharedInstance.send("transmit set " + token.rawValue + "=\(value)")
     }
-    
+
     /// Set a Transmit property on the Radio
     /// - Parameters:
     ///   - token:      a String
@@ -592,7 +656,7 @@ public final class Transmit : NSObject, StaticModel {
         //      e.g. see EqualizerCommands.swift where "63hz" is received vs "63Hz" must be sent
         Api.sharedInstance.send("transmit set " + token + "=\(value)")
     }
-    
+
     /// Set a CW property on the Radio
     /// - Parameters:
     ///   - token:      the parse token
@@ -601,12 +665,12 @@ public final class Transmit : NSObject, StaticModel {
     private func cwCmd(_ token: Token, _ value: Any) {
         Api.sharedInstance.send("cw " + token.rawValue + " \(value)")
     }
-    
+
     // alternate form for commands that do not use the Token raw value in outgoing messages
     private func cwCmd(_ token: String, _ value: Any) {
         Api.sharedInstance.send("cw " + token + " \(value)")
     }
-    
+
     /// Set a MIC property on the Radio
     /// - Parameters:
     ///   - token:      the parse token
@@ -615,12 +679,12 @@ public final class Transmit : NSObject, StaticModel {
     private func micCmd(_ token: Token, _ value: Any) {
         Api.sharedInstance.send("mic " + token.rawValue + " \(value)")
     }
-    
+
     // alternate form for commands that do not use the Token raw value in outgoing messages
     private func micCmd(_ token: String, _ value: Any) {
         Api.sharedInstance.send("mic " + token + " \(value)")
     }
-    
+
     // MARK: - Synchronized storage
 
     private struct Storage {
@@ -678,7 +742,7 @@ public final class Transmit : NSObject, StaticModel {
 
     private let storage = ModelStorage(Storage())
 
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool {
+    public override static func automaticallyNotifiesObservers(forKey key: String) -> Bool {
         switch key {
         case "tuneMode", "pttMicOverride", "maxInternalPaPower": return false
         case "carrierLevel", "companderEnabled", "companderLevel", "cwBreakInDelay":
@@ -710,3 +774,4 @@ public final class Transmit : NSObject, StaticModel {
         }
     }
 }
+// swiftlint:disable:this file_length - Keep the existing Transmit implementation together.

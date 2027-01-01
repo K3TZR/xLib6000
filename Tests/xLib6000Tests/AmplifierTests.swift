@@ -4,12 +4,13 @@ import Testing
 @testable import xLib6000
 
 struct AmplifierTests {
+    private final class Recorder: Sendable {
+        let commands = Mutex<[String]>([])
+    }
+
     // Share only the amplifier under test and a synchronized command recorder across workers.
     private final class Fixture: @unchecked Sendable {
         let amplifier: Amplifier
-        private final class Recorder: Sendable {
-            let commands = Mutex<[String]>([])
-        }
         private let recorded = Recorder()
         var commands: [String] { recorded.commands.withLock { $0 } }
 
